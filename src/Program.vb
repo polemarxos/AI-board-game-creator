@@ -15,6 +15,15 @@ Public Module Program
     <STAThread>
     Public Function Main(args As String()) As Integer
         If args.Length >= 1 AndAlso args(0).StartsWith("--") Then Return Cli(args)
+        ErrorLog.Start()
+        ' every unexpected error is written to data\logs and shown in plain words instead of closing the Studio
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException)
+        AddHandler Application.ThreadException, Sub(o, e) ShowProblem("the window", e.Exception)
+        AddHandler AppDomain.CurrentDomain.UnhandledException, Sub(o, e) ErrorLog.Problem("background", TryCast(e.ExceptionObject, Exception))
+        AddHandler Threading.Tasks.TaskScheduler.UnobservedTaskException, Sub(o, e)
+                                                                              ErrorLog.Problem("background task", e.Exception)
+                                                                              e.SetObserved()
+                                                                          End Sub
         Application.EnableVisualStyles()
         Application.SetCompatibleTextRenderingDefault(False)
 #If NETCOREAPP Then
@@ -197,4 +206,14 @@ Public Module Program
             Return ai1.AskAsync(system, user, g, imageFile, 6000, onToken, ct)
         End Function
     End Class
+
+    Private Sub ShowProblem(where As String, ex As Exception)
+        ErrorLog.Problem(where, ex)
+        Try
+            MessageBox.Show("Something went wrong: " & ex.Message & vbLf & vbLf &
+                            "The details were saved in the log. If it happens again, use Help → Report a problem.",
+                            "Board Game Studio", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Catch
+        End Try
+    End Sub
 End Module

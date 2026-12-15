@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+- **New app icon.**
+- **My games gallery** on the Home screen: every game with its picture and when its app was made; click to open,
+  **📱 Update phone app** to send the newest version (a changed game gets a higher version number automatically, so the
+  phone installs it as an update). Right-click: open the folder, back up the signing key.
+- **Signing key backup**: after the first app is made, the Studio offers to copy the game's signing key (with its
+  password note) to a USB stick or a cloud folder — without it a game can never be updated on phones.
+- **Error log**: everything the Studio does and every error is written to `data\logs` (kept 14 days). Unexpected
+  errors no longer close the Studio. **Help → Report a problem** makes a zip on the Desktop (logs, PC details, optionally
+  the game's rules — never your pictures, rulebooks or keys) and opens the GitHub page to report it.
+- **Four new ready-made game types**: bluffing / hidden roles (Coup, Werewolf), auction / bidding (For Sale, High Society),
+  worker placement (Stone Age), cooperative against the game (Pandemic, Forbidden Island).
+- Trick-taking games are shorter.
+
 ## 1.3.0
 - **Built-in AI, no Ollama needed**: Qwen3.5 runs inside the Studio (llama.cpp). The model size is chosen from the
   graphics card memory and RAM and downloaded into the `models` folder. One model writes the rules and reads the card pictures.

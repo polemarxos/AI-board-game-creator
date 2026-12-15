@@ -36,7 +36,11 @@ Partial Public Class MainForm
         StartPosition = FormStartPosition.CenterScreen
         Font = New Font("Segoe UI", 9.5F)
         Try
+#If NETCOREAPP Then
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath)
+#Else
             Icon = System.Drawing.Icon.FromHandle(ImageTools.TextIcon("Board Games", 64, Color.FromArgb(227, 176, 75), Color.FromArgb(32, 38, 58)).GetHicon())
+#End If
         Catch
         End Try
 
@@ -62,6 +66,8 @@ Partial Public Class MainForm
         mHelp.DropDownItems.Add("Οδηγός για αρχάριους (Ελληνικά)", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "docs", "GETTING-STARTED-EL.html")))
         mHelp.DropDownItems.Add("How to use the Studio (all details)", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "docs", "README.md")))
         mHelp.DropDownItems.Add("Sample games folder", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "Samples")))
+        mHelp.DropDownItems.Add("Report a problem…", Nothing, Sub() ReportProblem())
+        mHelp.DropDownItems.Add("Open the log folder", Nothing, Sub() OpenPath(ErrorLog.Folder))
         mHelp.DropDownItems.Add("Check for updates", Nothing, Sub() CheckForUpdate(True))
         mHelp.DropDownItems.Add("Project page (GitHub)", Nothing, Sub() OpenPath("https://github.com/" & Updater.Repo))
         mHelp.DropDownItems.Add("About", Nothing, Sub() MessageBox.Show(Me, "Board Game Studio " & Updater.CurrentVersion.ToString(3) & vbLf & vbLf &
@@ -124,6 +130,7 @@ Partial Public Class MainForm
     Friend Sub Log(m As String)
         If m Is Nothing Then Return
         If InvokeRequired Then BeginInvoke(New Action(Of String)(AddressOf Log), m) : Return
+        ErrorLog.Write(m)
         If logBox.TextLength > 400000 Then logBox.Text = logBox.Text.Substring(200000)
         logBox.AppendText(m.Replace(vbLf, vbCrLf) & vbCrLf)
     End Sub
@@ -426,5 +433,30 @@ Partial Public Class MainForm
         For Each kv In {Tuple.Create("cover", pCover.Text.Trim()), Tuple.Create("cardBack", pBack.Text.Trim())}
             If kv.Item2 = "" Then th.Remove(kv.Item1) Else th(kv.Item1) = kv.Item2
         Next
+    End Sub
+
+    ''' <summary>Packs the logs and PC details into a zip on the Desktop and opens the GitHub page to report the problem.</summary>
+    Private Sub ReportProblem()
+        Try
+            If proj IsNot Nothing Then SaveAll(False)
+            Dim withGame = proj IsNot Nothing AndAlso MessageBox.Show(Me, "Add the open game's rules (game.json) to the report? They help to find problems with this game." & vbLf &
+                                                                   "(Your pictures, rulebooks and signing key are never added.)", "Report a problem",
+                                                                   MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes
+            Dim z = ErrorLog.MakeReport(S, If(withGame, proj, Nothing))
+            Log("Report saved: " & z)
+            Try
+                Process.Start(New ProcessStartInfo("explorer.exe", "/select,""" & z & """") With {.UseShellExecute = False})
+            Catch
+            End Try
+            If MessageBox.Show(Me, "The report is on your Desktop:" & vbLf & Path.GetFileName(z) & vbLf & vbLf &
+                               "Open the GitHub page to describe the problem and attach this file?", "Report a problem",
+                               MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                OpenPath("https://github.com/" & Updater.Repo & "/issues/new?title=" & Uri.EscapeDataString("Problem: ") &
+                         "&body=" & Uri.EscapeDataString("What I did:" & vbLf & vbLf & "What happened:" & vbLf & vbLf & "(Drag the report zip from the Desktop here.)" & vbLf & vbLf & "---" & vbLf & ErrorLog.SystemReport(S)))
+            End If
+        Catch ex As Exception
+            ErrorLog.Problem("report", ex)
+            MessageBox.Show(Me, "Could not make the report: " & ex.Message, "Report a problem")
+        End Try
     End Sub
 End Class

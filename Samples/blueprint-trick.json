@@ -1,1353 +1,1353 @@
 {
- "format": "bgs-1",
- "id": "bptrick",
- "title": {
-  "en": "Hearts (blueprint sample)",
-  "el": "Κούπες (δείγμα)"
- },
- "players": {
-  "min": 3,
-  "max": 5
- },
- "theme": {
-  "music": "jazz",
-  "bg": "#1e4d36",
-  "accent": "#f2d16b",
-  "cardRatio": 1.4
- },
- "zones": [
-  {
-   "id": "deck",
-   "scope": "shared",
-   "show": "count",
-   "layout": "pile",
-   "label": {
-    "en": "Deck",
-    "el": "Τράπουλα"
-   }
+  "format": "bgs-1",
+  "id": "bptrick",
+  "title": {
+    "en": "Hearts (blueprint sample)",
+    "el": "Κούπες (δείγμα)"
   },
-  {
-   "id": "hand",
-   "scope": "player",
-   "show": "owner",
-   "layout": "hand",
-   "label": {
-    "en": "Hand",
-    "el": "Χέρι"
-   }
+  "players": {
+    "min": 3,
+    "max": 5
   },
-  {
-   "id": "played",
-   "scope": "player",
-   "show": "all",
-   "layout": "always",
-   "label": {
-    "en": "Played",
-    "el": "Έπαιξε"
-   }
+  "theme": {
+    "music": "jazz",
+    "bg": "#1e4d36",
+    "accent": "#f2d16b",
+    "cardRatio": 1.4
   },
-  {
-   "id": "won",
-   "scope": "player",
-   "show": "count",
-   "layout": "pile",
-   "label": {
-    "en": "Tricks",
-    "el": "Λεβέδες"
-   }
-  },
-  {
-   "id": "passing",
-   "scope": "player",
-   "show": "owner",
-   "hidden": true
-  }
- ],
- "startZone": "deck",
- "cards": [
-  {
-   "id": "clubs_2",
-   "name": {
-    "en": "2♣",
-    "el": "2♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 2,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_3",
-   "name": {
-    "en": "3♣",
-    "el": "3♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 3,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_4",
-   "name": {
-    "en": "4♣",
-    "el": "4♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 4,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_5",
-   "name": {
-    "en": "5♣",
-    "el": "5♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 5,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_6",
-   "name": {
-    "en": "6♣",
-    "el": "6♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 6,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_7",
-   "name": {
-    "en": "7♣",
-    "el": "7♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 7,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_8",
-   "name": {
-    "en": "8♣",
-    "el": "8♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 8,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_9",
-   "name": {
-    "en": "9♣",
-    "el": "9♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 9,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_10",
-   "name": {
-    "en": "10♣",
-    "el": "10♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 10,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_j",
-   "name": {
-    "en": "J♣",
-    "el": "J♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 11,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_q",
-   "name": {
-    "en": "Q♣",
-    "el": "Q♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 12,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_k",
-   "name": {
-    "en": "K♣",
-    "el": "K♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 13,
-    "points": 0
-   }
-  },
-  {
-   "id": "clubs_a",
-   "name": {
-    "en": "A♣",
-    "el": "A♣"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "clubs",
-    "rank": 14,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_2",
-   "name": {
-    "en": "2♦",
-    "el": "2♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 2,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_3",
-   "name": {
-    "en": "3♦",
-    "el": "3♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 3,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_4",
-   "name": {
-    "en": "4♦",
-    "el": "4♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 4,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_5",
-   "name": {
-    "en": "5♦",
-    "el": "5♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 5,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_6",
-   "name": {
-    "en": "6♦",
-    "el": "6♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 6,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_7",
-   "name": {
-    "en": "7♦",
-    "el": "7♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 7,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_8",
-   "name": {
-    "en": "8♦",
-    "el": "8♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 8,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_9",
-   "name": {
-    "en": "9♦",
-    "el": "9♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 9,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_10",
-   "name": {
-    "en": "10♦",
-    "el": "10♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 10,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_j",
-   "name": {
-    "en": "J♦",
-    "el": "J♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 11,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_q",
-   "name": {
-    "en": "Q♦",
-    "el": "Q♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 12,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_k",
-   "name": {
-    "en": "K♦",
-    "el": "K♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 13,
-    "points": 0
-   }
-  },
-  {
-   "id": "diamonds_a",
-   "name": {
-    "en": "A♦",
-    "el": "A♦"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "diamonds",
-    "rank": 14,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_2",
-   "name": {
-    "en": "2♠",
-    "el": "2♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 2,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_3",
-   "name": {
-    "en": "3♠",
-    "el": "3♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 3,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_4",
-   "name": {
-    "en": "4♠",
-    "el": "4♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 4,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_5",
-   "name": {
-    "en": "5♠",
-    "el": "5♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 5,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_6",
-   "name": {
-    "en": "6♠",
-    "el": "6♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 6,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_7",
-   "name": {
-    "en": "7♠",
-    "el": "7♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 7,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_8",
-   "name": {
-    "en": "8♠",
-    "el": "8♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 8,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_9",
-   "name": {
-    "en": "9♠",
-    "el": "9♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 9,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_10",
-   "name": {
-    "en": "10♠",
-    "el": "10♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 10,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_j",
-   "name": {
-    "en": "J♠",
-    "el": "J♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 11,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_q",
-   "name": {
-    "en": "Q♠",
-    "el": "Q♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 12,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_k",
-   "name": {
-    "en": "K♠",
-    "el": "K♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 13,
-    "points": 0
-   }
-  },
-  {
-   "id": "spades_a",
-   "name": {
-    "en": "A♠",
-    "el": "A♠"
-   },
-   "count": 1,
-   "color": "#2b2b2b",
-   "props": {
-    "suit": "spades",
-    "rank": 14,
-    "points": 0
-   }
-  },
-  {
-   "id": "hearts_2",
-   "name": {
-    "en": "2♥",
-    "el": "2♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 2,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_3",
-   "name": {
-    "en": "3♥",
-    "el": "3♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 3,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_4",
-   "name": {
-    "en": "4♥",
-    "el": "4♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 4,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_5",
-   "name": {
-    "en": "5♥",
-    "el": "5♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 5,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_6",
-   "name": {
-    "en": "6♥",
-    "el": "6♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 6,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_7",
-   "name": {
-    "en": "7♥",
-    "el": "7♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 7,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_8",
-   "name": {
-    "en": "8♥",
-    "el": "8♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 8,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_9",
-   "name": {
-    "en": "9♥",
-    "el": "9♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 9,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_10",
-   "name": {
-    "en": "10♥",
-    "el": "10♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 10,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_j",
-   "name": {
-    "en": "J♥",
-    "el": "J♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 11,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_q",
-   "name": {
-    "en": "Q♥",
-    "el": "Q♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 12,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_k",
-   "name": {
-    "en": "K♥",
-    "el": "K♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 13,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  },
-  {
-   "id": "hearts_a",
-   "name": {
-    "en": "A♥",
-    "el": "A♥"
-   },
-   "count": 1,
-   "color": "#c0392b",
-   "props": {
-    "suit": "hearts",
-    "rank": 14,
-    "points": 1
-   },
-   "text": {
-    "en": "1 point",
-    "el": "1 πόντος"
-   }
-  }
- ],
- "vars": {
-  "trump": {
-   "start": "",
-   "hidden": true
-  },
-  "trumpName": {
-   "start": "—",
-   "label": {
-    "en": "Trump",
-    "el": "Ατού"
-   },
-   "show": true
-  },
-  "suitIds": {
-   "start": [
-    "clubs",
-    "diamonds",
-    "spades",
-    "hearts"
-   ],
-   "hidden": true
-  },
-  "suitNames": {
-   "start": {
-    "clubs": "♣ Clubs",
-    "diamonds": "♦ Diamonds",
-    "spades": "♠ Spades",
-    "hearts": "♥ Hearts"
-   },
-   "hidden": true
-  },
-  "dealer": {
-   "start": -1,
-   "hidden": true
-  },
-  "hs": {
-   "start": 0,
-   "hidden": true
-  },
-  "done": {
-   "start": false,
-   "hidden": true
-  }
- },
- "playerVars": {
-  "score": {
-   "start": 0,
-   "label": {
-    "en": "Score",
-    "el": "Πόντοι"
-   },
-   "icon": "★"
-  },
-  "tricks": {
-   "start": 0,
-   "label": {
-    "en": "Tricks",
-    "el": "Λεβέδες"
-   },
-   "icon": "🂠"
-  }
- },
- "round": {
-  "setup": [
-   {
-    "op": "forEach",
-    "list": "players()",
-    "as": "p",
-    "do": [
-     {
-      "op": "move",
-      "from": "hand",
-      "fromOf": "p",
-      "to": "deck",
-      "pick": "all"
-     },
-     {
-      "op": "move",
-      "from": "played",
-      "fromOf": "p",
-      "to": "deck",
-      "pick": "all"
-     },
-     {
-      "op": "move",
-      "from": "won",
-      "fromOf": "p",
-      "to": "deck",
-      "pick": "all"
-     },
-     {
-      "op": "set",
-      "pvar": "tricks",
-      "of": "p",
-      "value": 0
-     }
-    ]
-   },
-   {
-    "op": "shuffle",
-    "zone": "deck"
-   },
-   {
-    "op": "sound",
-    "name": "shuffle"
-   },
-   {
-    "op": "set",
-    "var": "dealer",
-    "value": "(dealer + 1) % playerCount"
-   },
-   {
-    "op": "set",
-    "var": "trump",
-    "value": "''"
-   },
-   {
-    "op": "set",
-    "var": "trumpName",
-    "value": "trump == '' ? '—' : get(suitNames, trump)"
-   },
-   {
-    "op": "set",
-    "var": "hs",
-    "value": "floor(count('deck') / playerCount)"
-   },
-   {
-    "op": "deal",
-    "from": "deck",
-    "to": "hand",
-    "count": "hs",
-    "players": "players()"
-   },
-   {
-    "op": "if",
-    "cond": "hs > 3",
-    "then": [
-     {
-      "op": "choose",
-      "players": "players()",
-      "kind": "cards",
-      "from": "hand",
-      "min": 3,
-      "max": 3,
-      "as": "gave",
-      "prompt": {
-       "en": "Pass {3} cards to the left",
-       "el": "Δώσε {3} φύλλα αριστερά"
-      },
-      "bot": "sum(it, c => c.value + c.points * 3)"
-     },
-     {
-      "op": "forEach",
-      "list": "players()",
-      "as": "p",
-      "do": [
-       {
-        "op": "move",
-        "cards": "gave[p]",
-        "to": "passing",
-        "toOf": "left(p, 1)"
-       }
-      ]
-     },
-     {
-      "op": "forEach",
-      "list": "players()",
-      "as": "p",
-      "do": [
-       {
-        "op": "move",
-        "from": "passing",
-        "fromOf": "p",
-        "to": "hand",
-        "toOf": "p",
-        "pick": "all"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "op": "nextPlayer",
-    "player": "left(dealer, 1)"
-   }
+  "zones": [
+    {
+      "id": "deck",
+      "scope": "shared",
+      "show": "count",
+      "layout": "pile",
+      "label": {
+        "en": "Deck",
+        "el": "Τράπουλα"
+      }
+    },
+    {
+      "id": "hand",
+      "scope": "player",
+      "show": "owner",
+      "layout": "hand",
+      "label": {
+        "en": "Hand",
+        "el": "Χέρι"
+      }
+    },
+    {
+      "id": "played",
+      "scope": "player",
+      "show": "all",
+      "layout": "always",
+      "label": {
+        "en": "Played",
+        "el": "Έπαιξε"
+      }
+    },
+    {
+      "id": "won",
+      "scope": "player",
+      "show": "count",
+      "layout": "pile",
+      "label": {
+        "en": "Tricks",
+        "el": "Λεβέδες"
+      }
+    },
+    {
+      "id": "passing",
+      "scope": "player",
+      "show": "owner",
+      "hidden": true
+    }
   ],
-  "end": "all(players(), p => count(zone('hand', p)) == 0)",
-  "after": [
-   {
-    "op": "let",
-    "name": "pts",
-    "value": "map(players(), p => sum(zone('won', p), c => c.points))"
-   },
-   {
-    "op": "let",
-    "name": "moon",
-    "value": "find(players(), p => pts[p] == 13)"
-   },
-   {
-    "op": "if",
-    "cond": "moon != null",
-    "then": [
-     {
+  "startZone": "deck",
+  "cards": [
+    {
+      "id": "clubs_2",
+      "name": {
+        "en": "2♣",
+        "el": "2♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 2,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_3",
+      "name": {
+        "en": "3♣",
+        "el": "3♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 3,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_4",
+      "name": {
+        "en": "4♣",
+        "el": "4♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 4,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_5",
+      "name": {
+        "en": "5♣",
+        "el": "5♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 5,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_6",
+      "name": {
+        "en": "6♣",
+        "el": "6♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 6,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_7",
+      "name": {
+        "en": "7♣",
+        "el": "7♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 7,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_8",
+      "name": {
+        "en": "8♣",
+        "el": "8♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 8,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_9",
+      "name": {
+        "en": "9♣",
+        "el": "9♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 9,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_10",
+      "name": {
+        "en": "10♣",
+        "el": "10♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 10,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_j",
+      "name": {
+        "en": "J♣",
+        "el": "J♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 11,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_q",
+      "name": {
+        "en": "Q♣",
+        "el": "Q♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 12,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_k",
+      "name": {
+        "en": "K♣",
+        "el": "K♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 13,
+        "points": 0
+      }
+    },
+    {
+      "id": "clubs_a",
+      "name": {
+        "en": "A♣",
+        "el": "A♣"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "clubs",
+        "rank": 14,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_2",
+      "name": {
+        "en": "2♦",
+        "el": "2♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 2,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_3",
+      "name": {
+        "en": "3♦",
+        "el": "3♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 3,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_4",
+      "name": {
+        "en": "4♦",
+        "el": "4♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 4,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_5",
+      "name": {
+        "en": "5♦",
+        "el": "5♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 5,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_6",
+      "name": {
+        "en": "6♦",
+        "el": "6♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 6,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_7",
+      "name": {
+        "en": "7♦",
+        "el": "7♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 7,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_8",
+      "name": {
+        "en": "8♦",
+        "el": "8♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 8,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_9",
+      "name": {
+        "en": "9♦",
+        "el": "9♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 9,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_10",
+      "name": {
+        "en": "10♦",
+        "el": "10♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 10,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_j",
+      "name": {
+        "en": "J♦",
+        "el": "J♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 11,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_q",
+      "name": {
+        "en": "Q♦",
+        "el": "Q♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 12,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_k",
+      "name": {
+        "en": "K♦",
+        "el": "K♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 13,
+        "points": 0
+      }
+    },
+    {
+      "id": "diamonds_a",
+      "name": {
+        "en": "A♦",
+        "el": "A♦"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "diamonds",
+        "rank": 14,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_2",
+      "name": {
+        "en": "2♠",
+        "el": "2♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 2,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_3",
+      "name": {
+        "en": "3♠",
+        "el": "3♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 3,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_4",
+      "name": {
+        "en": "4♠",
+        "el": "4♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 4,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_5",
+      "name": {
+        "en": "5♠",
+        "el": "5♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 5,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_6",
+      "name": {
+        "en": "6♠",
+        "el": "6♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 6,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_7",
+      "name": {
+        "en": "7♠",
+        "el": "7♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 7,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_8",
+      "name": {
+        "en": "8♠",
+        "el": "8♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 8,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_9",
+      "name": {
+        "en": "9♠",
+        "el": "9♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 9,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_10",
+      "name": {
+        "en": "10♠",
+        "el": "10♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 10,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_j",
+      "name": {
+        "en": "J♠",
+        "el": "J♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 11,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_q",
+      "name": {
+        "en": "Q♠",
+        "el": "Q♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 12,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_k",
+      "name": {
+        "en": "K♠",
+        "el": "K♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 13,
+        "points": 0
+      }
+    },
+    {
+      "id": "spades_a",
+      "name": {
+        "en": "A♠",
+        "el": "A♠"
+      },
+      "count": 1,
+      "color": "#2b2b2b",
+      "props": {
+        "suit": "spades",
+        "rank": 14,
+        "points": 0
+      }
+    },
+    {
+      "id": "hearts_2",
+      "name": {
+        "en": "2♥",
+        "el": "2♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 2,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_3",
+      "name": {
+        "en": "3♥",
+        "el": "3♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 3,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_4",
+      "name": {
+        "en": "4♥",
+        "el": "4♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 4,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_5",
+      "name": {
+        "en": "5♥",
+        "el": "5♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 5,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_6",
+      "name": {
+        "en": "6♥",
+        "el": "6♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 6,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_7",
+      "name": {
+        "en": "7♥",
+        "el": "7♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 7,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_8",
+      "name": {
+        "en": "8♥",
+        "el": "8♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 8,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_9",
+      "name": {
+        "en": "9♥",
+        "el": "9♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 9,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_10",
+      "name": {
+        "en": "10♥",
+        "el": "10♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 10,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_j",
+      "name": {
+        "en": "J♥",
+        "el": "J♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 11,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_q",
+      "name": {
+        "en": "Q♥",
+        "el": "Q♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 12,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_k",
+      "name": {
+        "en": "K♥",
+        "el": "K♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 13,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    },
+    {
+      "id": "hearts_a",
+      "name": {
+        "en": "A♥",
+        "el": "A♥"
+      },
+      "count": 1,
+      "color": "#c0392b",
+      "props": {
+        "suit": "hearts",
+        "rank": 14,
+        "points": 1
+      },
+      "text": {
+        "en": "1 point",
+        "el": "1 πόντος"
+      }
+    }
+  ],
+  "vars": {
+    "trump": {
+      "start": "",
+      "hidden": true
+    },
+    "trumpName": {
+      "start": "—",
+      "label": {
+        "en": "Trump",
+        "el": "Ατού"
+      },
+      "show": true
+    },
+    "suitIds": {
+      "start": [
+        "clubs",
+        "diamonds",
+        "spades",
+        "hearts"
+      ],
+      "hidden": true
+    },
+    "suitNames": {
+      "start": {
+        "clubs": "♣ Clubs",
+        "diamonds": "♦ Diamonds",
+        "spades": "♠ Spades",
+        "hearts": "♥ Hearts"
+      },
+      "hidden": true
+    },
+    "dealer": {
+      "start": -1,
+      "hidden": true
+    },
+    "hs": {
+      "start": 0,
+      "hidden": true
+    },
+    "done": {
+      "start": false,
+      "hidden": true
+    }
+  },
+  "playerVars": {
+    "score": {
+      "start": 0,
+      "label": {
+        "en": "Score",
+        "el": "Πόντοι"
+      },
+      "icon": "★"
+    },
+    "tricks": {
+      "start": 0,
+      "label": {
+        "en": "Tricks",
+        "el": "Λεβέδες"
+      },
+      "icon": "🂠"
+    }
+  },
+  "round": {
+    "setup": [
+      {
+        "op": "forEach",
+        "list": "players()",
+        "as": "p",
+        "do": [
+          {
+            "op": "move",
+            "from": "hand",
+            "fromOf": "p",
+            "to": "deck",
+            "pick": "all"
+          },
+          {
+            "op": "move",
+            "from": "played",
+            "fromOf": "p",
+            "to": "deck",
+            "pick": "all"
+          },
+          {
+            "op": "move",
+            "from": "won",
+            "fromOf": "p",
+            "to": "deck",
+            "pick": "all"
+          },
+          {
+            "op": "set",
+            "pvar": "tricks",
+            "of": "p",
+            "value": 0
+          }
+        ]
+      },
+      {
+        "op": "shuffle",
+        "zone": "deck"
+      },
+      {
+        "op": "sound",
+        "name": "shuffle"
+      },
+      {
+        "op": "set",
+        "var": "dealer",
+        "value": "(dealer + 1) % playerCount"
+      },
+      {
+        "op": "set",
+        "var": "trump",
+        "value": "''"
+      },
+      {
+        "op": "set",
+        "var": "trumpName",
+        "value": "trump == '' ? '—' : get(suitNames, trump)"
+      },
+      {
+        "op": "set",
+        "var": "hs",
+        "value": "floor(count('deck') / playerCount)"
+      },
+      {
+        "op": "deal",
+        "from": "deck",
+        "to": "hand",
+        "count": "hs",
+        "players": "players()"
+      },
+      {
+        "op": "if",
+        "cond": "hs > 3",
+        "then": [
+          {
+            "op": "choose",
+            "players": "players()",
+            "kind": "cards",
+            "from": "hand",
+            "min": 3,
+            "max": 3,
+            "as": "gave",
+            "prompt": {
+              "en": "Pass {3} cards to the left",
+              "el": "Δώσε {3} φύλλα αριστερά"
+            },
+            "bot": "sum(it, c => c.value + c.points * 3)"
+          },
+          {
+            "op": "forEach",
+            "list": "players()",
+            "as": "p",
+            "do": [
+              {
+                "op": "move",
+                "cards": "gave[p]",
+                "to": "passing",
+                "toOf": "left(p, 1)"
+              }
+            ]
+          },
+          {
+            "op": "forEach",
+            "list": "players()",
+            "as": "p",
+            "do": [
+              {
+                "op": "move",
+                "from": "passing",
+                "fromOf": "p",
+                "to": "hand",
+                "toOf": "p",
+                "pick": "all"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "nextPlayer",
+        "player": "left(dealer, 1)"
+      }
+    ],
+    "end": "all(players(), p => count(zone('hand', p)) == 0)",
+    "after": [
+      {
+        "op": "let",
+        "name": "pts",
+        "value": "map(players(), p => sum(zone('won', p), c => c.points))"
+      },
+      {
+        "op": "let",
+        "name": "moon",
+        "value": "find(players(), p => pts[p] == 13)"
+      },
+      {
+        "op": "if",
+        "cond": "moon != null",
+        "then": [
+          {
+            "op": "log",
+            "text": {
+              "en": "{p:moon} shoots the moon!",
+              "el": "{p:moon} τα πήρε όλα!"
+            }
+          },
+          {
+            "op": "forEach",
+            "list": "others(moon)",
+            "as": "p",
+            "do": [
+              {
+                "op": "add",
+                "pvar": "score",
+                "of": "p",
+                "value": 13
+              }
+            ]
+          }
+        ],
+        "else": [
+          {
+            "op": "forEach",
+            "list": "players()",
+            "as": "p",
+            "do": [
+              {
+                "op": "add",
+                "pvar": "score",
+                "of": "p",
+                "value": "pts[p]"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "log",
+        "text": {
+          "en": "Hand {round} is over.",
+          "el": "Το μοίρασμα {round} τελείωσε."
+        }
+      },
+      {
+        "op": "set",
+        "var": "done",
+        "value": "any(players(), p => p.score >= 50) || round >= 6"
+      }
+    ]
+  },
+  "turn": [
+    {
+      "op": "choose",
+      "kind": "card",
+      "from": "hand",
+      "as": "c",
+      "prompt": {
+        "en": "Lead a card",
+        "el": "Ξεκίνα με ένα φύλλο"
+      },
+      "bot": "-(it.points * 5) - it.rank * 0.2"
+    },
+    {
+      "op": "move",
+      "cards": "c",
+      "to": "played"
+    },
+    {
+      "op": "sound",
+      "name": "card"
+    },
+    {
+      "op": "let",
+      "name": "led",
+      "value": "c.suit"
+    },
+    {
+      "op": "let",
+      "name": "order",
+      "value": "map(range(1, playerCount - 1), k => left(me, k))"
+    },
+    {
+      "op": "forEach",
+      "list": "order",
+      "as": "p",
+      "do": [
+        {
+          "op": "choose",
+          "player": "p",
+          "kind": "card",
+          "from": "hand",
+          "of": "p",
+          "filter": "it.suit == led || none(zone('hand', p), c => c.suit == led)",
+          "as": "pc",
+          "prompt": {
+            "en": "Play a card ({get(suitNames, led)} was led)",
+            "el": "Παίξε ένα φύλλο (ξεκίνησε {get(suitNames, led)})"
+          },
+          "bot": "(it.suit != led ? it.points * 5 + it.rank * 0.1 : -it.rank * 0.1)"
+        },
+        {
+          "op": "move",
+          "cards": "pc",
+          "to": "played",
+          "toOf": "p"
+        },
+        {
+          "op": "sound",
+          "name": "card"
+        }
+      ]
+    },
+    {
+      "op": "let",
+      "name": "ps",
+      "value": "concat([me], order)"
+    },
+    {
+      "op": "let",
+      "name": "trs",
+      "value": "filter(ps, p => trump != '' && top('played', p).suit == trump)"
+    },
+    {
+      "op": "let",
+      "name": "pool",
+      "value": "len(trs) > 0 ? trs : filter(ps, p => top('played', p).suit == led)"
+    },
+    {
+      "op": "let",
+      "name": "w",
+      "value": "first(best(pool, p => top('played', p).rank))"
+    },
+    {
+      "op": "pause",
+      "ms": 1200
+    },
+    {
       "op": "log",
       "text": {
-       "en": "{p:moon} shoots the moon!",
-       "el": "{p:moon} τα πήρε όλα!"
+        "en": "{p:w} wins the trick with {c:top('played', w)}",
+        "el": "{p:w} παίρνει τη λεβέ με {c:top('played', w)}"
       }
-     },
-     {
+    },
+    {
       "op": "forEach",
-      "list": "others(moon)",
+      "list": "ps",
       "as": "p",
       "do": [
-       {
-        "op": "add",
-        "pvar": "score",
-        "of": "p",
-        "value": 13
-       }
+        {
+          "op": "move",
+          "from": "played",
+          "fromOf": "p",
+          "to": "won",
+          "toOf": "w",
+          "pick": "all"
+        }
       ]
-     }
-    ],
-    "else": [
-     {
-      "op": "forEach",
-      "list": "players()",
-      "as": "p",
-      "do": [
-       {
-        "op": "add",
-        "pvar": "score",
-        "of": "p",
-        "value": "pts[p]"
-       }
-      ]
-     }
-    ]
-   },
-   {
-    "op": "log",
-    "text": {
-     "en": "Hand {round} is over.",
-     "el": "Το μοίρασμα {round} τελείωσε."
-    }
-   },
-   {
-    "op": "set",
-    "var": "done",
-    "value": "any(players(), p => p.score >= 50)"
-   }
-  ]
- },
- "turn": [
-  {
-   "op": "choose",
-   "kind": "card",
-   "from": "hand",
-   "as": "c",
-   "prompt": {
-    "en": "Lead a card",
-    "el": "Ξεκίνα με ένα φύλλο"
-   },
-   "bot": "-(it.points * 5) - it.rank * 0.2"
-  },
-  {
-   "op": "move",
-   "cards": "c",
-   "to": "played"
-  },
-  {
-   "op": "sound",
-   "name": "card"
-  },
-  {
-   "op": "let",
-   "name": "led",
-   "value": "c.suit"
-  },
-  {
-   "op": "let",
-   "name": "order",
-   "value": "map(range(1, playerCount - 1), k => left(me, k))"
-  },
-  {
-   "op": "forEach",
-   "list": "order",
-   "as": "p",
-   "do": [
-    {
-     "op": "choose",
-     "player": "p",
-     "kind": "card",
-     "from": "hand",
-     "of": "p",
-     "filter": "it.suit == led || none(zone('hand', p), c => c.suit == led)",
-     "as": "pc",
-     "prompt": {
-      "en": "Play a card ({get(suitNames, led)} was led)",
-      "el": "Παίξε ένα φύλλο (ξεκίνησε {get(suitNames, led)})"
-     },
-     "bot": "(it.suit != led ? it.points * 5 + it.rank * 0.1 : -it.rank * 0.1)"
     },
     {
-     "op": "move",
-     "cards": "pc",
-     "to": "played",
-     "toOf": "p"
+      "op": "add",
+      "pvar": "tricks",
+      "of": "w",
+      "value": 1
     },
     {
-     "op": "sound",
-     "name": "card"
+      "op": "nextPlayer",
+      "player": "w"
     }
-   ]
+  ],
+  "end": {
+    "when": "done || round > 60",
+    "winners": "worst(players(), p => p.score)"
   },
-  {
-   "op": "let",
-   "name": "ps",
-   "value": "concat([me], order)"
+  "bot": {
+    "eval": "1 - sum(zone('won', me), c => c.points) / 13",
+    "horizon": "round",
+    "maxOps": 5000
   },
-  {
-   "op": "let",
-   "name": "trs",
-   "value": "filter(ps, p => trump != '' && top('played', p).suit == trump)"
+  "rulesText": {
+    "en": "Cards are dealt to everyone and each player passes 3 cards to the left. The leader plays a card, then each player plays one (you must follow the led suit if you can). There are no trumps. The highest trump, or else the highest card of the led suit, wins the trick and leads next. After each hand you score the points of the cards you won (take them all and everyone else gets them instead). The game ends when someone reaches 50 points or after 6 hands; the lowest score wins.",
+    "el": "Μοιράζονται τα φύλλα και κάθε παίκτης δίνει 3 φύλλα αριστερά. Ο πρώτος παίζει ένα φύλλο και μετά παίζει ο καθένας από ένα (πρέπει να ακολουθήσεις το χρώμα αν μπορείς). Δεν υπάρχει ατού. Το μεγαλύτερο ατού, αλλιώς το μεγαλύτερο φύλλο του χρώματος που ξεκίνησε, παίρνει τη λεβέ και ξεκινά την επόμενη. Μετά από κάθε μοίρασμα μετράς τους πόντους των φύλλων που πήρες. Το παιχνίδι τελειώνει όταν κάποιος φτάσει τους 50 πόντους ή μετά από 6 μοιράσματα· νικά η μικρότερη βαθμολογία."
   },
-  {
-   "op": "let",
-   "name": "pool",
-   "value": "len(trs) > 0 ? trs : filter(ps, p => top('played', p).suit == led)"
-  },
-  {
-   "op": "let",
-   "name": "w",
-   "value": "first(best(pool, p => top('played', p).rank))"
-  },
-  {
-   "op": "pause",
-   "ms": 1200
-  },
-  {
-   "op": "log",
-   "text": {
-    "en": "{p:w} wins the trick with {c:top('played', w)}",
-    "el": "{p:w} παίρνει τη λεβέ με {c:top('played', w)}"
-   }
-  },
-  {
-   "op": "forEach",
-   "list": "ps",
-   "as": "p",
-   "do": [
-    {
-     "op": "move",
-     "from": "played",
-     "fromOf": "p",
-     "to": "won",
-     "toOf": "w",
-     "pick": "all"
+  "blueprint": {
+    "kind": "trick",
+    "params": {
+      "minPlayers": 3,
+      "maxPlayers": 5,
+      "music": "jazz",
+      "suits": [
+        {
+          "id": "clubs",
+          "nameEn": "Clubs",
+          "nameEl": "Σπαθιά",
+          "symbol": "♣",
+          "color": "#2b2b2b"
+        },
+        {
+          "id": "diamonds",
+          "nameEn": "Diamonds",
+          "nameEl": "Καρό",
+          "symbol": "♦",
+          "color": "#c0392b"
+        },
+        {
+          "id": "spades",
+          "nameEn": "Spades",
+          "nameEl": "Μπαστούνια",
+          "symbol": "♠",
+          "color": "#2b2b2b"
+        },
+        {
+          "id": "hearts",
+          "nameEn": "Hearts",
+          "nameEl": "Κούπες",
+          "symbol": "♥",
+          "color": "#c0392b"
+        }
+      ],
+      "ranks": [
+        {
+          "label": "2",
+          "value": 2,
+          "points": 0
+        },
+        {
+          "label": "3",
+          "value": 3,
+          "points": 0
+        },
+        {
+          "label": "4",
+          "value": 4,
+          "points": 0
+        },
+        {
+          "label": "5",
+          "value": 5,
+          "points": 0
+        },
+        {
+          "label": "6",
+          "value": 6,
+          "points": 0
+        },
+        {
+          "label": "7",
+          "value": 7,
+          "points": 0
+        },
+        {
+          "label": "8",
+          "value": 8,
+          "points": 0
+        },
+        {
+          "label": "9",
+          "value": 9,
+          "points": 0
+        },
+        {
+          "label": "10",
+          "value": 10,
+          "points": 0
+        },
+        {
+          "label": "J",
+          "value": 11,
+          "points": 0
+        },
+        {
+          "label": "Q",
+          "value": 12,
+          "points": 0
+        },
+        {
+          "label": "K",
+          "value": 13,
+          "points": 0
+        },
+        {
+          "label": "A",
+          "value": 14,
+          "points": 0
+        }
+      ],
+      "specialPoints": [],
+      "handSize": 0,
+      "trump": "none",
+      "trumpSuit": "",
+      "mustFollow": true,
+      "passCards": 3,
+      "scoring": "cardPoints",
+      "pointsPerTrick": 1,
+      "bidBonus": 10,
+      "heartsPoints": true,
+      "shootTheMoon": true,
+      "lowWins": true,
+      "target": 50,
+      "hands": 6
     }
-   ]
-  },
-  {
-   "op": "add",
-   "pvar": "tricks",
-   "of": "w",
-   "value": 1
-  },
-  {
-   "op": "nextPlayer",
-   "player": "w"
   }
- ],
- "end": {
-  "when": "done || round > 60",
-  "winners": "worst(players(), p => p.score)"
- },
- "bot": {
-  "eval": "1 - sum(zone('won', me), c => c.points) / 13",
-  "horizon": "round",
-  "maxOps": 5000
- },
- "rulesText": {
-  "en": "Cards are dealt to everyone and each player passes 3 cards to the left. The leader plays a card, then each player plays one (you must follow the led suit if you can). There are no trumps. The highest trump, or else the highest card of the led suit, wins the trick and leads next. After each hand you score the points of the cards you won (take them all and everyone else gets them instead). The game ends when someone reaches 50 points; the lowest score wins.",
-  "el": "Μοιράζονται τα φύλλα και κάθε παίκτης δίνει 3 φύλλα αριστερά. Ο πρώτος παίζει ένα φύλλο και μετά παίζει ο καθένας από ένα (πρέπει να ακολουθήσεις το χρώμα αν μπορείς). Δεν υπάρχει ατού. Το μεγαλύτερο ατού, αλλιώς το μεγαλύτερο φύλλο του χρώματος που ξεκίνησε, παίρνει τη λεβέ και ξεκινά την επόμενη. Μετά από κάθε μοίρασμα μετράς τους πόντους των φύλλων που πήρες. Το παιχνίδι τελειώνει όταν κάποιος φτάσει τους 50 πόντους· νικά η μικρότερη βαθμολογία."
- },
- "blueprint": {
-  "kind": "trick",
-  "params": {
-   "minPlayers": 3,
-   "maxPlayers": 5,
-   "music": "jazz",
-   "suits": [
-    {
-     "id": "clubs",
-     "nameEn": "Clubs",
-     "nameEl": "Σπαθιά",
-     "symbol": "♣",
-     "color": "#2b2b2b"
-    },
-    {
-     "id": "diamonds",
-     "nameEn": "Diamonds",
-     "nameEl": "Καρό",
-     "symbol": "♦",
-     "color": "#c0392b"
-    },
-    {
-     "id": "spades",
-     "nameEn": "Spades",
-     "nameEl": "Μπαστούνια",
-     "symbol": "♠",
-     "color": "#2b2b2b"
-    },
-    {
-     "id": "hearts",
-     "nameEn": "Hearts",
-     "nameEl": "Κούπες",
-     "symbol": "♥",
-     "color": "#c0392b"
-    }
-   ],
-   "ranks": [
-    {
-     "label": "2",
-     "value": 2,
-     "points": 0
-    },
-    {
-     "label": "3",
-     "value": 3,
-     "points": 0
-    },
-    {
-     "label": "4",
-     "value": 4,
-     "points": 0
-    },
-    {
-     "label": "5",
-     "value": 5,
-     "points": 0
-    },
-    {
-     "label": "6",
-     "value": 6,
-     "points": 0
-    },
-    {
-     "label": "7",
-     "value": 7,
-     "points": 0
-    },
-    {
-     "label": "8",
-     "value": 8,
-     "points": 0
-    },
-    {
-     "label": "9",
-     "value": 9,
-     "points": 0
-    },
-    {
-     "label": "10",
-     "value": 10,
-     "points": 0
-    },
-    {
-     "label": "J",
-     "value": 11,
-     "points": 0
-    },
-    {
-     "label": "Q",
-     "value": 12,
-     "points": 0
-    },
-    {
-     "label": "K",
-     "value": 13,
-     "points": 0
-    },
-    {
-     "label": "A",
-     "value": 14,
-     "points": 0
-    }
-   ],
-   "specialPoints": [],
-   "handSize": 0,
-   "trump": "none",
-   "trumpSuit": "",
-   "mustFollow": true,
-   "passCards": 3,
-   "scoring": "cardPoints",
-   "pointsPerTrick": 1,
-   "bidBonus": 10,
-   "heartsPoints": true,
-   "shootTheMoon": true,
-   "lowWins": true,
-   "target": 50,
-   "hands": 0
-  }
- }
 }

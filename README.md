@@ -1,3 +1,5 @@
+<img src="assets/icon-256.png" width="96" align="right">
+
 # AI Board Game Creator (Board Game Studio)
 
 Turn a board game **rulebook (PDF)** and **card pictures** into an **Android app** you can play against the
@@ -27,13 +29,14 @@ To remove everything, delete the folder. To move it, move the folder.
 
 | Step | What you do | What the Studio does |
 |---|---|---|
-| 1 | **＋ New game**, give it a name | Makes a folder in `Games\` |
+| 1 | **＋ New game** in *My games*, give it a name | Makes a folder in `Games\`; every game appears in the gallery with its picture |
 | 2 | **Drop** the rulebook PDF and card sheets / photos | Copies them into the game |
 | 3 | **✨ Build my game** | Reads the manual → understands the game → cuts and names the cards → writes the rules → computer players test them and the AI fixes the problems → makes the app |
 | 4 | **▶ Play it on this PC** / **📱 Send to my phone** | Opens the game in your browser / shows a QR code; scan it with the phone on the same Wi-Fi to install |
 | 5 | **Tell the AI what's wrong**, e.g. *"the hero moves with two dice"* | Changes the game and tests it again |
 
-Every step is saved, so **Continue where it stopped** goes on after a stop. **Show all steps (advanced)** opens the
+Every step is saved, so **Continue where it stopped** goes on after a stop. In *My games*, **📱 Update phone app**
+sends the newest version of a game (it gets a higher version number automatically, so phones install it as an update). **Show all steps (advanced)** opens the
 full toolbox: cut cards by hand, the Game Maker card table, the rules editor, automatic tests, build options.
 
 ### Ready-made game types
@@ -50,6 +53,10 @@ of game the rulebook describes and fills in a tested, ready-made game type:
 | Set collection | Sushi Go, Rummy-like |
 | Deck-builder | Dominion |
 | Area control | Risk |
+| Bluffing / hidden roles | Coup, Werewolf |
+| Auction / bidding | For Sale, High Society |
+| Worker placement | Stone Age |
+| Cooperative against the game | Pandemic, Forbidden Island |
 
 Games that fit none of these are written in the full rules format ([docs/RULES-FORMAT.md](docs/RULES-FORMAT.md)) — that
 works best with a big model or the online AI.
@@ -84,7 +91,8 @@ from the book with a home-PC model — then tell the AI what's wrong, use a bigg
 - Voice chat, reconnect (a computer player takes over a dropped player), music, English and Greek.
 - Hidden cards stay hidden in multiplayer; computer players never look at cards they could not see.
 - Android 5.0 and newer. The app is signed with a key kept in the game folder (`release.keystore`) — **keep it**:
-  updates of the app must be signed with the same key.
+  updates of the app must be signed with the same key. After the first app the Studio offers to back it up to a USB
+  stick or a cloud folder (also: right-click the game → *Back up the signing key*).
 
 ## Folders (all inside the Studio folder)
 
@@ -93,9 +101,10 @@ from the book with a home-PC model — then tell the AI what's wrong, use a bigg
 | `Games\<game>\` | `sources\` (your files), `game\` (what goes into the app), `out\` (the APKs), `design.json` / `blueprint.json`, `release.keystore` |
 | `tools\` | `java\`, `android\` (android.jar, aapt2, zipalign, apksigner), `poppler\`, `platform-tools\` (adb, only for USB installs) |
 | `models\` | the AI models |
-| `data\` | settings |
+| `data\` | settings, and `logs\` (what the Studio did and any errors, last 14 days) |
 
-**Settings → Repair tools** downloads the tools again. Updates: the Studio checks GitHub for a new version when it
+**Settings → Repair tools** downloads the tools again. **Help → Report a problem** puts the logs and PC details in a zip
+on the Desktop (never your pictures, rulebooks or keys) and opens the GitHub page to report it. Updates: the Studio checks GitHub for a new version when it
 starts (can be switched off) and replaces only its program files — games, tools and models stay.
 
 ## Command line

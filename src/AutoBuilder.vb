@@ -194,6 +194,10 @@ Public Class AutoBuilder
             "  sets: collect sets of cards for points (Sushi Go, Rummy, Go Fish)" & vbLf &
             "  deckbuild: buy cards from a market to improve your own deck (Dominion)" & vbLf &
             "  area: armies fight for areas of a map (Risk, Small World)" & vbLf &
+            "  bluff: hidden roles, bluffing and claims (Coup, Werewolf, Secret Hitler)" & vbLf &
+            "  auction: bid money for items (For Sale, High Society, Modern Art)" & vbLf &
+            "  workers: place workers on action spaces to get resources (Stone Age, Lords of Waterdeep)" & vbLf &
+            "  coop: all players together against the game (Pandemic, Forbidden Island)" & vbLf &
             "  other: none of these" & vbLf &
             "simple = true when the game is small and its rules fit the family well." & vbLf &
             "components: every card / piece / die / board / token type with how many there are." & vbLf &
@@ -215,7 +219,7 @@ Public Class AutoBuilder
     Private Const AnalysisSchema As String = "{""type"":""object"",""properties"":{" &
         """title"":{""type"":""object"",""properties"":{""en"":{""type"":""string""},""el"":{""type"":""string""}}}," &
         """players"":{""type"":""object"",""properties"":{""min"":{""type"":""integer""},""max"":{""type"":""integer""}}}," &
-        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""other""]}," &
+        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""bluff"",""auction"",""workers"",""coop"",""other""]}," &
         """kind"":{""enum"":[""cards"",""dice"",""board"",""mixed""]},""simple"":{""type"":""boolean""}," &
         """components"":{""type"":""array"",""items"":{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""die"",""board"",""token""]},""count"":{""type"":""integer""},""notes"":{""type"":""string""}}}}," &
         """board"":{""type"":""object"",""properties"":{""type"":{""enum"":[""none"",""grid"",""hex"",""graph""]},""width"":{""type"":""integer""},""height"":{""type"":""integer""},""notes"":{""type"":""string""}}}," &

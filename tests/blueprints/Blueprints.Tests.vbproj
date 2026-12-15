@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="../../src/Json.vb" />
     <Compile Include="../../src/Blueprints.vb" />
+    <Compile Include="../../src/Blueprints2.vb" />
     <Compile Include="../../src/RulesValidator.vb" />
     <Compile Include="Program.vb" />
   </ItemGroup>

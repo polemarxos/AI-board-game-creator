@@ -10,7 +10,7 @@ Imports System.Windows.Forms
 ''' "Tell the AI what's wrong" changes the game in plain words. Everything else is behind "Show all steps".</summary>
 Partial Public Class MainForm
     Friend tabHome As TabPage
-    Private hGame As ComboBox
+    Private galleryKey As String = Nothing
     Private hFiles, hAiState, hToolsState, hResult As Label
     Private hDrop As Panel
     Private hBuild, hPlay, hPhone, hStop, hContinue, hFix, hGetAi, hGetTools As Button
@@ -28,13 +28,9 @@ Partial Public Class MainForm
         Dim head As New Label() With {.Dock = DockStyle.Top, .Height = 46, .Font = New Font("Segoe UI", 18, FontStyle.Bold), .ForeColor = Color.FromArgb(60, 45, 30),
                                       .Text = "Make a board game app"}
 
-        ' --- 1. which game ---
-        hGame = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 360, .Font = New Font("Segoe UI", 11)}
-        AddHandler hGame.SelectionChangeCommitted, Sub()
-                                                       Dim f = TryCast(hGame.SelectedItem, GameItem)
-                                                       If f IsNot Nothing AndAlso (proj Is Nothing OrElse Not String.Equals(proj.Folder, f.Folder, StringComparison.OrdinalIgnoreCase)) Then OpenProject(f.Folder)
-                                                   End Sub
-        Dim r1 = Row(Step1("1"), Lbl("Game:"), hGame, MkBtn("＋ New game…", Sub() NewProject(), 130), MkBtn("Open folder", Sub() If proj IsNot Nothing Then OpenPath(proj.Folder)))
+        ' --- 1. which game: the "My games" gallery ---
+        Dim r1 = Row(Step1("1"), Lbl("My games — click one to open it (right-click: folder, key backup):"))
+        Dim r1b = Row(New Label() With {.Width = 36}, BuildGallery())
 
         ' --- 2. drop zone ---
         hDrop = New Panel() With {.Height = 92, .Width = 820, .BackColor = Color.White, .AllowDrop = True, .Cursor = Cursors.Hand, .Margin = New Padding(3, 4, 3, 4), .Padding = New Padding(4)}
@@ -107,7 +103,7 @@ Partial Public Class MainForm
                                     hOut.AppendText(t.Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf))
                                 End Sub
         ' Dock=Top stacks in reverse order of adding
-        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, Row(hResult), r3c, r3b, r3, r2b, r2, r1, head}
+        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, Row(hResult), r3c, r3b, r3, r2b, r2, r1b, r1, head}
             tp.Controls.Add(c)
         Next
         Return tp
@@ -126,28 +122,14 @@ Partial Public Class MainForm
     End Function
 
     Friend Sub RefreshHome()
-        If hGame Is Nothing Then Return
-        ' games: the Games folder + recent ones
-        Dim items As New List(Of GameItem)
-        Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        Dim addF = Sub(f As String)
-                       If Not File.Exists(Path.Combine(f, "project.json")) OrElse Not seen.Add(Path.GetFullPath(f)) Then Return
-                       Dim nm = Path.GetFileName(f)
-                       Try
-                           nm = Json.Str(Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(f, "project.json")))), "name", nm)
-                       Catch
-                       End Try
-                       items.Add(New GameItem With {.Name = nm, .Folder = f})
-                   End Sub
-        If proj IsNot Nothing Then addF(proj.Folder)
-        For Each r In S.Recent : addF(r) : Next
+        If hGallery Is Nothing Then Return
+        ' the gallery is rebuilt only when a game, its app or the open game changed
         Try
-            For Each d In Directory.GetDirectories(AppSettings.GamesDir) : addF(d) : Next
-        Catch
+            Dim key = If(proj?.Folder, "") & "|" & String.Join("|", AllGames().Select(Function(g) g.Folder & ":" & If(LatestApkIn(g.Folder), "")))
+            If key <> galleryKey Then galleryKey = key : RefreshGallery()
+        Catch ex As Exception
+            ErrorLog.Problem("gallery", ex)
         End Try
-        hGame.Items.Clear()
-        For Each it In items : hGame.Items.Add(it) : Next
-        If proj IsNot Nothing Then hGame.SelectedIndex = 0
         Dim has = proj IsNot Nothing
         hDrop.Enabled = has
         ' files
@@ -331,6 +313,7 @@ Partial Public Class MainForm
                            If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.")
             hResult.ForeColor = If(ab.Success, Color.SeaGreen, Color.DarkOrange)
             SetStatus("Finished")
+            If Not String.IsNullOrEmpty(ab.ApkPath) Then OfferKeystoreBackup()
         Catch ex As OperationCanceledException
             Log("Stopped. Press 'Continue where it stopped' to go on.")
             hResult.Text = "Stopped." : hResult.ForeColor = Color.Gray
@@ -377,8 +360,9 @@ Partial Public Class MainForm
             If Not ToolsReady() Then
                 MessageBox.Show(Me, "The app tools are not installed yet. Press 'Install tools' first.", "Send to my phone") : Return
             End If
-            BuildApk() ' asks to send it to the phone when it is ready
-            Return
+            ' a changed game gets a higher version number, so phones install it as an update
+            If LatestApk() Is Nothing Then BuildApk() Else BumpAndBuild()
+            Return ' BuildApk asks to send it to the phone when it is ready
         End If
         SendToPhone()
     End Sub

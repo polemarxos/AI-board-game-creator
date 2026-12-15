@@ -1,0 +1,561 @@
+{
+  "format": "bgs-1",
+  "id": "bpauction",
+  "title": {
+    "en": "Property Auction (blueprint sample)",
+    "el": "Δημοπρασία ακινήτων (δείγμα)"
+  },
+  "players": {
+    "min": 3,
+    "max": 6
+  },
+  "theme": {
+    "music": "jazz",
+    "bg": "#2b2430",
+    "accent": "#e8b84a",
+    "cardRatio": 1.4
+  },
+  "cards": [
+    {
+      "id": "cardboard_box",
+      "name": {
+        "en": "Cardboard Box",
+        "el": "Χαρτόκουτο"
+      },
+      "count": 3,
+      "color": "#a0825a",
+      "props": {
+        "value": 1
+      },
+      "text": {
+        "en": "Worth 1 point.",
+        "el": "Αξίζει 1 πόντο."
+      }
+    },
+    {
+      "id": "tent",
+      "name": {
+        "en": "Tent",
+        "el": "Σκηνή"
+      },
+      "count": 3,
+      "color": "#6b8e4e",
+      "props": {
+        "value": 3
+      },
+      "text": {
+        "en": "Worth 3 points.",
+        "el": "Αξίζει 3 πόντους."
+      }
+    },
+    {
+      "id": "cabin",
+      "name": {
+        "en": "Cabin",
+        "el": "Καλύβα"
+      },
+      "count": 3,
+      "color": "#8b5a2b",
+      "props": {
+        "value": 5
+      },
+      "text": {
+        "en": "Worth 5 points.",
+        "el": "Αξίζει 5 πόντους."
+      }
+    },
+    {
+      "id": "apartment",
+      "name": {
+        "en": "Apartment",
+        "el": "Διαμέρισμα"
+      },
+      "count": 3,
+      "color": "#5a7fa8",
+      "props": {
+        "value": 8
+      },
+      "text": {
+        "en": "Worth 8 points.",
+        "el": "Αξίζει 8 πόντους."
+      }
+    },
+    {
+      "id": "house",
+      "name": {
+        "en": "House",
+        "el": "Σπίτι"
+      },
+      "count": 2,
+      "color": "#b5654a",
+      "props": {
+        "value": 11
+      },
+      "text": {
+        "en": "Worth 11 points.",
+        "el": "Αξίζει 11 πόντους."
+      }
+    },
+    {
+      "id": "villa",
+      "name": {
+        "en": "Villa",
+        "el": "Βίλα"
+      },
+      "count": 2,
+      "color": "#c9a227",
+      "props": {
+        "value": 15
+      },
+      "text": {
+        "en": "Worth 15 points.",
+        "el": "Αξίζει 15 πόντους."
+      }
+    },
+    {
+      "id": "castle",
+      "name": {
+        "en": "Castle",
+        "el": "Κάστρο"
+      },
+      "count": 1,
+      "color": "#7d4fa8",
+      "props": {
+        "value": 20
+      },
+      "text": {
+        "en": "Worth 20 points.",
+        "el": "Αξίζει 20 πόντους."
+      }
+    },
+    {
+      "id": "space_station",
+      "name": {
+        "en": "Space Station",
+        "el": "Διαστημικός σταθμός"
+      },
+      "count": 1,
+      "color": "#3a6d8c",
+      "props": {
+        "value": 25
+      },
+      "text": {
+        "en": "Worth 25 points.",
+        "el": "Αξίζει 25 πόντους."
+      }
+    }
+  ],
+  "zones": [
+    {
+      "id": "deck",
+      "scope": "shared",
+      "show": "count",
+      "layout": "pile",
+      "label": {
+        "en": "Items",
+        "el": "Αντικείμενα"
+      }
+    },
+    {
+      "id": "block",
+      "scope": "shared",
+      "show": "all",
+      "layout": "always",
+      "label": {
+        "en": "Up for auction",
+        "el": "Σε δημοπρασία"
+      }
+    },
+    {
+      "id": "won",
+      "scope": "player",
+      "show": "all",
+      "layout": "row",
+      "label": {
+        "en": "Bought",
+        "el": "Αγορές"
+      }
+    },
+    {
+      "id": "gone",
+      "scope": "shared",
+      "show": "count",
+      "hidden": true
+    }
+  ],
+  "startZone": "deck",
+  "playerVars": {
+    "money": {
+      "start": 40,
+      "label": {
+        "en": "Money",
+        "el": "Χρήματα"
+      },
+      "icon": "🪙",
+      "hidden": false
+    },
+    "score": {
+      "start": 0,
+      "label": {
+        "en": "Value",
+        "el": "Αξία"
+      },
+      "icon": "★"
+    }
+  },
+  "vars": {
+    "fair": {
+      "start": 1,
+      "hidden": true
+    },
+    "bid": {
+      "start": 0,
+      "hidden": true
+    },
+    "lead": {
+      "start": -1,
+      "hidden": true
+    }
+  },
+  "setup": [
+    {
+      "op": "shuffle",
+      "zone": "deck"
+    },
+    {
+      "op": "if",
+      "cond": "count('deck') > 18",
+      "then": [
+        {
+          "op": "move",
+          "from": "deck",
+          "to": "gone",
+          "count": "count('deck') - 18"
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "var": "fair",
+      "value": "max(0.2, 40 * playerCount / max(1, sum(zone('deck'), c => c.value)))"
+    }
+  ],
+  "turn": [
+    {
+      "op": "if",
+      "cond": "count('deck') == 0",
+      "then": [
+        {
+          "op": "endTurn"
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "var": "bid",
+      "value": 0
+    },
+    {
+      "op": "set",
+      "var": "lead",
+      "value": -1
+    },
+    {
+      "op": "move",
+      "from": "deck",
+      "to": "block",
+      "as": "it"
+    },
+    {
+      "op": "let",
+      "name": "v",
+      "value": "it.value"
+    },
+    {
+      "op": "sound",
+      "name": "card"
+    },
+    {
+      "op": "set",
+      "var": "fair",
+      "value": "max(0.05, sum(players(), q => q.money) / max(1, sum(zone('deck'), c => c.value) + v))"
+    },
+    {
+      "op": "log",
+      "text": {
+        "en": "{p:me} puts {c:it} up for auction",
+        "el": "{p:me} βγάζει σε δημοπρασία {c:it}"
+      }
+    },
+    {
+      "op": "let",
+      "name": "ins",
+      "value": "filter(map(range(1, playerCount), k => left(me, k)), q => !q.out)"
+    },
+    {
+      "op": "let",
+      "name": "cur",
+      "value": "first(ins)"
+    },
+    {
+      "op": "let",
+      "name": "go",
+      "value": true
+    },
+    {
+      "op": "repeat",
+      "while": "go",
+      "do": [
+        {
+          "op": "if",
+          "cond": "len(ins) == 0 || (len(ins) == 1 && lead == ins[0])",
+          "then": [
+            {
+              "op": "set",
+              "local": "go",
+              "value": false
+            }
+          ],
+          "else": [
+            {
+              "op": "let",
+              "name": "i",
+              "value": "indexOf(ins, cur)"
+            },
+            {
+              "op": "if",
+              "cond": "cur == lead",
+              "then": [
+                {
+                  "op": "set",
+                  "local": "cur",
+                  "value": "ins[(i + 1) % len(ins)]"
+                }
+              ],
+              "else": [
+                {
+                  "op": "choose",
+                  "player": "cur",
+                  "kind": "value",
+                  "list": "concat(range(bid + 1, min(cur.money, bid + 8)), cur.money > bid + 8 ? [cur.money] : [])",
+                  "optional": true,
+                  "as": "b",
+                  "passLabel": {
+                    "en": "Drop out",
+                    "el": "Αποσύρομαι"
+                  },
+                  "prompt": {
+                    "en": "Raise above {bid} for {c:first(zone('block'))}, or drop out",
+                    "el": "Ανέβασε πάνω από {bid} για {c:first(zone('block'))}, ή αποσύρσου"
+                  },
+                  "bot": "first(zone('block')).value * fair * 0.8 - it",
+                  "botPass": "0"
+                },
+                {
+                  "op": "if",
+                  "cond": "b != null",
+                  "then": [
+                    {
+                      "op": "set",
+                      "var": "bid",
+                      "value": "b"
+                    },
+                    {
+                      "op": "set",
+                      "var": "lead",
+                      "value": "cur"
+                    },
+                    {
+                      "op": "log",
+                      "text": {
+                        "en": "{p:cur} bids {b}",
+                        "el": "{p:cur} προσφέρει {b}"
+                      }
+                    },
+                    {
+                      "op": "set",
+                      "local": "cur",
+                      "value": "ins[(i + 1) % len(ins)]"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "op": "log",
+                      "text": {
+                        "en": "{p:cur} drops out",
+                        "el": "{p:cur} αποσύρεται"
+                      }
+                    },
+                    {
+                      "op": "set",
+                      "local": "ins",
+                      "value": "without(ins, [cur])"
+                    },
+                    {
+                      "op": "if",
+                      "cond": "len(ins) > 0",
+                      "then": [
+                        {
+                          "op": "set",
+                          "local": "cur",
+                          "value": "ins[i % len(ins)]"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "op": "if",
+      "cond": "lead >= 0",
+      "then": [
+        {
+          "op": "add",
+          "pvar": "money",
+          "of": "lead",
+          "value": "-bid"
+        },
+        {
+          "op": "move",
+          "from": "block",
+          "to": "won",
+          "toOf": "lead"
+        },
+        {
+          "op": "add",
+          "pvar": "score",
+          "of": "lead",
+          "value": "v"
+        },
+        {
+          "op": "sound",
+          "name": "coin"
+        },
+        {
+          "op": "log",
+          "text": {
+            "en": "{p:lead} buys {c:it} for {bid}",
+            "el": "{p:lead} αγοράζει {c:it} για {bid}"
+          }
+        }
+      ],
+      "else": [
+        {
+          "op": "move",
+          "from": "block",
+          "to": "won",
+          "toOf": "me"
+        },
+        {
+          "op": "add",
+          "pvar": "score",
+          "value": "v"
+        },
+        {
+          "op": "log",
+          "text": {
+            "en": "Nobody bids: {p:me} gets {c:it} for free",
+            "el": "Καμία προσφορά: {p:me} παίρνει {c:it} δωρεάν"
+          }
+        }
+      ]
+    }
+  ],
+  "end": {
+    "when": "count('deck') == 0 && count('block') == 0",
+    "winners": "best(players(), q => q.score * 1000 + q.money)"
+  },
+  "bot": {
+    "eval": "(me.score * fair + me.money) / 80",
+    "maxOps": 5000
+  },
+  "rulesText": {
+    "en": "Everyone starts with 40 money. On each turn the top item is auctioned. Going round the table, players raise the bid or drop out until only the highest bidder is left; the winner pays the bank. If nobody bids, the player whose turn it is gets it free. When the items run out, the highest total value wins.",
+    "el": "Όλοι ξεκινούν με 40 χρήματα. Σε κάθε σειρά βγαίνει σε δημοπρασία το πάνω αντικείμενο. Γύρω από το τραπέζι, οι παίκτες ανεβάζουν την προσφορά ή αποσύρονται μέχρι να μείνει μόνο ο μεγαλύτερος πλειοδότης· ο νικητής πληρώνει την τράπεζα. Αν δεν προσφέρει κανείς, το παίρνει δωρεάν όποιος έχει σειρά. Όταν τελειώσουν τα αντικείμενα, νικά η μεγαλύτερη συνολική αξία."
+  },
+  "blueprint": {
+    "kind": "auction",
+    "params": {
+      "minPlayers": 3,
+      "maxPlayers": 6,
+      "money": 40,
+      "hiddenMoney": false,
+      "mode": "open",
+      "noBid": "auctioneer",
+      "poorestOut": false,
+      "music": "jazz",
+      "items": [
+        {
+          "nameEn": "Cardboard Box",
+          "nameEl": "Χαρτόκουτο",
+          "image": "",
+          "color": "#a0825a",
+          "value": 1,
+          "count": 3
+        },
+        {
+          "nameEn": "Tent",
+          "nameEl": "Σκηνή",
+          "image": "",
+          "color": "#6b8e4e",
+          "value": 3,
+          "count": 3
+        },
+        {
+          "nameEn": "Cabin",
+          "nameEl": "Καλύβα",
+          "image": "",
+          "color": "#8b5a2b",
+          "value": 5,
+          "count": 3
+        },
+        {
+          "nameEn": "Apartment",
+          "nameEl": "Διαμέρισμα",
+          "image": "",
+          "color": "#5a7fa8",
+          "value": 8,
+          "count": 3
+        },
+        {
+          "nameEn": "House",
+          "nameEl": "Σπίτι",
+          "image": "",
+          "color": "#b5654a",
+          "value": 11,
+          "count": 2
+        },
+        {
+          "nameEn": "Villa",
+          "nameEl": "Βίλα",
+          "image": "",
+          "color": "#c9a227",
+          "value": 15,
+          "count": 2
+        },
+        {
+          "nameEn": "Castle",
+          "nameEl": "Κάστρο",
+          "image": "",
+          "color": "#7d4fa8",
+          "value": 20,
+          "count": 1
+        },
+        {
+          "nameEn": "Space Station",
+          "nameEl": "Διαστημικός σταθμός",
+          "image": "",
+          "color": "#3a6d8c",
+          "value": 25,
+          "count": 1
+        }
+      ],
+      "maxItems": 18
+    }
+  }
+}

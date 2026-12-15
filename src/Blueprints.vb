@@ -12,7 +12,7 @@ Public NotInheritable Class Blueprints
     Private Sub New()
     End Sub
 
-    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area"}
+    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area", "auction", "workers", "coop", "bluff"}
 
     Public Shared ReadOnly Titles As New Dictionary(Of String, String) From {
         {"dungeon", "Dungeon crawler (heroes, monsters, rooms, dice combat — like HeroQuest)"},
@@ -20,7 +20,11 @@ Public NotInheritable Class Blueprints
         {"trick", "Trick-taking card game (Hearts, Whist, Oh Hell, Spades-like)"},
         {"sets", "Set collection (Sushi Go drafting, collect sets from a market)"},
         {"deckbuild", "Deck-builder (Dominion-like: buy cards, build your deck)"},
-        {"area", "Area control on a map (Risk-like territories, armies, dice battles)"}}
+        {"area", "Area control on a map (Risk-like territories, armies, dice battles)"},
+        {"auction", "Auction game (For Sale, High Society, Modern Art-like: bid for items)"},
+        {"workers", "Worker placement (Stone Age, Lords of Waterdeep-like: place workers on action spaces)"},
+        {"coop", "Cooperative against the game (Pandemic, Forbidden Island-like: everyone wins or loses together)"},
+        {"bluff", "Bluffing with hidden roles (Coup-like: claim roles, challenge, block)"}}
 
     ' ============================== small helpers ==============================
     ''' <summary>JSON template: ` stands for a double quote; %name% is replaced by the JSON of the matching value.</summary>
@@ -159,6 +163,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : Return SetsDescribe
             Case "deckbuild" : Return DeckDescribe
             Case "area" : Return AreaDescribe
+            Case "auction" : Return AuctionDescribe
+            Case "workers" : Return WorkersDescribe
+            Case "coop" : Return CoopDescribe
+            Case "bluff" : Return BluffDescribe
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -172,6 +180,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : t = SetsExample
             Case "deckbuild" : t = DeckExample
             Case "area" : t = AreaExample
+            Case "auction" : t = AuctionExample
+            Case "workers" : t = WorkersExample
+            Case "coop" : t = CoopExample
+            Case "bluff" : t = BluffExample
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return JO(t)
@@ -186,6 +198,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : t = SetsSchema
             Case "deckbuild" : t = DeckSchema
             Case "area" : t = AreaSchema
+            Case "auction" : t = AuctionSchema
+            Case "workers" : t = WorkersSchema
+            Case "coop" : t = CoopSchema
+            Case "bluff" : t = BluffSchema
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return t.Replace("`"c, """"c)
@@ -201,6 +217,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : SetsProblems(p, r)
             Case "deckbuild" : DeckProblems(p, r)
             Case "area" : AreaProblems(p, r)
+            Case "auction" : AuctionProblems(p, r)
+            Case "workers" : WorkersProblems(p, r)
+            Case "coop" : CoopProblems(p, r)
+            Case "bluff" : BluffProblems(p, r)
             Case Else : r.Add("Unknown game kind '" & kind & "'.")
         End Select
         Return r
@@ -215,6 +235,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : Return SetsNormalize(src)
             Case "deckbuild" : Return DeckNormalize(src)
             Case "area" : Return AreaNormalize(src)
+            Case "auction" : Return AuctionNormalize(src)
+            Case "workers" : Return WorkersNormalize(src)
+            Case "coop" : Return CoopNormalize(src)
+            Case "bluff" : Return BluffNormalize(src)
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -231,6 +255,10 @@ Public NotInheritable Class Blueprints
             Case "sets" : g = SetsGenerate(n)
             Case "deckbuild" : g = DeckGenerate(n)
             Case "area" : g = AreaGenerate(n)
+            Case "auction" : g = AuctionGenerate(n)
+            Case "workers" : g = WorkersGenerate(n)
+            Case "coop" : g = CoopGenerate(n)
+            Case "bluff" : g = BluffGenerate(n)
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Dim res As New Dictionary(Of String, Object)
@@ -905,7 +933,7 @@ Public NotInheritable Class Blueprints
 "'bid' (players bid how many tricks they will take; exact = bidBonus + tricks, otherwise 0 — Oh Hell)." & vbLf &
 "- pointsPerTrick, bidBonus, shootTheMoon (Hearts: a player who takes all the card points gives them to everyone else instead)." & vbLf &
 "- lowWins: true = the lowest score wins (Hearts)." & vbLf &
-"- target: the game ends when someone reaches this score (0 = not used); hands: number of hands to play (0 = not used; at least one of the two)."
+"- target: the game ends when someone reaches this score (0 = not used); hands: number of hands to play (1-8; with a target, at most 6 hands are played)."
 
     Private Const TrickSchema As String = "{`type`:`object`,`properties`:{`minPlayers`:{`type`:`integer`},`maxPlayers`:{`type`:`integer`}," &
         "`suits`:{`type`:`array`,`items`:{`type`:`object`,`properties`:{`id`:{`type`:`string`},`nameEn`:{`type`:`string`},`nameEl`:{`type`:`string`},`symbol`:{`type`:`string`},`color`:{`type`:`string`}},`required`:[`id`,`symbol`]}}," &
@@ -990,8 +1018,10 @@ Public NotInheritable Class Blueprints
         o("heartsPoints") = hp
         o("shootTheMoon") = Bool(p, "shootTheMoon", False)
         o("lowWins") = Bool(p, "lowWins", False)
-        Dim target = Int(p, "target", 0, 0, 10000), hands = Int(p, "hands", 0, 0, 50)
+        ' a game should take about 10-25 minutes: at most 8 hands, and a target score always comes with a hand limit (6)
+        Dim target = Int(p, "target", 0, 0, 10000), hands = Int(p, "hands", 0, 0, 8)
         If target = 0 AndAlso hands = 0 Then hands = 5
+        If target > 0 AndAlso hands = 0 Then hands = 6
         o("target") = CDbl(target) : o("hands") = CDbl(hands)
         Return o
     End Function
@@ -1138,14 +1168,14 @@ Public NotInheritable Class Blueprints
             trumpTxtEn & "The highest trump, or else the highest card of the led suit, wins the trick and leads next. " &
             If(scoring = "cardPoints", "After each hand you score the points of the cards you won" & If(Bool(p, "shootTheMoon", False), " (take them all and everyone else gets them instead)", "") & ". ",
                If(scoring = "bid", "Make your bid exactly to score " & Int(p, "bidBonus", 10, 0, 100) & " + your tricks. ", "Every trick is worth " & Int(p, "pointsPerTrick", 1, 1, 50) & " point(s). ")) &
-            If(target > 0, "The game ends when someone reaches " & target & " points", "The game lasts " & hands & " hands") & "; the " & If(lowWins, "lowest", "highest") & " score wins.",
+            If(target > 0, "The game ends when someone reaches " & target & " points or after " & hands & " hands", "The game lasts " & hands & " hands") & "; the " & If(lowWins, "lowest", "highest") & " score wins.",
             "Μοιράζονται τα φύλλα" & If(pass > 0, " και κάθε παίκτης δίνει " & pass & " φύλλα αριστερά", "") & ". " &
             If(scoring = "bid", "Όλοι δηλώνουν κρυφά πόσους λεβέδες θα πάρουν. ", "") &
             "Ο πρώτος παίζει ένα φύλλο και μετά παίζει ο καθένας από ένα" & If(Bool(p, "mustFollow", True), " (πρέπει να ακολουθήσεις το χρώμα αν μπορείς)", "") & ". " &
             trumpTxtEl & "Το μεγαλύτερο ατού, αλλιώς το μεγαλύτερο φύλλο του χρώματος που ξεκίνησε, παίρνει τη λεβέ και ξεκινά την επόμενη. " &
             If(scoring = "cardPoints", "Μετά από κάθε μοίρασμα μετράς τους πόντους των φύλλων που πήρες. ",
                If(scoring = "bid", "Αν πετύχεις ακριβώς τη δήλωσή σου παίρνεις " & Int(p, "bidBonus", 10, 0, 100) & " + τους λεβέδες σου. ", "Κάθε λεβέ αξίζει " & Int(p, "pointsPerTrick", 1, 1, 50) & " πόντο(υς). ")) &
-            If(target > 0, "Το παιχνίδι τελειώνει όταν κάποιος φτάσει τους " & target & " πόντους", "Το παιχνίδι κρατά " & hands & " μοιράσματα") & "· νικά η " & If(lowWins, "μικρότερη", "μεγαλύτερη") & " βαθμολογία.")
+            If(target > 0, "Το παιχνίδι τελειώνει όταν κάποιος φτάσει τους " & target & " πόντους ή μετά από " & hands & " μοιράσματα", "Το παιχνίδι κρατά " & hands & " μοιράσματα") & "· νικά η " & If(lowWins, "μικρότερη", "μεγαλύτερη") & " βαθμολογία.")
         Return g
     End Function
 

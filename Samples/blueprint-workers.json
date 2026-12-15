@@ -1,0 +1,718 @@
+{
+  "format": "bgs-1",
+  "id": "bpworkers",
+  "title": {
+    "en": "Stone Village (blueprint sample)",
+    "el": "Πέτρινο χωριό (δείγμα)"
+  },
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "theme": {
+    "music": "medieval",
+    "bg": "#2a2a1e",
+    "accent": "#d9b65a",
+    "cardRatio": 1.4
+  },
+  "zones": [
+    {
+      "id": "none",
+      "scope": "shared",
+      "show": "count",
+      "hidden": true
+    }
+  ],
+  "cards": [],
+  "playerVars": {
+    "points": {
+      "start": 0,
+      "label": {
+        "en": "Points",
+        "el": "Πόντοι"
+      },
+      "icon": "★"
+    },
+    "left": {
+      "start": 0,
+      "label": {
+        "en": "Workers",
+        "el": "Εργάτες"
+      },
+      "icon": "👷"
+    },
+    "r_food": {
+      "start": 3,
+      "label": {
+        "en": "Food",
+        "el": "Τροφή"
+      },
+      "icon": "🍖"
+    },
+    "r_wood": {
+      "start": 1,
+      "label": {
+        "en": "Wood",
+        "el": "Ξύλο"
+      },
+      "icon": "🪵"
+    },
+    "r_stone": {
+      "start": 0,
+      "label": {
+        "en": "Stone",
+        "el": "Πέτρα"
+      },
+      "icon": "🪨"
+    },
+    "r_gold": {
+      "start": 0,
+      "label": {
+        "en": "Gold",
+        "el": "Χρυσός"
+      },
+      "icon": "🪙"
+    }
+  },
+  "vars": {
+    "done": {
+      "start": false,
+      "hidden": true
+    },
+    "occ_hunt": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_forest": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_quarry": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_river": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_market": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_hut": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_temple": {
+      "start": 0,
+      "hidden": true
+    },
+    "occ_carver": {
+      "start": 0,
+      "hidden": true
+    }
+  },
+  "round": {
+    "setup": [
+      {
+        "op": "set",
+        "var": "occ_hunt",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_forest",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_quarry",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_river",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_market",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_hut",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_temple",
+        "value": 0
+      },
+      {
+        "op": "set",
+        "var": "occ_carver",
+        "value": 0
+      },
+      {
+        "op": "forEach",
+        "list": "players()",
+        "as": "p",
+        "do": [
+          {
+            "op": "set",
+            "pvar": "left",
+            "of": "p",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "op": "log",
+        "text": {
+          "en": "Round {round}",
+          "el": "Γύρος {round}"
+        }
+      }
+    ],
+    "end": "all(players(), p => p.left <= 0)",
+    "after": [
+      {
+        "op": "forEach",
+        "list": "players()",
+        "as": "p",
+        "do": [
+          {
+            "op": "let",
+            "name": "miss",
+            "value": "max(0, 3 - p.r_food)"
+          },
+          {
+            "op": "add",
+            "pvar": "r_food",
+            "of": "p",
+            "value": "-min(3, p.r_food)"
+          },
+          {
+            "op": "if",
+            "cond": "miss > 0",
+            "then": [
+              {
+                "op": "add",
+                "pvar": "points",
+                "of": "p",
+                "value": "-miss * 2"
+              },
+              {
+                "op": "log",
+                "text": {
+                  "en": "{p:p} is short of {miss} food",
+                  "el": "Στον {p:p} λείπουν {miss} τροφές"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "op": "if",
+        "cond": "round >= 6",
+        "then": [
+          {
+            "op": "forEach",
+            "list": "players()",
+            "as": "p",
+            "do": [
+              {
+                "op": "add",
+                "pvar": "points",
+                "of": "p",
+                "value": "floor((p.r_food + p.r_wood + p.r_stone + p.r_gold) / 3)"
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "var": "done",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  "turn": [
+    {
+      "op": "if",
+      "cond": "me.left <= 0",
+      "then": [
+        {
+          "op": "endTurn"
+        }
+      ]
+    },
+    {
+      "op": "choose",
+      "kind": "action",
+      "as": "a",
+      "prompt": {
+        "en": "Place a worker ({me.left} left)",
+        "el": "Βάλε έναν εργάτη (μένουν {me.left})"
+      },
+      "options": [
+        {
+          "id": "hunt",
+          "label": {
+            "en": "Hunting grounds: +2🍖 [4 workers]",
+            "el": "Κυνήγι: +2🍖 [4 εργάτες]"
+          },
+          "if": "occ_hunt < 4",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_food",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "var": "occ_hunt",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Hunting grounds (+2🍖)",
+                "el": "{p:me} → Κυνήγι (+2🍖)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "forest",
+          "label": {
+            "en": "Forest: +2🪵 [3 workers]",
+            "el": "Δάσος: +2🪵 [3 εργάτες]"
+          },
+          "if": "occ_forest < 3",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_wood",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "var": "occ_forest",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Forest (+2🪵)",
+                "el": "{p:me} → Δάσος (+2🪵)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "quarry",
+          "label": {
+            "en": "Quarry: +1🪨 [2 workers]",
+            "el": "Λατομείο: +1🪨 [2 εργάτες]"
+          },
+          "if": "occ_quarry < 2",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_stone",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "var": "occ_quarry",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Quarry (+1🪨)",
+                "el": "{p:me} → Λατομείο (+1🪨)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "river",
+          "label": {
+            "en": "Gold river: +1🪙 [1 worker]",
+            "el": "Ποτάμι με χρυσό: +1🪙 [1 εργάτης]"
+          },
+          "if": "occ_river < 1",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_gold",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "var": "occ_river",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Gold river (+1🪙)",
+                "el": "{p:me} → Ποτάμι με χρυσό (+1🪙)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "market",
+          "label": {
+            "en": "Market: −2🍖 +1🪙 [1 worker]",
+            "el": "Αγορά: −2🍖 +1🪙 [1 εργάτης]"
+          },
+          "if": "occ_market < 1 && me.r_food >= 2",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_food",
+              "value": -2
+            },
+            {
+              "op": "add",
+              "pvar": "r_gold",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "var": "occ_market",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Market (−2🍖 +1🪙)",
+                "el": "{p:me} → Αγορά (−2🍖 +1🪙)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hut",
+          "label": {
+            "en": "Build a hut: −2🪵 −1🪨 +5★ [2 workers]",
+            "el": "Χτίσε καλύβα: −2🪵 −1🪨 +5★ [2 εργάτες]"
+          },
+          "if": "occ_hut < 2 && me.r_wood >= 2 && me.r_stone >= 1",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_wood",
+              "value": -2
+            },
+            {
+              "op": "add",
+              "pvar": "r_stone",
+              "value": -1
+            },
+            {
+              "op": "add",
+              "pvar": "points",
+              "value": 5
+            },
+            {
+              "op": "add",
+              "var": "occ_hut",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Build a hut (−2🪵 −1🪨 +5★)",
+                "el": "{p:me} → Χτίσε καλύβα (−2🪵 −1🪨 +5★)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "temple",
+          "label": {
+            "en": "Build a temple: −2🪨 −1🪙 +9★ [1 worker]",
+            "el": "Χτίσε ναό: −2🪨 −1🪙 +9★ [1 εργάτης]"
+          },
+          "if": "occ_temple < 1 && me.r_stone >= 2 && me.r_gold >= 1",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_stone",
+              "value": -2
+            },
+            {
+              "op": "add",
+              "pvar": "r_gold",
+              "value": -1
+            },
+            {
+              "op": "add",
+              "pvar": "points",
+              "value": 9
+            },
+            {
+              "op": "add",
+              "var": "occ_temple",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Build a temple (−2🪨 −1🪙 +9★)",
+                "el": "{p:me} → Χτίσε ναό (−2🪨 −1🪙 +9★)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "carver",
+          "label": {
+            "en": "Wood carver: −1🪵 +2★ [2 workers]",
+            "el": "Ξυλογλύπτης: −1🪵 +2★ [2 εργάτες]"
+          },
+          "if": "occ_carver < 2 && me.r_wood >= 1",
+          "do": [
+            {
+              "op": "add",
+              "pvar": "r_wood",
+              "value": -1
+            },
+            {
+              "op": "add",
+              "pvar": "points",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "var": "occ_carver",
+              "value": 1
+            },
+            {
+              "op": "log",
+              "text": {
+                "en": "{p:me} → Wood carver (−1🪵 +2★)",
+                "el": "{p:me} → Ξυλογλύπτης (−1🪵 +2★)"
+              }
+            }
+          ]
+        }
+      ],
+      "bot": "it == 'hunt' ? 2.2 + (me.r_food < 3 ? 4 : 0) : it == 'forest' ? 2 : it == 'quarry' ? 1 : it == 'river' ? 1 : it == 'market' ? -0.8 : it == 'hut' ? 5.3 : it == 'temple' ? 11.7 : it == 'carver' ? 2.3 : 0"
+    },
+    {
+      "op": "if",
+      "cond": "a == null",
+      "then": [
+        {
+          "op": "log",
+          "text": {
+            "en": "{p:me} has nowhere to place a worker",
+            "el": "{p:me} δεν έχει πού να βάλει εργάτη"
+          }
+        }
+      ]
+    },
+    {
+      "op": "add",
+      "pvar": "left",
+      "value": -1
+    },
+    {
+      "op": "sound",
+      "name": "card"
+    }
+  ],
+  "end": {
+    "when": "done || turnNo >= 3000",
+    "winners": "best(players(), p => p.points * 1000 + p.r_food + p.r_wood + p.r_stone + p.r_gold)"
+  },
+  "bot": {
+    "eval": "(me.points + me.r_food + me.r_wood + me.r_stone + me.r_gold * 0.3) / 54",
+    "horizon": "round",
+    "maxOps": 5000
+  },
+  "rulesText": {
+    "en": "Every round each player has 3 workers. In turn, place one worker on an action space and do what it says (costs − and gains +). Each space holds only a few workers per round. At the end of every round each worker eats 1 food; every missing one costs 2 points. At the end every 3 left-over resources give 1 point. After 6 rounds the most points wins.",
+    "el": "Σε κάθε γύρο κάθε παίκτης έχει 3 εργάτες. Με τη σειρά, βάλε έναν εργάτη σε μια θέση δράσης και κάνε ό,τι γράφει (− κόστος, + κέρδος). Κάθε θέση χωράει λίγους εργάτες ανά γύρο. Στο τέλος κάθε γύρου κάθε εργάτης τρώει 1· για κάθε ένα που λείπει χάνεις 2 πόντους. Στο τέλος κάθε 3 πόροι που περισσεύουν δίνουν 1 πόντο. Μετά από 6 γύρους νικούν οι περισσότεροι πόντοι."
+  },
+  "blueprint": {
+    "kind": "workers",
+    "params": {
+      "minPlayers": 2,
+      "maxPlayers": 4,
+      "workers": 3,
+      "rounds": 6,
+      "music": "medieval",
+      "resources": [
+        {
+          "id": "food",
+          "nameEn": "Food",
+          "nameEl": "Τροφή",
+          "icon": "🍖",
+          "start": 3
+        },
+        {
+          "id": "wood",
+          "nameEn": "Wood",
+          "nameEl": "Ξύλο",
+          "icon": "🪵",
+          "start": 1
+        },
+        {
+          "id": "stone",
+          "nameEn": "Stone",
+          "nameEl": "Πέτρα",
+          "icon": "🪨",
+          "start": 0
+        },
+        {
+          "id": "gold",
+          "nameEn": "Gold",
+          "nameEl": "Χρυσός",
+          "icon": "🪙",
+          "start": 0
+        }
+      ],
+      "spaces": [
+        {
+          "id": "hunt",
+          "nameEn": "Hunting grounds",
+          "nameEl": "Κυνήγι",
+          "capacity": 4,
+          "costs": [],
+          "gains": [
+            {
+              "res": "food",
+              "n": 2
+            }
+          ],
+          "points": 0
+        },
+        {
+          "id": "forest",
+          "nameEn": "Forest",
+          "nameEl": "Δάσος",
+          "capacity": 3,
+          "costs": [],
+          "gains": [
+            {
+              "res": "wood",
+              "n": 2
+            }
+          ],
+          "points": 0
+        },
+        {
+          "id": "quarry",
+          "nameEn": "Quarry",
+          "nameEl": "Λατομείο",
+          "capacity": 2,
+          "costs": [],
+          "gains": [
+            {
+              "res": "stone",
+              "n": 1
+            }
+          ],
+          "points": 0
+        },
+        {
+          "id": "river",
+          "nameEn": "Gold river",
+          "nameEl": "Ποτάμι με χρυσό",
+          "capacity": 1,
+          "costs": [],
+          "gains": [
+            {
+              "res": "gold",
+              "n": 1
+            }
+          ],
+          "points": 0
+        },
+        {
+          "id": "market",
+          "nameEn": "Market",
+          "nameEl": "Αγορά",
+          "capacity": 1,
+          "costs": [
+            {
+              "res": "food",
+              "n": 2
+            }
+          ],
+          "gains": [
+            {
+              "res": "gold",
+              "n": 1
+            }
+          ],
+          "points": 0
+        },
+        {
+          "id": "hut",
+          "nameEn": "Build a hut",
+          "nameEl": "Χτίσε καλύβα",
+          "capacity": 2,
+          "costs": [
+            {
+              "res": "wood",
+              "n": 2
+            },
+            {
+              "res": "stone",
+              "n": 1
+            }
+          ],
+          "gains": [],
+          "points": 5
+        },
+        {
+          "id": "temple",
+          "nameEn": "Build a temple",
+          "nameEl": "Χτίσε ναό",
+          "capacity": 1,
+          "costs": [
+            {
+              "res": "stone",
+              "n": 2
+            },
+            {
+              "res": "gold",
+              "n": 1
+            }
+          ],
+          "gains": [],
+          "points": 9
+        },
+        {
+          "id": "carver",
+          "nameEn": "Wood carver",
+          "nameEl": "Ξυλογλύπτης",
+          "capacity": 2,
+          "costs": [
+            {
+              "res": "wood",
+              "n": 1
+            }
+          ],
+          "gains": [],
+          "points": 2
+        }
+      ],
+      "feedRes": "food",
+      "feedPer": 1,
+      "feedPenalty": 2,
+      "leftoverRate": 3
+    }
+  }
+}

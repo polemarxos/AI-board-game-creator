@@ -16,7 +16,7 @@ Partial Public Class MainForm
         tp.Controls.Add(Row(MkBtn("📱 Send to my phone (Wi-Fi)", AddressOf SendToPhone, 230), MkBtn("🔌 Install with USB cable", AddressOf InstallUsb)))
         tp.Controls.Add(Row(MkBtn("Make the app", AddressOf BuildApk, 160), MkBtn("New version + make the app", AddressOf BumpAndBuild),
                             MkBtn("Open output folder", Sub() If proj IsNot Nothing Then Directory.CreateDirectory(proj.OutDir) : OpenPath(proj.OutDir)),
-                            MkBtn("Check tools", AddressOf RefreshBuildTab), MkBtn("Settings…", Sub() GoTo1(tabSettings))))
+                            MkBtn("Check tools", AddressOf RefreshBuildTab), MkBtn("Back up the signing key…", Sub() BackupKeystore(False)), MkBtn("Settings…", Sub() GoTo1(tabSettings))))
         tp.Controls.Add(New Label() With {.Dock = DockStyle.Top, .Height = 58, .ForeColor = Color.DimGray, .Text =
             "Builds a signed APK with the plain Android command-line tools (no Android Studio needed). The first build creates release.keystore in the project folder:" & vbLf &
             "keep it safe — every update of the app must be signed with the same key. Copy the APK to the phone and open it (allow installing from this source)."})
@@ -76,6 +76,8 @@ Partial Public Class MainForm
             bLast = apk
             RefreshBuildTab()
             RefreshStart()
+            RefreshHome()
+            OfferKeystoreBackup()
             If MessageBox.Show(Me, "The app is ready:" & vbLf & apk & vbLf & vbLf & "Put it on your phone now?", "Make the app", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then SendToPhone()
         End If
     End Sub
