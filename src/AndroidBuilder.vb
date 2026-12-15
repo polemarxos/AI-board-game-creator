@@ -183,9 +183,18 @@ Public Class AndroidBuilder
             Need(ToolRunner.Run(t.ApksignerExe, signArgs, b, AddressOf Say), "apksigner")
         End If
         File.Copy(signedTmp, outApk, True)
+        ' remembers which rules this app was made from (the Home screen makes a new app only when they changed)
+        File.WriteAllText(outApk & ".rules", RulesHash(p))
         Dim mb = New FileInfo(outApk).Length / 1048576.0
         Say("Done: " & outApk & " (" & mb.ToString("0.0") & " MB)")
         Return outApk
+    End Function
+
+    Public Shared Function RulesHash(pr As GameProject) As String
+        If Not File.Exists(pr.GameFile) Then Return ""
+        Using h = Security.Cryptography.SHA256.Create()
+            Return BitConverter.ToString(h.ComputeHash(File.ReadAllBytes(pr.GameFile))).Replace("-", "")
+        End Using
     End Function
 
     Private Shared Function Xml(s1 As String) As String

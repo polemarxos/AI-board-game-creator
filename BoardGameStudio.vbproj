@@ -19,7 +19,11 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
-    <PublishSingleFile>false</PublishSingleFile>
+    <!-- publish = one BoardGameStudio.exe; the AI's native files stay in runtimes\ (chosen at start: graphics card or processor) -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
     <InvariantGlobalization>false</InvariantGlobalization>
     <ApplicationIcon></ApplicationIcon>
   </PropertyGroup>

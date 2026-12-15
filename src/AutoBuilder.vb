@@ -547,6 +547,7 @@ Public Class AutoBuilder
                 Say("  the design could not be read: " & ex.Message) : Continue For
             End Try
             Normalize(d)
+            MatchPictures(d)
             Dim pr = d.Problems()
             If pr.Count > 0 AndAlso attempt = 1 Then
                 Say("  the design has problems, asking again: " & String.Join(" / ", pr))
@@ -560,6 +561,19 @@ Public Class AutoBuilder
         Say("  falling back to the full rules format.")
         Return Nothing
     End Function
+
+    ''' <summary>Cards without a picture get the cut-out picture with the same name.</summary>
+    Private Sub MatchPictures(d As GameDesign)
+        If Not File.Exists(WorkFile("pictures.json")) Then Return
+        Dim pics = Json.Arr(Json.Parse(File.ReadAllText(WorkFile("pictures.json")))).Select(Function(o) Json.Obj(o)).ToList()
+        Dim norm = Function(x As String) Regex.Replace(If(x, "").ToLowerInvariant(), "[^a-z0-9α-ω]+", "")
+        For Each c In d.Cards
+            If c.Image <> "" AndAlso File.Exists(Path.Combine(P.GameDir, c.Image.Replace("/"c, Path.DirectorySeparatorChar))) Then Continue For
+            Dim n = norm(c.NameEn)
+            Dim hit = pics.FirstOrDefault(Function(pp) norm(Json.Str(pp, "name")) = n OrElse norm(Path.GetFileNameWithoutExtension(Json.Str(pp, "file"))) = n)
+            If hit IsNot Nothing Then c.Image = Json.Str(hit, "file")
+        Next
+    End Sub
 
     Private Shared Sub Normalize(d As GameDesign)
         If Not {"drawplay", "shed", "refill", "dice"}.Contains(d.Style) Then d.Style = "drawplay"
@@ -670,6 +684,7 @@ Public Class AutoBuilder
                     "=== THE DESIGNER ASKS ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & Json.Stringify(cur.ToJson())
             Dim d = GameDesign.FromJson(Await AskJson("You change board game designs. Answer only with JSON.", q))
             Normalize(d)
+            MatchPictures(d)
             d.Save(dj)
             Dim title = Json.Obj(Json.GetV(a, "title"))
             text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))

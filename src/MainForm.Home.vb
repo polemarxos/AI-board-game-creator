@@ -387,7 +387,9 @@ Partial Public Class MainForm
     Private Function AppOlderThanRules() As Boolean
         Dim apk = LatestApk()
         If apk Is Nothing OrElse Not File.Exists(proj.GameFile) Then Return False
-        Return File.GetLastWriteTimeUtc(proj.GameFile) > File.GetLastWriteTimeUtc(apk)
+        Dim f = apk & ".rules"
+        If Not File.Exists(f) Then Return File.GetLastWriteTimeUtc(proj.GameFile) > File.GetLastWriteTimeUtc(apk)
+        Return File.ReadAllText(f).Trim() <> AndroidBuilder.RulesHash(proj)
     End Function
 
     Private Sub ShowAllSteps()

@@ -27,6 +27,7 @@ Public Module Program
     Private Function Cli(args As String()) As Integer
         Try
             Dim s = AppSettings.Load()
+            LocalAi.Log = Sub(m) Console.WriteLine(m)
             Select Case args(0)
                 Case "--new"
                     Dim p = GameProject.Create(args(1), If(args.Length > 2, args(2), Path.GetFileName(args(1))))

@@ -29,6 +29,7 @@ Partial Public Class MainForm
 
     Public Sub New()
         S = AppSettings.Load()
+        LocalAi.Log = Sub(m) Log(m)
         Text = "Board Game Studio"
         Size = New Size(1360, 880)
         MinimumSize = New Size(1000, 680)

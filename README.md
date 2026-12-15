@@ -9,6 +9,8 @@ own Windows PC**: no Ollama, no account, no internet needed after the first down
 
 ![Home screen](docs/screenshots/home.png)
 
+![Games made with the Studio on a phone: dungeon crawler, area control, race, Love Letter](docs/screenshots/phone-games.png)
+
 ## Download and start
 
 1. Download **`BoardGameStudio-portable-win-x64.zip`** from the [latest release](https://github.com/polemarxos/AI-board-game-creator/releases/latest).

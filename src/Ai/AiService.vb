@@ -289,7 +289,7 @@ End Class
 Public Class LocalAiEngine
     Inherits AiEngine
     Public ReadOnly Model As ModelInfo
-    Private ReadOnly ai As LocalAi
+    Private ai As LocalAi
     Private Shared backendChosen As Boolean
 
     Public Sub New(m As ModelInfo, s As AppSettings)
@@ -307,7 +307,23 @@ Public Class LocalAiEngine
             Dim total = Gguf.BlockCount(m.ModelPath)
             layers = If(free >= m.SizeGB, -1, CInt(Math.Floor(If(total > 0, total, 48) * Math.Max(0, free) / m.SizeGB)))
         End If
-        ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, layers)
+        ' if the graphics card runs out of memory, try again with fewer layers on it (the rest runs on the processor)
+        Dim tries = If(layers = 0, {0}, {layers, Math.Max(1, Gguf.BlockCount(m.ModelPath) \ 2), 0})
+        Dim lastError As Exception = Nothing
+        For Each l In tries
+            Try
+                ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, l)
+                If l <> layers Then LocalAi.Log?.Invoke("The AI runs partly on the processor (" & If(l = 0, "all", "some") & " layers), because the graphics card memory is full.")
+                Exit For
+            Catch ex As Exception
+                lastError = ex
+            End Try
+        Next
+        If ai Is Nothing Then
+            Throw New InvalidOperationException("The built-in AI could not start (" & lastError?.Message & "). " &
+                If(useGpu, "Try Settings → AI → Runs on: Processor only, then restart the Studio. ", "") &
+                "If the model file is damaged, delete its folder in 'models' and download it again.", lastError)
+        End If
     End Sub
 
     ''' <summary>Picks the llama.cpp files: the Vulkan build for graphics cards, else the processor build.</summary>
