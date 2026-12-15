@@ -1,0 +1,199 @@
+Option Strict On
+Option Infer On
+Imports System.IO
+Imports System.Windows.Forms
+
+Public Module Program
+    ''' <summary>Starts the Studio. Command line (for scripts):
+    '''   BoardGameStudio --check  "C:\Games\mygame"     check the rules
+    '''   BoardGameStudio --build  "C:\Games\mygame"     build the APK
+    '''   BoardGameStudio --new    "C:\Games\mygame" "My Game"
+    '''   BoardGameStudio --autobuild "C:\Games\mygame" [settings | ollama:MODEL | gguf:MODEL.gguf] [fromStep 1-6] [noapk]
+    '''   BoardGameStudio --change "C:\Games\mygame" "what to change" [same AI choice]
+    '''   BoardGameStudio --blueprint KIND [settings.json | example] game.json
+    '''   BoardGameStudio --tools [repair]                download the tools into the tools folder</summary>
+    <STAThread>
+    Public Function Main(args As String()) As Integer
+        If args.Length >= 1 AndAlso args(0).StartsWith("--") Then Return Cli(args)
+        Application.EnableVisualStyles()
+        Application.SetCompatibleTextRenderingDefault(False)
+#If NETCOREAPP Then
+        Application.SetHighDpiMode(HighDpiMode.SystemAware)
+#End If
+        Application.Run(New MainForm())
+        Return 0
+    End Function
+
+    Private Function Cli(args As String()) As Integer
+        Try
+            Dim s = AppSettings.Load()
+            Select Case args(0)
+                Case "--new"
+                    Dim p = GameProject.Create(args(1), If(args.Length > 2, args(2), Path.GetFileName(args(1))))
+                    Console.WriteLine("Created " & p.Folder)
+                Case "--check"
+                    Dim p = GameProject.Load(args(1))
+                    Dim L = RulesValidator.Check(File.ReadAllText(p.GameFile), p.GameDir)
+                    For Each i In L : Console.WriteLine(i.ToString()) : Next
+                    Console.WriteLine(L.Where(Function(x) x.IsError).Count() & " error(s), " & L.Where(Function(x) Not x.IsError).Count() & " warning(s)")
+                    Return If(L.Any(Function(x) x.IsError), 1, 0)
+                Case "--autobuild", "--change"
+                    Dim p = GameProject.Load(args(1))
+                    Dim aiArg = If(args(0) = "--change", If(args.Length > 3, args(3), "settings"), If(args.Length > 2, args(2), "settings"))
+                    Dim eng = CliEngine(s, aiArg)
+                    Dim ab As New AutoBuilder(s, p) With {.Engine = eng,
+                        .Log = Sub(m) Console.WriteLine(m), .StageChanged = Sub(i, st) Console.WriteLine("[stage " & (i + 1) & " " & st & "]"), .MakeApp = Not args.Contains("noapk")}
+                    If args(0) = "--change" Then
+                        ab.FixRounds = 3
+                        ab.ChangeAsync(args(2), Threading.CancellationToken.None).GetAwaiter().GetResult()
+                    Else
+                        Dim from = If(args.Length > 3 AndAlso Integer.TryParse(args(3), Nothing), CInt(args(3)) - 1, 0)
+                        ab.RunAsync(from, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                    End If
+                    Console.WriteLine(If(ab.Success, "RESULT: OK", "RESULT: problems remain") & If(String.IsNullOrEmpty(ab.ApkPath), "", " · APK " & ab.ApkPath))
+                    Ai.Unload()
+                    Return If(ab.Success, 0, 2)
+                Case "--blueprint"
+                    Dim kind = args(1)
+                    Dim prm = If(args.Length > 3 AndAlso File.Exists(args(2)), Json.Obj(Json.Parse(File.ReadAllText(args(2)))), Blueprints.Example(kind))
+                    For Each pr In Blueprints.Problems(kind, prm) : Console.WriteLine("problem: " & pr) : Next
+                    Dim g = Blueprints.Generate(kind, Blueprints.Normalize(kind, prm), kind, Json.NewObj("en", kind, "el", kind))
+                    Dim outF = args(args.Length - 1)
+                    File.WriteAllText(outF, Json.Stringify(g))
+                    Dim L = RulesValidator.Check(File.ReadAllText(outF))
+                    For Each i In L : Console.WriteLine(i.ToString()) : Next
+                    Return If(L.Any(Function(x) x.IsError), 1, 0)
+                Case "--tools"
+                    Dim st As New ToolSetup()
+                    AddHandler st.Progress, Sub(m) Console.WriteLine(m)
+                    st.InstallOrRepair(s, args.Contains("repair"), Threading.CancellationToken.None).GetAwaiter().GetResult()
+                Case "--build"
+                    Dim p = GameProject.Load(args(1))
+                    Dim b As New AndroidBuilder(s, p) With {.Log = Sub(m) Console.WriteLine(m)}
+                    Console.WriteLine("APK: " & b.Build())
+                Case "--compile"
+                    ' Game Maker design (design.json or an example name) -> game.json
+                    Dim d = If(File.Exists(args(1)), GameDesign.Load(args(1)), GameDesign.Example(args(1)))
+                    Dim gj = d.Compile(GameProject.Slug(Path.GetFileNameWithoutExtension(args(1))), Json.NewObj("en", args(1), "el", args(1)), Nothing)
+                    For Each pr In d.Problems() : Console.WriteLine("problem: " & pr) : Next
+                    File.WriteAllText(args(2), Json.Stringify(gj))
+                    Dim L = RulesValidator.Check(File.ReadAllText(args(2)))
+                    For Each i In L : Console.WriteLine(i.ToString()) : Next
+                    Return If(L.Any(Function(x) x.IsError), 1, 0)
+#If MONOCHECK Then
+                Case "--qr"
+                    Using b = QrCode.Encode(args(1)).ToBitmap(8) : b.Save(args(2)) : End Using
+                Case "--random-designs"
+                    Dim rnd As New Random(CInt(args(3)))
+                    For k = 1 To CInt(args(2))
+                        Dim d As New GameDesign()
+                        d.Style = {"drawplay", "shed", "refill"}(rnd.Next(3))
+                        d.MinPlayers = 2 : d.MaxPlayers = 2 + rnd.Next(4)
+                        d.HandSize = 1 + rnd.Next(5) : d.DrawPerTurn = rnd.Next(3) : d.SetAside = rnd.Next(2)
+                        d.MatchBy = {"colour", "value", "either"}(rnd.Next(3))
+                        d.EndDeckEmpty = rnd.Next(2) = 0 : d.EndOneLeft = rnd.Next(2) = 0 : d.EndEmptyHand = rnd.Next(2) = 0 : d.EndPoints = If(rnd.Next(3) = 0, 10, 0)
+                        d.Winner = GameDesign.Winners(rnd.Next(GameDesign.Winners.Length))(0)
+                        d.Rounds = rnd.Next(3) = 0 : d.TokensToWin = 2
+                        For c = 1 To 4 + rnd.Next(6)
+                            d.Cards.Add(New DesignCard With {.NameEn = "Card " & c, .Count = 1 + rnd.Next(5), .Value = rnd.Next(10), .Colour = {"red", "blue", ""}(rnd.Next(3)),
+                                        .Effect = GameDesign.Effects(rnd.Next(GameDesign.Effects.Length)).Id, .N = 1 + rnd.Next(3)})
+                        Next
+                        d.Save(Path.Combine(args(1), "d" & k & ".design.json"))
+                        File.WriteAllText(Path.Combine(args(1), "d" & k & ".json"), Json.Stringify(d.Compile("rnd" & k, Json.NewObj("en", "R" & k), Nothing)))
+                    Next
+#End If
+                Case "--extract"
+                    Dim pt As New PdfTools(s) With {.Log = Sub(m) Console.WriteLine(m)}
+                    Console.WriteLine(PdfTools.CleanText(pt.ExtractText(args(1), Path.ChangeExtension(args(1), ".txt"))).Length & " characters")
+                Case "--detect"
+                    Using b = ImageTools.Load(args(1))
+                        Dim found = ImageTools.DetectCards(b, If(args.Length > 2, Integer.Parse(args(2)), 60))
+                        For Each r In found
+                            Console.WriteLine(r.Name & ": " & String.Join(" ", r.P.Select(Function(q) CInt(q.X) & "," & CInt(q.Y))))
+                            If args.Length > 3 Then
+                                Using o = ImageTools.Warp(b, r, 360, CInt(360 * r.Size.Height / r.Size.Width))
+                                    ImageTools.Save(o, Path.Combine(args(3), r.Name & ".jpg"))
+                                End Using
+                            End If
+                        Next
+                    End Using
+#If MONOCHECK Then
+                Case "--snapshot"
+                    ' diagnostics: opens the window with a project and saves a picture of every tab
+                    Application.EnableVisualStyles()
+                    Dim f As New MainForm()
+                    Dim outDir = If(args.Length > 2, args(2), ".")
+                    Directory.CreateDirectory(outDir)
+                    AddHandler f.Shown, Sub()
+                                            f.OpenProject(args(1))
+                                            Dim t As New Timer() With {.Interval = 1500}
+                                            Dim k = 0
+                                            AddHandler t.Tick, Sub()
+                                                                   Dim tc = f.Controls.OfType(Of SplitContainer)().First().Panel1.Controls.OfType(Of TabControl)().First()
+                                                                   If k > 0 Then
+                                                                       Using bmp As New Drawing.Bitmap(f.Width, f.Height)
+                                                                           Using g = Drawing.Graphics.FromImage(bmp) : g.CopyFromScreen(f.Location, Drawing.Point.Empty, f.Size) : End Using
+                                                                           bmp.Save(Path.Combine(outDir, "tab" & (k - 1) & ".png"))
+                                                                       End Using
+                                                                   End If
+                                                                   If k >= tc.TabCount Then t.Stop() : f.Close() : Return
+                                                                   tc.SelectedIndex = k
+                                                                   k += 1
+                                                               End Sub
+                                            t.Start()
+                                        End Sub
+                    Application.Run(f)
+#End If
+                Case Else
+                    Console.WriteLine("Unknown option " & args(0)) : Return 2
+            End Select
+            Return 0
+        Catch ex As Exception
+            Console.Error.WriteLine("Error: " & ex.Message & If(Environment.GetEnvironmentVariable("BGS_DEBUG") = "1", vbLf & ex.ToString(), ""))
+            Return 1
+        End Try
+    End Function
+
+    ''' <summary>settings = the AI chosen in Settings; ollama:MODEL; gguf:PATH (a model file; mmproj-*.gguf next to it is used for pictures).</summary>
+    Private Function CliEngine(s As AppSettings, arg As String) As AiEngine
+        If arg.StartsWith("ollama:") Then
+            s.AiMode = "ollama" : s.OllamaModel = arg.Substring(7)
+        ElseIf arg.StartsWith("gguf:") Then
+            Dim f = arg.Substring(5)
+            Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(f)), "mmproj*.gguf").FirstOrDefault()
+            Dim m As New ModelInfo With {.Id = "custom", .Title = Path.GetFileNameWithoutExtension(f), .File = Path.GetFileName(f), .SizeGB = New FileInfo(f).Length / 1.0E9, .ContextTokens = 16384}
+            Return New CliLocal(f, mm, m)
+        End If
+        Return Ai.Create(s)
+    End Function
+
+    Private Class CliLocal
+        Inherits AiEngine
+        Private ReadOnly ai1 As LocalAi
+        Private ReadOnly m As ModelInfo
+        Public Sub New(f As String, mm As String, mi As ModelInfo)
+            m = mi
+            ai1 = New LocalAi(f, mm, mi.ContextTokens, 0)
+        End Sub
+        Public Overrides ReadOnly Property Name As String
+            Get
+                Return m.Title
+            End Get
+        End Property
+        Public Overrides ReadOnly Property CanSee As Boolean
+            Get
+                Return ai1.CanSee
+            End Get
+        End Property
+        Public Overrides ReadOnly Property ContextChars As Integer
+            Get
+                Return m.ContextTokens * 3
+            End Get
+        End Property
+        Public Overrides Function AskAsync(system As String, user As String, schemaJson As String, imageFile As String, onToken As Action(Of String), ct As Threading.CancellationToken) As Threading.Tasks.Task(Of String)
+            Dim g As String = Nothing
+            If schemaJson IsNot Nothing Then g = If(schemaJson.Trim().Length <= 2, JsonGrammar.AnyObject, JsonGrammar.FromSchema(schemaJson))
+            Return ai1.AskAsync(system, user, g, imageFile, 6000, onToken, ct)
+        End Function
+    End Class
+End Module

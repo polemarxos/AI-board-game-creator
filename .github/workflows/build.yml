@@ -1,0 +1,115 @@
+name: Build
+
+# Every push to main: tests + Windows build. When the <Version> in BoardGameStudio.vbproj has no release yet,
+# a release is made with the portable zip (the Studio's self-update reads it).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Create the release for the current version
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Game engine tests (computer players play the sample games)
+        run: |
+          node tests/simall.js Samples --games 10
+      - name: Game types (blueprints) tests
+        run: |
+          dotnet run --project tests/blueprints -c Release -- tests/blueprints/out 10
+          node tests/simall.js tests/blueprints/out --games 4
+      - name: Phone app user interface test
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/play && cp -r Runtime/www /tmp/play/www && mkdir -p /tmp/play/www/game
+          cp Samples/love-letter-classic.json /tmp/play/www/game/game.json
+          (cd /tmp/play/www && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          node tests/ui_solo.js http://localhost:8765/ /tmp/play/shots
+
+  build:
+    runs-on: windows-latest
+    needs: test
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content BoardGameStudio.vbproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Publish (self-contained, portable)
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          dotnet publish BoardGameStudio.vbproj -c Release -r win-x64 --self-contained true -o dist/BoardGameStudio `
+            -p:Version=$v -p:AssemblyVersion="$v.0" -p:FileVersion="$v.0"
+          Copy-Item docs/GETTING-STARTED.html "dist/BoardGameStudio/Start here - English.html"
+          Copy-Item docs/GETTING-STARTED-EL.html "dist/BoardGameStudio/Odigos - Ellinika.html"
+          if (-not (Test-Path dist/BoardGameStudio/runtimes/win-x64/native/vulkan/llama.dll)) { throw "Vulkan AI files missing" }
+          if (-not (Test-Path dist/BoardGameStudio/Runtime/android/classes.dex)) { throw "classes.dex missing" }
+          Compress-Archive -Path dist/BoardGameStudio -DestinationPath dist/BoardGameStudio-portable-win-x64.zip -CompressionLevel Optimal
+          $h = (Get-FileHash dist/BoardGameStudio-portable-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+          "$h  BoardGameStudio-portable-win-x64.zip" | Out-File -Encoding ascii dist/SHA256SUMS.txt
+      - name: Start test (the exe runs its command line)
+        shell: pwsh
+        run: |
+          $env:BGS_ROOT = "$env:RUNNER_TEMP\bgsroot"
+          & dist/BoardGameStudio/BoardGameStudio.exe --blueprint race example "$env:RUNNER_TEMP\race.json" | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "blueprint test failed" }
+          & dist/BoardGameStudio/BoardGameStudio.exe --tools | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "tool download failed" }
+          & dist/BoardGameStudio/BoardGameStudio.exe --new "$env:RUNNER_TEMP\bgsroot\Games\pig" "Pig" | Out-Host
+          Copy-Item Samples/pig-dice.json "$env:RUNNER_TEMP\bgsroot\Games\pig\game\game.json"
+          & dist/BoardGameStudio/BoardGameStudio.exe --build "$env:RUNNER_TEMP\bgsroot\Games\pig" | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoardGameStudio-${{ steps.ver.outputs.version }}
+          path: |
+            dist/BoardGameStudio-portable-win-x64.zip
+            dist/SHA256SUMS.txt
+
+  release:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.create_release)
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BoardGameStudio-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Release (only when this version has none yet)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${{ needs.build.outputs.version }}"
+          if gh release view "$v" >/dev/null 2>&1; then echo "Release $v exists already"; exit 0; fi
+          notes=$(awk -v v="## $v" 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          [ -z "$notes" ] && notes="Board Game Studio $v"
+          gh release create "$v" dist/BoardGameStudio-portable-win-x64.zip dist/SHA256SUMS.txt \
+            --title "Board Game Studio $v" --notes "$notes" --target "${{ github.sha }}"

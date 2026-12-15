@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Board Game</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen">
+    <div id="cover"></div>
+    <h1 id="gtitle"></h1>
+    <div class="menu" id="homeMenu"></div>
+    <div class="langs" id="langs"></div>
+  </section>
+
+  <section id="solo" class="screen panel">
+    <h2 data-t="play_solo"></h2>
+    <label data-t="players"></label><div class="seg" id="soloN"></div>
+    <label data-t="level"></label><div class="seg" id="soloL"></div>
+    <div class="row"><button class="btn" data-go="home" data-t="back"></button><button class="btn main" id="soloGo" data-t="start"></button></div>
+  </section>
+
+  <section id="hostSetup" class="screen panel">
+    <h2 data-t="host"></h2>
+    <label data-t="lobby_name"></label><input id="hName" maxlength="24">
+    <label data-t="password"></label><input id="hPass" maxlength="16">
+    <label data-t="mode"></label><div class="seg" id="hMode"></div>
+    <div class="row"><button class="btn" data-go="home" data-t="back"></button><button class="btn main" id="hGo" data-t="create"></button></div>
+  </section>
+
+  <section id="find" class="screen panel">
+    <h2 data-t="find"></h2>
+    <div class="seg" id="fMode"></div>
+    <div id="fList" class="list"></div>
+    <div class="row"><button class="btn" id="fBack" data-t="back"></button></div>
+  </section>
+
+  <section id="lobby" class="screen panel">
+    <h2 id="lTitle"></h2>
+    <div id="lInfo" class="dim"></div>
+    <div id="lSeats" class="list"></div>
+    <div id="lHost" class="row"></div>
+    <div id="lVoice" class="row"></div>
+    <div class="row"><button class="btn" id="lLeave" data-t="leave"></button><button class="btn main" id="lStart" data-t="start"></button></div>
+    <div id="lMsg" class="dim"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div id="topbar"><span id="tbTitle"></span><span id="tbInfo"></span><span class="sp"></span>
+      <button class="ic" id="bLog">📜</button><button class="ic" id="bVoice">🎙</button><button class="ic" id="bMenu">☰</button></div>
+    <div id="opps"></div>
+    <div id="center"></div>
+    <div id="mine"></div>
+    <div id="hand"></div>
+    <div id="prompt"><span id="pText"></span><span class="sp"></span><span id="pBtns"></span></div>
+  </section>
+
+  <section id="rules" class="screen panel">
+    <div class="seg" id="rTabs"></div>
+    <div id="rBody"></div>
+    <div class="row"><button class="btn" id="rBack" data-t="back"></button></div>
+  </section>
+
+  <section id="settings" class="screen panel">
+    <h2 data-t="settings"></h2>
+    <label data-t="your_name"></label><input id="sName" maxlength="20">
+    <label data-t="language"></label><div class="seg" id="sLang"></div>
+    <label data-t="music"></label><input type="range" id="sMusic" min="0" max="1" step="0.05">
+    <label data-t="sounds"></label><input type="range" id="sSfx" min="0" max="1" step="0.05">
+    <label data-t="bot_speed"></label><div class="seg" id="sSpeed"></div>
+    <label data-t="voice"></label><div class="seg" id="sVoice"></div>
+    <label data-t="volume"></label><input type="range" id="sVVol" min="0" max="2" step="0.1">
+    <div class="row"><button class="btn main" id="sBack" data-t="ok"></button></div>
+  </section>
+</div>
+<div id="sheet" class="hide"></div>
+<div id="overlay" class="hide"></div>
+<div id="zoom" class="hide"></div>
+<div id="toast"></div>
+<button id="ptt" class="hide">🎙</button>
+<script src="js/expr.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/mqtt.js"></script>
+<script src="js/net.js"></script>
+<script src="js/session.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/autotest.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

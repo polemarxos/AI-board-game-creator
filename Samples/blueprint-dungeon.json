@@ -1,0 +1,1330 @@
+{
+ "format": "bgs-1",
+ "id": "bpdungeon",
+ "title": {
+  "en": "Dungeon Quest (blueprint sample)",
+  "el": "Αποστολή στο Μπουντρούμι (δείγμα)"
+ },
+ "players": {
+  "min": 1,
+  "max": 4
+ },
+ "theme": {
+  "music": "epic",
+  "bg": "#1d1a24",
+  "accent": "#d9a441",
+  "cardRatio": 1.4
+ },
+ "playerVars": {
+  "body": {
+   "start": 0,
+   "label": {
+    "en": "Body",
+    "el": "Ζωή"
+   },
+   "icon": "❤"
+  },
+  "gold": {
+   "start": 0,
+   "label": {
+    "en": "Gold",
+    "el": "Χρυσός"
+   },
+   "icon": "🪙"
+  }
+ },
+ "board": {
+  "type": "grid",
+  "cells": [
+   "#####################",
+   "#aaaa#....#....#bbbb#",
+   "#aaaaD.S..#..S.Dbbbb#",
+   "#aaaa#....D....#bbbb#",
+   "##D###....#....###D##",
+   "#.......S...S.......#",
+   "##D######.D.######D##",
+   "#cccc#eeeeeeeee#dddd#",
+   "#ccccDeeeeeeeeeDdddd#",
+   "#cccc#eeeeeeeee#dddd#",
+   "#####################"
+  ],
+  "legend": {
+   "D": {
+    "door": true
+   },
+   "S": {
+    "start": true
+   },
+   "X": {},
+   "a": {
+    "room": "a",
+    "hidden": true
+   },
+   "b": {
+    "room": "b",
+    "hidden": true
+   },
+   "c": {
+    "room": "c",
+    "hidden": true
+   },
+   "e": {
+    "room": "e",
+    "hidden": true
+   },
+   "d": {
+    "room": "d",
+    "hidden": true
+   }
+  }
+ },
+ "pieces": [
+  {
+   "id": "hero0",
+   "name": {
+    "en": "Barbarian",
+    "el": "Βάρβαρος"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "props": {
+    "hero": true,
+    "body": 8,
+    "maxBody": 8,
+    "attack": 3,
+    "defend": 2,
+    "moveBonus": 0
+   },
+   "icon": "🪓"
+  },
+  {
+   "id": "hero1",
+   "name": {
+    "en": "Dwarf",
+    "el": "Νάνος"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "props": {
+    "hero": true,
+    "body": 7,
+    "maxBody": 7,
+    "attack": 2,
+    "defend": 2,
+    "moveBonus": 0
+   },
+   "icon": "⛏"
+  },
+  {
+   "id": "hero2",
+   "name": {
+    "en": "Elf",
+    "el": "Ξωτικό"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "props": {
+    "hero": true,
+    "body": 6,
+    "maxBody": 6,
+    "attack": 2,
+    "defend": 2,
+    "moveBonus": 0
+   },
+   "icon": "🏹"
+  },
+  {
+   "id": "hero3",
+   "name": {
+    "en": "Wizard",
+    "el": "Μάγος"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "props": {
+    "hero": true,
+    "body": 4,
+    "maxBody": 4,
+    "attack": 1,
+    "defend": 2,
+    "moveBonus": 0
+   },
+   "icon": "🧙"
+  },
+  {
+   "id": "mon0",
+   "name": {
+    "en": "Goblin",
+    "el": "Καλικάντζαρος"
+   },
+   "count": 4,
+   "at": [
+    "2,1",
+    "3,1",
+    "4,3",
+    "16,2"
+   ],
+   "color": "#7a3b3b",
+   "props": {
+    "foe": true,
+    "body": 1,
+    "attack": 2,
+    "defend": 1,
+    "value": 2
+   },
+   "icon": "👺"
+  },
+  {
+   "id": "mon1",
+   "name": {
+    "en": "Orc",
+    "el": "Ορκ"
+   },
+   "count": 3,
+   "at": [
+    "4,9",
+    "16,9",
+    "4,7"
+   ],
+   "color": "#7a3b3b",
+   "props": {
+    "foe": true,
+    "body": 1,
+    "attack": 3,
+    "defend": 2,
+    "value": 3
+   },
+   "icon": "👹"
+  },
+  {
+   "id": "mon2",
+   "name": {
+    "en": "Chaos Warrior",
+    "el": "Πολεμιστής του Χάους"
+   },
+   "count": 1,
+   "at": [
+    "7,9"
+   ],
+   "color": "#7a3b3b",
+   "props": {
+    "foe": true,
+    "body": 3,
+    "attack": 3,
+    "defend": 4,
+    "value": 8
+   },
+   "icon": "💀"
+  },
+  {
+   "id": "chest",
+   "name": {
+    "en": "Treasure chest",
+    "el": "Σεντούκι"
+   },
+   "count": 4,
+   "at": [
+    "17,3",
+    "18,7",
+    "2,3",
+    "9,7"
+   ],
+   "icon": "💰",
+   "color": "#b8862b",
+   "props": {
+    "chest": true
+   }
+  }
+ ],
+ "vars": {
+  "heroTypes": {
+   "start": [
+    "hero0",
+    "hero1",
+    "hero2",
+    "hero3"
+   ],
+   "hidden": true
+  },
+  "starts": {
+   "start": [
+    "#7,2",
+    "#13,2",
+    "#8,5",
+    "#12,5"
+   ],
+   "hidden": true
+  }
+ },
+ "zones": [
+  {
+   "id": "treasure",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Treasure",
+    "el": "Θησαυρός"
+   }
+  },
+  {
+   "id": "spellDeck",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "used",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "spells",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Spells",
+    "el": "Ξόρκια"
+   }
+  }
+ ],
+ "startZone": "treasure",
+ "cards": [
+  {
+   "id": "healing_potion",
+   "name": {
+    "en": "Healing Potion",
+    "el": "Θεραπευτικό φίλτρο"
+   },
+   "count": 3,
+   "zone": "treasure",
+   "props": {
+    "effect": "heal",
+    "n": 4,
+    "spell": false
+   },
+   "text": {
+    "en": "Heal 4 body points.",
+    "el": "Θεράπευσε 4 πόντους ζωής."
+   },
+   "color": "#8a6d2b"
+  },
+  {
+   "id": "gold_coins",
+   "name": {
+    "en": "Gold Coins",
+    "el": "Χρυσά νομίσματα"
+   },
+   "count": 4,
+   "zone": "treasure",
+   "props": {
+    "effect": "gold",
+    "n": 15,
+    "spell": false
+   },
+   "text": {
+    "en": "Gain 15 gold.",
+    "el": "Κέρδισε 15 χρυσά."
+   },
+   "color": "#8a6d2b"
+  },
+  {
+   "id": "pit_trap",
+   "name": {
+    "en": "Pit Trap",
+    "el": "Παγίδα"
+   },
+   "count": 2,
+   "zone": "treasure",
+   "props": {
+    "effect": "trap",
+    "n": 1,
+    "spell": false
+   },
+   "text": {
+    "en": "A trap! Lose 1 body points.",
+    "el": "Παγίδα! Χάνεις 1 πόντους ζωής."
+   },
+   "color": "#8a6d2b"
+  },
+  {
+   "id": "broadsword",
+   "name": {
+    "en": "Broadsword",
+    "el": "Σπαθί"
+   },
+   "count": 1,
+   "zone": "treasure",
+   "props": {
+    "effect": "attackUp",
+    "n": 1,
+    "spell": false
+   },
+   "text": {
+    "en": "+1 attack dice for the rest of the game.",
+    "el": "+1 ζάρια επίθεσης για το υπόλοιπο παιχνίδι."
+   },
+   "color": "#8a6d2b"
+  },
+  {
+   "id": "fire_ball",
+   "name": {
+    "en": "Fire Ball",
+    "el": "Πύρινη σφαίρα"
+   },
+   "count": 3,
+   "zone": "spellDeck",
+   "props": {
+    "effect": "damage",
+    "n": 2,
+    "spell": true
+   },
+   "text": {
+    "en": "Deal 2 damage to a monster you can see.",
+    "el": "Κάνε 2 ζημιά σε ένα τέρας που βλέπεις."
+   },
+   "color": "#3d5a99"
+  },
+  {
+   "id": "heal_body",
+   "name": {
+    "en": "Heal Body",
+    "el": "Θεραπεία"
+   },
+   "count": 3,
+   "zone": "spellDeck",
+   "props": {
+    "effect": "heal",
+    "n": 4,
+    "spell": true
+   },
+   "text": {
+    "en": "Heal 4 body points.",
+    "el": "Θεράπευσε 4 πόντους ζωής."
+   },
+   "color": "#3d5a99"
+  },
+  {
+   "id": "swift_wind",
+   "name": {
+    "en": "Swift Wind",
+    "el": "Γρήγορος άνεμος"
+   },
+   "count": 2,
+   "zone": "spellDeck",
+   "props": {
+    "effect": "move",
+    "n": 6,
+    "spell": true
+   },
+   "text": {
+    "en": "Move up to 6 more squares.",
+    "el": "Κινήσου έως 6 ακόμα τετράγωνα."
+   },
+   "color": "#3d5a99"
+  }
+ ],
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "treasure"
+  },
+  {
+   "op": "shuffle",
+   "zone": "spellDeck"
+  },
+  {
+   "op": "forEach",
+   "list": "players()",
+   "as": "p",
+   "do": [
+    {
+     "op": "place",
+     "piece": "first(piecesOf(p, heroTypes[p % len(heroTypes)]))",
+     "at": "starts[p % len(starts)]"
+    }
+   ]
+  },
+  {
+   "op": "deal",
+   "from": "spellDeck",
+   "to": "spells",
+   "count": 1,
+   "players": "players()"
+  },
+  {
+   "op": "call",
+   "proc": "hp"
+  }
+ ],
+ "procs": {
+  "reveal": [
+   {
+    "op": "let",
+    "name": "near",
+    "value": "concat([h.at], neighbors(h.at))"
+   },
+   {
+    "op": "let",
+    "name": "rooms",
+    "value": "unique(filter(map(near, s => s.room), r => r != null))"
+   },
+   {
+    "op": "if",
+    "cond": "len(rooms) > 0",
+    "then": [
+     {
+      "op": "set",
+      "space": "spaces(s => contains(rooms, s.room) && s.hidden)",
+      "prop": "hidden",
+      "value": false
+     },
+     {
+      "op": "sound",
+      "name": "reveal"
+     }
+    ]
+   }
+  ],
+  "kill": [
+   {
+    "op": "if",
+    "cond": "f.body <= 0",
+    "then": [
+     {
+      "op": "removePiece",
+      "piece": "f"
+     },
+     {
+      "op": "add",
+      "pvar": "gold",
+      "value": "f.value"
+     },
+     {
+      "op": "log",
+      "text": {
+       "en": "{pc:f} is defeated! +{f.value} gold",
+       "el": "{pc:f} νικήθηκε! +{f.value} χρυσά"
+      }
+     },
+     {
+      "op": "sound",
+      "name": "good"
+     }
+    ]
+   }
+  ],
+  "effect": [
+   {
+    "op": "switch",
+    "on": "c.effect",
+    "cases": {
+     "gold": [
+      {
+       "op": "add",
+       "pvar": "gold",
+       "value": "c.n"
+      },
+      {
+       "op": "sound",
+       "name": "coin"
+      }
+     ],
+     "heal": [
+      {
+       "op": "add",
+       "piece": "h",
+       "prop": "body",
+       "value": "c.n",
+       "max": "h.maxBody"
+      },
+      {
+       "op": "sound",
+       "name": "good"
+      }
+     ],
+     "attackUp": [
+      {
+       "op": "add",
+       "piece": "h",
+       "prop": "attack",
+       "value": "c.n",
+       "max": 8
+      }
+     ],
+     "defendUp": [
+      {
+       "op": "add",
+       "piece": "h",
+       "prop": "defend",
+       "value": "c.n",
+       "max": 8
+      }
+     ],
+     "trap": [
+      {
+       "op": "add",
+       "piece": "h",
+       "prop": "body",
+       "value": "-c.n"
+      },
+      {
+       "op": "sound",
+       "name": "bad"
+      }
+     ],
+     "move": [
+      {
+       "op": "choose",
+       "kind": "space",
+       "list": "reach(h.at, c.n)",
+       "as": "d2",
+       "optional": true,
+       "prompt": {
+        "en": "Move up to {c.n} squares",
+        "el": "Κινήσου έως {c.n} τετράγωνα"
+       },
+       "bot": "-(min(map(concat(map(onBoard(x => x.foe || x.chest), x => x.at), spaces(s => s.hidden)), s => distance(it, s))) ?? 0)"
+      },
+      {
+       "op": "if",
+       "cond": "d2 != null",
+       "then": [
+        {
+         "op": "movePiece",
+         "piece": "h",
+         "to": "d2"
+        },
+        {
+         "op": "call",
+         "proc": "reveal",
+         "args": {
+          "h": "h"
+         }
+        }
+       ]
+      }
+     ],
+     "damage": [
+      {
+       "op": "let",
+       "name": "tg",
+       "value": "filter(onBoard(m => m.foe && !m.at.hidden), m => adjacent(h.at, m.at) || los(h.at, m.at))"
+      },
+      {
+       "op": "if",
+       "cond": "len(tg) > 0",
+       "then": [
+        {
+         "op": "choose",
+         "kind": "piece",
+         "list": "tg",
+         "as": "f",
+         "prompt": {
+          "en": "Choose a monster",
+          "el": "Διάλεξε τέρας"
+         },
+         "bot": "-it.body"
+        },
+        {
+         "op": "add",
+         "piece": "f",
+         "prop": "body",
+         "value": "-c.n"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{c:c} hits {pc:f} for {c.n}",
+          "el": "{c:c} χτυπά {pc:f} για {c.n}"
+         }
+        },
+        {
+         "op": "call",
+         "proc": "kill",
+         "args": {
+          "f": "f"
+         }
+        }
+       ],
+       "else": [
+        {
+         "op": "log",
+         "text": {
+          "en": "No monster in sight.",
+          "el": "Κανένα τέρας σε οπτική επαφή."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "monsters": [
+   {
+    "op": "forEach",
+    "list": "filter(onBoard(m => m.foe && !m.at.hidden), m => h.at != null && distance(m.at, h.at) <= 6)",
+    "as": "m",
+    "do": [
+     {
+      "op": "if",
+      "cond": "h.at != null && !adjacent(m.at, h.at)",
+      "then": [
+       {
+        "op": "let",
+        "name": "opts",
+        "value": "reach(m.at, 4)"
+       },
+       {
+        "op": "if",
+        "cond": "len(opts) > 0",
+        "then": [
+         {
+          "op": "let",
+          "name": "bs",
+          "value": "first(sort(opts, s => distance(s, h.at)))"
+         },
+         {
+          "op": "if",
+          "cond": "distance(bs, h.at) < distance(m.at, h.at)",
+          "then": [
+           {
+            "op": "movePiece",
+            "piece": "m",
+            "to": "bs"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "op": "if",
+      "cond": "h.at != null && adjacent(m.at, h.at) && h.body > 0",
+      "then": [
+       {
+        "op": "roll",
+        "dice": "m.attack",
+        "as": "mr"
+       },
+       {
+        "op": "roll",
+        "dice": "h.defend",
+        "as": "dr"
+       },
+       {
+        "op": "let",
+        "name": "hurt",
+        "value": "max(0, count(mr, d => d >= 4) - count(dr, d => d >= 5))"
+       },
+       {
+        "op": "if",
+        "cond": "hurt > 0",
+        "then": [
+         {
+          "op": "add",
+          "piece": "h",
+          "prop": "body",
+          "value": "-hurt"
+         },
+         {
+          "op": "log",
+          "text": {
+           "en": "{pc:m} wounds {p:me} (-{hurt})",
+           "el": "{pc:m} τραυματίζει {p:me} (-{hurt})"
+          }
+         },
+         {
+          "op": "sound",
+          "name": "bad"
+         }
+        ],
+        "else": [
+         {
+          "op": "log",
+          "text": {
+           "en": "{p:me} blocks {pc:m}",
+           "el": "{p:me} αποκρούει {pc:m}"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "hp": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "set",
+      "pvar": "body",
+      "of": "p",
+      "value": "sum(filter(piecesOf(p), x => x.hero && x.at != null), x => x.body)"
+     }
+    ]
+   }
+  ],
+  "death": [
+   {
+    "op": "if",
+    "cond": "h.body <= 0",
+    "then": [
+     {
+      "op": "log",
+      "text": {
+       "en": "{p:me} has fallen!",
+       "el": "{p:me} έπεσε!"
+      }
+     },
+     {
+      "op": "removePiece",
+      "piece": "h"
+     },
+     {
+      "op": "eliminate",
+      "player": "me"
+     },
+     {
+      "op": "sound",
+      "name": "out"
+     }
+    ]
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "let",
+   "name": "h",
+   "value": "first(filter(piecesOf(me), x => x.hero && x.at != null))"
+  },
+  {
+   "op": "if",
+   "cond": "h == null",
+   "then": [
+    {
+     "op": "eliminate",
+     "player": "me"
+    },
+    {
+     "op": "endTurn"
+    }
+   ]
+  },
+  {
+   "op": "roll",
+   "dice": 2,
+   "sides": 6,
+   "as": "r"
+  },
+  {
+   "op": "sound",
+   "name": "dice"
+  },
+  {
+   "op": "let",
+   "name": "tg",
+   "value": "concat(map(onBoard(x => x.foe || x.chest), x => x.at), spaces(s => s.hidden))"
+  },
+  {
+   "op": "choose",
+   "kind": "space",
+   "list": "reach(h.at, sum(r) + h.moveBonus)",
+   "as": "dest",
+   "optional": true,
+   "passLabel": {
+    "en": "Stay here",
+    "el": "Μείνε εδώ"
+   },
+   "prompt": {
+    "en": "You rolled {sum(r)}: move up to {sum(r) + h.moveBonus} squares",
+    "el": "Έφερες {sum(r)}: κινήσου έως {sum(r) + h.moveBonus} τετράγωνα"
+   },
+   "bot": "-(min(map(tg, s => distance(it, s))) ?? 0)",
+   "botPass": "-(min(map(tg, s => distance(h.at, s))) ?? 0)"
+  },
+  {
+   "op": "if",
+   "cond": "dest != null",
+   "then": [
+    {
+     "op": "movePiece",
+     "piece": "h",
+     "to": "dest"
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "reveal",
+   "args": {
+    "h": "h"
+   }
+  },
+  {
+   "op": "let",
+   "name": "foes",
+   "value": "filter(onBoard(m => m.foe), m => adjacent(h.at, m.at))"
+  },
+  {
+   "op": "let",
+   "name": "chests",
+   "value": "filter(onBoard(m => m.chest), m => adjacent(h.at, m.at) || m.at == h.at)"
+  },
+  {
+   "op": "let",
+   "name": "seen",
+   "value": "filter(onBoard(m => m.foe && !m.at.hidden), m => adjacent(h.at, m.at) || los(h.at, m.at))"
+  },
+  {
+   "op": "let",
+   "name": "castable",
+   "value": "filter(zone('spells', me), c => c.effect != 'damage' || len(seen) > 0)"
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "act",
+   "prompt": {
+    "en": "Your action",
+    "el": "Η ενέργειά σου"
+   },
+   "bot": "it == 'attack' ? 4 : it == 'spell' ? 3 : it == 'open' ? 2.5 : it == 'rest' ? (h.body < h.maxBody ? 1 : 0) : 0",
+   "options": [
+    {
+     "id": "attack",
+     "label": {
+      "en": "⚔ Attack",
+      "el": "⚔ Επίθεση"
+     },
+     "if": "len(foes) > 0",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "piece",
+       "list": "foes",
+       "as": "f",
+       "prompt": {
+        "en": "Attack which monster?",
+        "el": "Ποιο τέρας χτυπάς;"
+       },
+       "bot": "-it.body"
+      },
+      {
+       "op": "roll",
+       "dice": "h.attack",
+       "as": "ar"
+      },
+      {
+       "op": "roll",
+       "dice": "f.defend",
+       "as": "dr"
+      },
+      {
+       "op": "sound",
+       "name": "dice"
+      },
+      {
+       "op": "let",
+       "name": "dmg",
+       "value": "max(0, count(ar, d => d >= 4) - count(dr, d => d >= 6))"
+      },
+      {
+       "op": "add",
+       "piece": "f",
+       "prop": "body",
+       "value": "-dmg"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} attacks {pc:f}: {dmg} damage",
+        "el": "{p:me} επιτίθεται σε {pc:f}: {dmg} ζημιά"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "kill",
+       "args": {
+        "f": "f"
+       }
+      }
+     ]
+    },
+    {
+     "id": "spell",
+     "label": {
+      "en": "✨ Cast a spell",
+      "el": "✨ Ξόρκι"
+     },
+     "if": "len(castable) > 0",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "card",
+       "list": "castable",
+       "as": "c",
+       "prompt": {
+        "en": "Choose a spell",
+        "el": "Διάλεξε ξόρκι"
+       },
+       "bot": "it.effect == 'damage' ? 3 : it.effect == 'heal' ? (h.body < h.maxBody - 1 ? 4 : -1) : 1"
+      },
+      {
+       "op": "move",
+       "cards": "c",
+       "to": "used"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} casts {c:c}",
+        "el": "{p:me} ρίχνει {c:c}"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "effect",
+       "args": {
+        "c": "c",
+        "h": "h"
+       }
+      }
+     ]
+    },
+    {
+     "id": "open",
+     "label": {
+      "en": "💰 Open the chest",
+      "el": "💰 Άνοιξε το σεντούκι"
+     },
+     "if": "len(chests) > 0",
+     "do": [
+      {
+       "op": "removePiece",
+       "piece": "first(chests)"
+      },
+      {
+       "op": "if",
+       "cond": "count('treasure') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "treasure",
+         "to": "used",
+         "as": "c"
+        },
+        {
+         "op": "reveal",
+         "cards": "c"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} finds {c:c}",
+          "el": "{p:me} βρίσκει {c:c}"
+         }
+        },
+        {
+         "op": "call",
+         "proc": "effect",
+         "args": {
+          "c": "c",
+          "h": "h"
+         }
+        }
+       ],
+       "else": [
+        {
+         "op": "let",
+         "name": "gg",
+         "value": "5 + rand(21)"
+        },
+        {
+         "op": "add",
+         "pvar": "gold",
+         "value": "gg"
+        },
+        {
+         "op": "sound",
+         "name": "coin"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} finds {gg} gold",
+          "el": "{p:me} βρίσκει {gg} χρυσά"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rest",
+     "label": {
+      "en": "Rest (+1 body)",
+      "el": "Ξεκούραση (+1 ζωή)"
+     },
+     "do": [
+      {
+       "op": "add",
+       "piece": "h",
+       "prop": "body",
+       "value": 1,
+       "max": "h.maxBody"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "death",
+   "args": {
+    "h": "h"
+   }
+  },
+  {
+   "op": "call",
+   "proc": "hp"
+  },
+  {
+   "op": "if",
+   "cond": "h.body > 0",
+   "then": [
+    {
+     "op": "call",
+     "proc": "monsters",
+     "args": {
+      "h": "h"
+     }
+    },
+    {
+     "op": "call",
+     "proc": "death",
+     "args": {
+      "h": "h"
+     }
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "hp"
+  }
+ ],
+ "end": {
+  "when": "len(onBoard(m => m.foe)) == 0 || len(active()) == 0 || turnNo >= 160",
+  "winners": "len(onBoard(m => m.foe)) == 0 ? players() : []"
+ },
+ "bot": {
+  "eval": "1 - len(onBoard(m => m.foe)) / 8",
+  "maxOps": 4000
+ },
+ "rulesText": {
+  "en": "Each player is a hero. On your turn roll 2 dice and move up to that many squares (dark rooms light up when you come next to them). Then attack a monster next to you (each die showing 4+ hits, monsters block on 6+), cast a spell, open a chest next to you, or rest. Afterwards nearby monsters come towards you and attack you (you block on 5+). Defeat all the monsters together.",
+  "el": "Κάθε παίκτης είναι ένας ήρωας. Στη σειρά σου ρίξε 2 ζάρια και κινήσου έως τόσα τετράγωνα (τα σκοτεινά δωμάτια φωτίζονται όταν πλησιάσεις). Μετά επιτέθου σε τέρας δίπλα σου (κάθε ζάρι 4+ χτυπά, τα τέρατα αποκρούουν με 6+), ρίξε ξόρκι, άνοιξε σεντούκι ή ξεκουράσου. Μετά τα κοντινά τέρατα έρχονται προς εσένα και σου επιτίθενται (αποκρούεις με 5+). Νικήστε όλα τα τέρατα μαζί."
+ },
+ "blueprint": {
+  "kind": "dungeon",
+  "params": {
+   "minPlayers": 1,
+   "maxPlayers": 4,
+   "coop": true,
+   "goal": "killAll",
+   "goldGoal": 30,
+   "music": "epic",
+   "map": [
+    "#####################",
+    "#aaaa#....#....#bbbb#",
+    "#aaaaD.S..#..S.Dbbbb#",
+    "#aaaa#....D....#bbbb#",
+    "##D###....#....###D##",
+    "#.......S...S.......#",
+    "##D######.D.######D##",
+    "#cccc#eeeeeeeee#dddd#",
+    "#ccccDeeeeeeeeeDdddd#",
+    "#cccc#eeeeXeeee#dddd#",
+    "#####################"
+   ],
+   "moveDice": 2,
+   "hitOn": 4,
+   "heroBlockOn": 5,
+   "monsterBlockOn": 6,
+   "monsterMove": "chase",
+   "monsterSteps": 4,
+   "heroes": [
+    {
+     "nameEn": "Barbarian",
+     "nameEl": "Βάρβαρος",
+     "icon": "🪓",
+     "image": "",
+     "body": 8,
+     "attack": 3,
+     "defend": 2
+    },
+    {
+     "nameEn": "Dwarf",
+     "nameEl": "Νάνος",
+     "icon": "⛏",
+     "image": "",
+     "body": 7,
+     "attack": 2,
+     "defend": 2
+    },
+    {
+     "nameEn": "Elf",
+     "nameEl": "Ξωτικό",
+     "icon": "🏹",
+     "image": "",
+     "body": 6,
+     "attack": 2,
+     "defend": 2
+    },
+    {
+     "nameEn": "Wizard",
+     "nameEl": "Μάγος",
+     "icon": "🧙",
+     "image": "",
+     "body": 4,
+     "attack": 1,
+     "defend": 2
+    }
+   ],
+   "monsters": [
+    {
+     "nameEn": "Goblin",
+     "nameEl": "Καλικάντζαρος",
+     "icon": "👺",
+     "image": "",
+     "body": 1,
+     "attack": 2,
+     "defend": 1,
+     "count": 4,
+     "gold": 2,
+     "rooms": "ab"
+    },
+    {
+     "nameEn": "Orc",
+     "nameEl": "Ορκ",
+     "icon": "👹",
+     "image": "",
+     "body": 1,
+     "attack": 3,
+     "defend": 2,
+     "count": 3,
+     "gold": 3,
+     "rooms": "cd"
+    },
+    {
+     "nameEn": "Chaos Warrior",
+     "nameEl": "Πολεμιστής του Χάους",
+     "icon": "💀",
+     "image": "",
+     "body": 3,
+     "attack": 3,
+     "defend": 4,
+     "count": 1,
+     "gold": 8,
+     "rooms": "e"
+    }
+   ],
+   "chests": {
+    "count": 4,
+    "goldMin": 5,
+    "goldMax": 25
+   },
+   "cards": [
+    {
+     "nameEn": "Healing Potion",
+     "nameEl": "Θεραπευτικό φίλτρο",
+     "image": "",
+     "count": 3,
+     "deck": "treasure",
+     "effect": "heal",
+     "n": 4,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Gold Coins",
+     "nameEl": "Χρυσά νομίσματα",
+     "image": "",
+     "count": 4,
+     "deck": "treasure",
+     "effect": "gold",
+     "n": 15,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Pit Trap",
+     "nameEl": "Παγίδα",
+     "image": "",
+     "count": 2,
+     "deck": "treasure",
+     "effect": "trap",
+     "n": 1,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Broadsword",
+     "nameEl": "Σπαθί",
+     "image": "",
+     "count": 1,
+     "deck": "treasure",
+     "effect": "attackUp",
+     "n": 1,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Fire Ball",
+     "nameEl": "Πύρινη σφαίρα",
+     "image": "",
+     "count": 3,
+     "deck": "spell",
+     "effect": "damage",
+     "n": 2,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Heal Body",
+     "nameEl": "Θεραπεία",
+     "image": "",
+     "count": 3,
+     "deck": "spell",
+     "effect": "heal",
+     "n": 4,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "nameEn": "Swift Wind",
+     "nameEl": "Γρήγορος άνεμος",
+     "image": "",
+     "count": 2,
+     "deck": "spell",
+     "effect": "move",
+     "n": 6,
+     "textEn": "",
+     "textEl": ""
+    }
+   ],
+   "spellsPerHero": 1,
+   "maxTurns": 160
+  }
+ }
+}

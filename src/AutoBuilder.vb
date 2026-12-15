@@ -1,0 +1,776 @@
+Option Strict On
+Option Infer On
+Imports System.Drawing
+Imports System.IO
+Imports System.Text
+Imports System.Text.RegularExpressions
+Imports System.Threading
+Imports System.Threading.Tasks
+
+''' <summary>"Build it for me": from the manuals in sources\ to a tested game, using a local Ollama model for the parts that need
+''' understanding (reading the rules, naming pictures, writing and fixing the rules). Every step saves its result, so the
+''' work can stop and continue, and every result can still be changed by hand afterwards.</summary>
+Public Class AutoBuilder
+    Public Shared ReadOnly StageNames As String() = {
+        "Read the manuals", "Understand the game", "Prepare the pictures", "Write the rules", "Test with computer players and fix", "Make the app"}
+
+    Private ReadOnly S As AppSettings
+    Private ReadOnly P As GameProject
+    ''' <summary>The AI to use (built-in, Ollama or online). Required.</summary>
+    Public Engine As AiEngine
+    Public FixRounds As Integer = 5
+    Public TestGames As Integer = 12
+    Public MakeApp As Boolean = True
+    Public Log As Action(Of String) = Sub(m) Debug.WriteLine(m)
+    Public StageChanged As Action(Of Integer, String) = Sub(i, st) Debug.WriteLine(i & " " & st)
+    Public Token As Action(Of String)
+    ''' <summary>Called with the finished rules text; the UI puts it in the editor and applies the theme.</summary>
+    Public RulesReady As Action(Of String)
+    Public ApkPath As String
+    Public Success As Boolean
+
+    Private ct As CancellationToken
+
+    Public Sub New(settings As AppSettings, project As GameProject)
+        S = settings : P = project
+    End Sub
+
+    Private ReadOnly Property Work As String
+        Get
+            Dim d = Path.Combine(P.Folder, "autobuild")
+            Directory.CreateDirectory(d)
+            Return d
+        End Get
+    End Property
+    Private Function WorkFile(name As String) As String
+        Return Path.Combine(Work, name)
+    End Function
+
+    ''' <summary>Which step to start from when continuing (the first one whose result is missing).</summary>
+    Public Function FirstMissingStage() As Integer
+        If Not File.Exists(WorkFile("manual.txt")) Then Return 0
+        If Not File.Exists(WorkFile("analysis.json")) Then Return 1
+        If Not File.Exists(WorkFile("pictures.json")) Then Return 2
+        If Not File.Exists(WorkFile("rules-written.txt")) Then Return 3
+        If Not File.Exists(WorkFile("tested.txt")) Then Return 4
+        Return 5
+    End Function
+
+    Public Async Function RunAsync(fromStage As Integer, token As CancellationToken) As Task
+        ct = token
+        If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
+        If fromStage <= 0 Then File.Delete(WorkFile("manual.txt"))
+        For i = 0 To StageNames.Length - 1
+            If i < fromStage Then StageChanged(i, "done") : Continue For
+            If i = 5 AndAlso Not MakeApp Then StageChanged(i, "skipped") : Continue For
+            ct.ThrowIfCancellationRequested()
+            StageChanged(i, "running")
+            Say("━━ " & (i + 1) & ". " & StageNames(i))
+            Try
+                Select Case i
+                    Case 0 : Await Task.Run(Sub() ReadManuals(), ct)
+                    Case 1 : Await Understand()
+                    Case 2 : Await Pictures()
+                    Case 3 : Await WriteRules()
+                    Case 4 : Await TestAndFix()
+                    Case 5 : Await Task.Run(Sub() ApkPath = New AndroidBuilder(S, P) With {.Log = Log}.Build(), ct)
+                End Select
+                StageChanged(i, "done")
+            Catch ex As OperationCanceledException
+                StageChanged(i, "stopped") : Throw
+            Catch ex As Exception
+                StageChanged(i, "failed")
+                Throw New Exception(StageNames(i) & ": " & ex.Message, ex)
+            End Try
+        Next
+    End Function
+
+    Private Sub Say(m As String)
+        Log?.Invoke(m)
+    End Sub
+
+    ' ============================== 1. read ==============================
+    Private Sub ReadManuals()
+        Dim pt As New PdfTools(S) With {.Log = Sub(m) Debug.WriteLine(m)}
+        Dim sb As New StringBuilder()
+        Dim pageText As New Dictionary(Of String, Object)
+        For Each f In P.Sources()
+            ct.ThrowIfCancellationRequested()
+            Dim ext = Path.GetExtension(f).ToLowerInvariant()
+            Dim baseName = Regex.Replace(Path.GetFileNameWithoutExtension(f), "[^\w\-]+", "_")
+            Dim txt = ""
+            Select Case ext
+                Case ".pdf"
+                    Say("Reading " & Path.GetFileName(f) & "…")
+                    Dim raw = pt.ExtractText(f, Path.Combine(P.ExtractedDir, baseName & ".raw.txt"))
+                    pageText(baseName) = raw.Split(ChrW(12)).Select(Function(x) CObj(CDbl(x.Trim().Length))).ToList()
+                    txt = PdfTools.CleanText(raw)
+                    Dim pagesDir = Path.Combine(P.ExtractedDir, baseName & "-pages")
+                    If Not Directory.Exists(pagesDir) OrElse Directory.GetFiles(pagesDir, "page-*.png").Length = 0 Then pt.RenderPages(f, pagesDir, 150)
+                    If txt.Replace("=== page ===", "").Trim().Length < 200 Then
+                        If S.TesseractPath <> "" AndAlso File.Exists(S.TesseractPath) Then
+                            Say("  The PDF has almost no text (scanned) — reading it with OCR…")
+                            Dim o As New StringBuilder()
+                            For Each pg In Directory.GetFiles(pagesDir, "page-*.png").OrderBy(Function(x) x)
+                                Dim pageTxt As String
+                                Try
+                                    pageTxt = pt.Ocr(pg, "eng+ell")
+                                Catch
+                                    pageTxt = pt.Ocr(pg, "eng") ' the Greek language pack is not installed
+                                End Try
+                                o.AppendLine(pageTxt).AppendLine("=== page ===")
+                            Next
+                            txt = PdfTools.CleanText(o.ToString())
+                        Else
+                            Say("  The PDF has almost no text (scanned). Install Tesseract OCR (Settings) to read scanned rulebooks.")
+                        End If
+                    End If
+                    Try : pt.ExtractImages(f, Path.Combine(P.ExtractedDir, baseName & "-images")) : Catch ex As Exception : Say("  (no embedded pictures: " & ex.Message & ")") : End Try
+                Case ".docx"
+                    Say("Reading " & Path.GetFileName(f) & "…")
+                    txt = DocxTools.ExtractText(f)
+                    DocxTools.ExtractImages(f, Path.Combine(P.ExtractedDir, baseName & "-images"))
+                Case ".txt", ".md"
+                    txt = File.ReadAllText(f)
+            End Select
+            If txt.Trim() <> "" Then
+                File.WriteAllText(Path.Combine(P.ExtractedDir, baseName & ".txt"), txt)
+                sb.AppendLine("##### " & Path.GetFileName(f)).AppendLine(txt).AppendLine()
+            End If
+        Next
+        If sb.Length < 100 Then Throw New Exception("No rulebook text was found. Add the rulebook (PDF, DOCX or TXT) in '2 · Rulebook and pictures'.")
+        File.WriteAllText(WorkFile("pagetext.json"), Json.Stringify(pageText, False))
+        File.WriteAllText(WorkFile("manual.txt"), sb.ToString())
+        Say("Rulebook text: " & sb.Length & " characters.")
+    End Sub
+
+    ' ============================== 2. understand ==============================
+    Private ReadOnly Property Budget As Integer
+        Get
+            ' the rulebook may use about half of what fits; the rest is instructions, examples and the answer
+            Return Math.Max(8000, Engine.ContextChars \ 2 - 6000)
+        End Get
+    End Property
+
+    ''' <summary>The rules text that fits the model: the whole manual, or a digest made part by part for long manuals.</summary>
+    Private Async Function RulesText() As Task(Of String)
+        Dim manual = File.ReadAllText(WorkFile("manual.txt"))
+        If manual.Length <= Budget Then Return manual
+        Dim dg = WorkFile("digest.txt")
+        If File.Exists(dg) Then Return File.ReadAllText(dg)
+        Say("The rulebook is long (" & manual.Length & " characters): summarising it part by part first…")
+        Dim parts As New List(Of String)
+        Dim size = Math.Max(6000, Math.Min(20000, Budget \ 2))
+        Dim i = 0
+        While i < manual.Length
+            Dim len = Math.Min(size, manual.Length - i)
+            Dim cut = manual.LastIndexOf(vbLf & vbLf, i + len - 1, Math.Min(len, 3000))
+            If cut > i + len \ 2 AndAlso i + len < manual.Length Then len = cut - i
+            parts.Add(manual.Substring(i, len))
+            i += len
+        End While
+        Dim sb As New StringBuilder()
+        For k = 0 To parts.Count - 1
+            Say("  part " & (k + 1) & " of " & parts.Count)
+            Dim ans = Await Ask("You summarise board game rulebooks for a programmer. Keep every rule, exception, number, card and component. No story text.",
+                                "Write all the game rules, components and numbers in this part of the rulebook as short bullet points:" & vbLf & vbLf & parts(k), False)
+            sb.AppendLine(ans.Trim()).AppendLine()
+        Next
+        File.WriteAllText(dg, sb.ToString())
+        Return sb.ToString()
+    End Function
+
+    Private Async Function Understand() As Task
+        Dim rules = Await RulesText()
+        Dim prompt = "Read this board game rulebook and describe the game as JSON." & vbLf &
+            "family = the kind of game it is closest to:" & vbLf &
+            "  drawplay: draw a card then play one card that has an effect (Love Letter)" & vbLf &
+            "  shed: play a card matching the top of the discard pile or draw (UNO, Crazy Eights)" & vbLf &
+            "  refill: play a card, then refill the hand (simple point or attack card games)" & vbLf &
+            "  dice: push-your-luck dice game (Pig, Zombie Dice)" & vbLf &
+            "  dungeon: heroes explore a map, fight monsters, find treasure (HeroQuest, Descent)" & vbLf &
+            "  race: roll and move pieces along a track (Ludo, Snakes and Ladders, Goose)" & vbLf &
+            "  trick: trick-taking card game (Hearts, Whist, Spades, Bridge)" & vbLf &
+            "  sets: collect sets of cards for points (Sushi Go, Rummy, Go Fish)" & vbLf &
+            "  deckbuild: buy cards from a market to improve your own deck (Dominion)" & vbLf &
+            "  area: armies fight for areas of a map (Risk, Small World)" & vbLf &
+            "  other: none of these" & vbLf &
+            "simple = true when the game is small and its rules fit the family well." & vbLf &
+            "components: every card / piece / die / board / token type with how many there are." & vbLf &
+            "board.type: none, grid (squares), hex, or graph (named places joined by lines)." & vbLf &
+            "setup, turn, end, winner: short plain sentences. hardParts: rules that will be hard for a computer version." & vbLf & vbLf &
+            "=== RULEBOOK ===" & vbLf & rules
+        Dim a = Await AskJson("You are a board game expert. Answer only with JSON.", prompt, AnalysisSchema)
+        ' older fields used by the rest of the steps
+        Dim fam = Json.Str(a, "family", "other")
+        a("style") = If({"drawplay", "shed", "refill", "dice"}.Contains(fam), fam, "")
+        If Json.Obj(Json.GetV(a, "players")) Is Nothing Then a("players") = Json.NewObj("min", 2.0, "max", 4.0)
+        File.WriteAllText(WorkFile("analysis.json"), Json.Stringify(a))
+        Say("Game: " & Json.Str(a, "title", P.Name) & " · " & Json.Str(a, "kind") & " · players " & Json.Num(Json.Obj(Json.GetV(a, "players")), "min") & "–" & Json.Num(Json.Obj(Json.GetV(a, "players")), "max") &
+            " · family: " & Json.Str(a, "family", "other"))
+        Dim comps = Json.Arr(Json.GetV(a, "components"))
+        If comps IsNot Nothing Then Say("Components: " & String.Join(", ", comps.Take(25).Select(Function(c) Json.Str(Json.Obj(c), "name") & " ×" & Json.Num(Json.Obj(c), "count", 1))))
+    End Function
+
+    Private Const AnalysisSchema As String = "{""type"":""object"",""properties"":{" &
+        """title"":{""type"":""object"",""properties"":{""en"":{""type"":""string""},""el"":{""type"":""string""}}}," &
+        """players"":{""type"":""object"",""properties"":{""min"":{""type"":""integer""},""max"":{""type"":""integer""}}}," &
+        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""other""]}," &
+        """kind"":{""enum"":[""cards"",""dice"",""board"",""mixed""]},""simple"":{""type"":""boolean""}," &
+        """components"":{""type"":""array"",""items"":{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""die"",""board"",""token""]},""count"":{""type"":""integer""},""notes"":{""type"":""string""}}}}," &
+        """board"":{""type"":""object"",""properties"":{""type"":{""enum"":[""none"",""grid"",""hex"",""graph""]},""width"":{""type"":""integer""},""height"":{""type"":""integer""},""notes"":{""type"":""string""}}}," &
+        """setup"":{""type"":""string""},""turn"":{""type"":""string""},""end"":{""type"":""string""},""winner"":{""type"":""string""}," &
+        """hardParts"":{""type"":""array"",""items"":{""type"":""string""}}}}"
+
+    Private Function Analysis() As Dictionary(Of String, Object)
+        Return Json.Obj(Json.Parse(File.ReadAllText(WorkFile("analysis.json"))))
+    End Function
+
+    ' ============================== 3. pictures ==============================
+    Private Class Pic
+        Public File As String
+        Public Copies As Integer = 1
+        Public Hash As ULong
+        Public Colour As Integer()
+        Public Name As String = ""
+        Public Kind As String = "card"
+        Public Text As String = ""
+    End Class
+
+    Private Async Function Pictures() As Task
+        Dim pics As New List(Of Pic)
+        Dim autoDir = Path.Combine(P.ImgDir, "auto")
+        If Directory.Exists(autoDir) Then Directory.Delete(autoDir, True)
+        Directory.CreateDirectory(autoDir)
+        Dim exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif", ".tif", ".tiff"}
+        Dim pageText = If(File.Exists(WorkFile("pagetext.json")), Json.Obj(Json.Parse(File.ReadAllText(WorkFile("pagetext.json")))), New Dictionary(Of String, Object))
+        Dim candidates As New List(Of Tuple(Of String, String)) ' file, kind (photo/page/embedded)
+        For Each f In P.Sources().Where(Function(x) exts.Contains(Path.GetExtension(x).ToLowerInvariant())) : candidates.Add(Tuple.Create(f, "photo")) : Next
+        For Each kv In pageText
+            Dim counts = Json.Arr(kv.Value)
+            Dim dir = Path.Combine(P.ExtractedDir, kv.Key & "-pages")
+            If counts Is Nothing OrElse Not Directory.Exists(dir) Then Continue For
+            For Each pg In Directory.GetFiles(dir, "page-*.png").OrderBy(Function(x) x)
+                Dim n = CInt(Regex.Match(Path.GetFileNameWithoutExtension(pg), "\d+").Value)
+                ' pages with little text are card sheets or component pages; rulebook text pages are skipped
+                If n - 1 < counts.Count AndAlso CDbl(counts(n - 1)) < 450 Then candidates.Add(Tuple.Create(pg, "page"))
+            Next
+        Next
+        For Each d In Directory.GetDirectories(P.ExtractedDir, "*-images")
+            For Each f In Directory.GetFiles(d).Where(Function(x) exts.Contains(Path.GetExtension(x).ToLowerInvariant())) : candidates.Add(Tuple.Create(f, "embedded")) : Next
+        Next
+        Say("Looking for cards and components in " & candidates.Count & " picture(s)…")
+        Dim n0 = 0
+        Await Task.Run(Sub()
+            For Each c In candidates
+                ct.ThrowIfCancellationRequested()
+                If pics.Count >= 160 Then Exit For
+                Try
+                    Using b = ImageTools.Load(c.Item1)
+                        If b.Width < 120 OrElse b.Height < 120 Then Continue For
+                        Dim ar = Math.Max(b.Width, b.Height) / Math.Min(b.Width, b.Height)
+                        If c.Item2 = "embedded" Then
+                            ' a picture stored in the PDF: often one card's art on its own
+                            If ar >= 1.2 AndAlso ar <= 1.9 AndAlso b.Width * b.Height < 6000000 Then AddPic(pics, b, CutRegion.FromRect(New RectangleF(0, 0, b.Width, b.Height)), autoDir, n0)
+                            Continue For
+                        End If
+                        Dim found = ImageTools.DetectCards(b, 60, 0.5)
+                        Dim good = found.Where(Function(r)
+                                                   Dim sz = r.Size
+                                                   Dim a2 = Math.Max(sz.Width, sz.Height) / Math.Max(1, Math.Min(sz.Width, sz.Height))
+                                                   Return a2 >= 1.0 AndAlso a2 <= 2.0 AndAlso sz.Width * sz.Height > b.Width * b.Height * 0.005
+                                               End Function).ToList()
+                        If good.Count = 0 OrElse good.Count > 60 Then Continue For
+                        If good.Count = 1 AndAlso c.Item2 = "page" AndAlso good(0).Size.Width * good(0).Size.Height > b.Width * b.Height * 0.6 Then Continue For ' a full-page frame
+                        For Each r In good : AddPic(pics, b, r, autoDir, n0) : Next
+                    End Using
+                Catch ex As Exception
+                    Say("  skipped " & Path.GetFileName(c.Item1) & ": " & ex.Message)
+                End Try
+            Next
+                       End Sub, ct)
+        Say(pics.Count & " different picture(s) cut out (" & pics.Sum(Function(x) x.Copies) & " including copies).")
+
+        ' --- naming with a vision model ---
+        Dim a = Analysis()
+        Dim compNames = If(Json.Arr(Json.GetV(a, "components")), New List(Of Object)).Select(Function(x) Json.Str(Json.Obj(x), "name")).Where(Function(x) x <> "").ToList()
+        If Engine.CanSee AndAlso pics.Count > 0 Then
+            Say("Naming the pictures with " & Engine.Name & "…")
+            Dim k = 0
+            For Each pc In pics.ToList()
+                ct.ThrowIfCancellationRequested()
+                k += 1
+                Try
+                    Dim q = "This picture comes from the board game """ & Json.Str(a, "title", P.Name) & """. Known components: " & String.Join("; ", compNames.Take(60)) & "." & vbLf &
+                            "What is it? Reply JSON {""name"": the component name (one of the known names if it matches, otherwise a short name), ""kind"": ""card""|""piece""|""tile""|""board""|""token""|""other"", ""text"": the main words printed on it}." & vbLf &
+                            "Use ""other"" for photos of people, boxes, logos, decorations and rule diagrams."
+                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures of board game parts and answer with JSON.", q, PicSchema, pc.File, Nothing, ct))))
+                    pc.Name = Json.Str(ans, "name") : pc.Kind = Json.Str(ans, "kind", "card").ToLowerInvariant() : pc.Text = Json.Str(ans, "text")
+                    If pc.Kind = "other" Then pics.Remove(pc) : File.Delete(pc.File)
+                    If k Mod 10 = 0 Then Say("  " & k & " of " & pics.Count + (k - pics.Count))
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    Say("  could not name " & Path.GetFileName(pc.File) & ": " & ex.Message)
+                End Try
+            Next
+            ' give the files readable names
+            Dim used As New HashSet(Of String)
+            For Each pc In pics
+                Dim nm = GameProject.Slug(If(pc.Name = "", "card", pc.Name))
+                Dim fin = nm, i = 2
+                While used.Contains(fin) : fin = nm & "_" & i : i += 1 : End While
+                used.Add(fin)
+                Dim dst = Path.Combine(autoDir, fin & ".jpg")
+                If Not String.Equals(dst, pc.File, StringComparison.OrdinalIgnoreCase) Then
+                    If File.Exists(dst) Then File.Delete(dst)
+                    File.Move(pc.File, dst) : pc.File = dst
+                End If
+            Next
+        ElseIf pics.Count > 0 Then
+            Say("No vision model chosen: the pictures keep numbered names. (A vision model such as gemma3 or qwen2.5vl names them automatically.)")
+        End If
+
+        ' --- board picture ---
+        If HasBoard(a) AndAlso Engine.CanSee Then
+            Dim big = candidates.Select(Function(c) c.Item1).Distinct().Select(Function(f)
+                                                                                   Try
+                                                                                       Using b = ImageTools.Load(f) : Return Tuple.Create(f, b.Width * b.Height) : End Using
+                                                                                   Catch
+                                                                                       Return Tuple.Create(f, 0)
+                                                                                   End Try
+                                                                               End Function).OrderByDescending(Function(t) t.Item2).Take(6).ToList()
+            For Each c In big
+                Try
+                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures and answer with JSON.", "Does this picture show the main game board of a board game (the whole board, seen from above)? Reply JSON {""board"": true or false}.", "{""type"":""object"",""properties"":{""board"":{""type"":""boolean""}}}", c.Item1, Nothing, ct))))
+                    If TypeOf Json.GetV(ans, "board") Is Boolean AndAlso CBool(Json.GetV(ans, "board")) Then
+                        Using b = ImageTools.Load(c.Item1), fit = ImageTools.Fit(b, 2000, 2000)
+                            ImageTools.Save(fit, Path.Combine(P.ImgDir, "board.jpg"), 88)
+                        End Using
+                        Say("Board picture found: " & Path.GetFileName(c.Item1) & " → img/board.jpg")
+                        Exit For
+                    End If
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                End Try
+            Next
+        End If
+
+        ' --- cover and in-app rulebook pages ---
+        Dim firstPdf = P.Sources().FirstOrDefault(Function(f) Path.GetExtension(f).ToLowerInvariant() = ".pdf")
+        If firstPdf IsNot Nothing Then
+            Dim bn = Regex.Replace(Path.GetFileNameWithoutExtension(firstPdf), "[^\w\-]+", "_")
+            Dim pagesDir = Path.Combine(P.ExtractedDir, bn & "-pages")
+            Dim pages = If(Directory.Exists(pagesDir), Directory.GetFiles(pagesDir, "page-*.png").OrderBy(Function(x) x).ToList(), New List(Of String))
+            If pages.Count > 0 AndAlso Not File.Exists(Path.Combine(P.ImgDir, "cover.jpg")) Then
+                Using b = ImageTools.Load(pages(0)), fit = ImageTools.Fit(b, 1200, 1600) : ImageTools.Save(fit, Path.Combine(P.ImgDir, "cover.jpg"), 85) : End Using
+            End If
+            Dim rulesDir = Path.Combine(P.GameDir, "rules")
+            Directory.CreateDirectory(rulesDir)
+            For Each old In Directory.GetFiles(rulesDir, "*.jpg") : File.Delete(old) : Next
+            For i = 0 To Math.Min(pages.Count, 60) - 1
+                Using b = ImageTools.Load(pages(i)), fit = ImageTools.Fit(b, 1400, 2200)
+                    ImageTools.Save(fit, Path.Combine(rulesDir, "page-" & (i + 1).ToString("000") & ".jpg"), 80)
+                End Using
+            Next
+        End If
+
+        Dim list = pics.Select(Function(x) CObj(Json.NewObj("file", P.GameRel(x.File), "name", x.Name, "kind", x.Kind, "copies", CDbl(x.Copies), "text", x.Text))).ToList()
+        File.WriteAllText(WorkFile("pictures.json"), Json.Stringify(list))
+    End Function
+
+    Private Sub AddPic(pics As List(Of Pic), b As Bitmap, r As CutRegion, dir As String, ByRef n As Integer)
+        Dim sz = r.Size
+        Dim w = 720, h = CInt(720 * sz.Height / Math.Max(1, sz.Width))
+        If h > 1400 Then h = 1400
+        Using o = ImageTools.Warp(b, r, w, Math.Max(64, h))
+            Dim hs = AHash(o)
+            Dim col = MeanColours(o)
+            ' a copy has the same shape (hash) AND the same colours in every part of the card
+            Dim same = pics.FirstOrDefault(Function(x) Hamming(x.Hash, hs) <= 6 AndAlso Enumerable.Range(0, col.Length).All(Function(i) Math.Abs(x.Colour(i) - col(i)) <= 18))
+            If same IsNot Nothing Then same.Copies += 1 : Return
+            n += 1
+            Dim f = Path.Combine(dir, "pic" & n.ToString("000") & ".jpg")
+            ImageTools.Save(o, f, 88)
+            pics.Add(New Pic With {.File = f, .Hash = hs, .Colour = col})
+        End Using
+    End Sub
+
+    ''' <summary>64-bit picture fingerprint (average hash) to find copies of the same card.</summary>
+    Private Shared Function AHash(b As Bitmap) As ULong
+        Using s = ImageTools.Resize(b, 8, 8)
+            Dim v(63) As Integer, sum = 0
+            For y = 0 To 7
+                For x = 0 To 7
+                    Dim c = s.GetPixel(x, y)
+                    v(y * 8 + x) = (CInt(c.R) * 3 + CInt(c.G) * 6 + CInt(c.B)) \ 10 : sum += v(y * 8 + x)
+                Next
+            Next
+            Dim avg = sum \ 64
+            Dim h As ULong = 0
+            For i = 0 To 63
+                If v(i) > avg Then h = h Or (1UL << i)
+            Next
+            Return h
+        End Using
+    End Function
+    ''' <summary>Average red, green and blue of a 4×4 grid of the picture (48 numbers).</summary>
+    Private Shared Function MeanColours(b As Bitmap) As Integer()
+        Using s = ImageTools.Resize(b, 4, 4)
+            Dim v(47) As Integer
+            For y = 0 To 3
+                For x = 0 To 3
+                    Dim c = s.GetPixel(x, y), k = (y * 4 + x) * 3
+                    v(k) = c.R : v(k + 1) = c.G : v(k + 2) = c.B
+                Next
+            Next
+            Return v
+        End Using
+    End Function
+    Private Shared Function Hamming(a As ULong, b As ULong) As Integer
+        Dim x = a Xor b, n = 0
+        While x <> 0UL : x = x And (x - 1UL) : n += 1 : End While
+        Return n
+    End Function
+
+    ' ============================== 4. rules ==============================
+    Private Function PictureList() As String
+        If Not File.Exists(WorkFile("pictures.json")) Then Return ""
+        Dim L = Json.Arr(Json.Parse(File.ReadAllText(WorkFile("pictures.json"))))
+        Dim sb As New StringBuilder()
+        For Each o In L
+            Dim d = Json.Obj(o)
+            sb.AppendLine(Json.Str(d, "file") & If(Json.Str(d, "name") <> "", " = " & Json.Str(d, "name"), "") & If(Json.Num(d, "copies", 1) > 1, " (×" & Json.Num(d, "copies") & " copies found)", "") &
+                          If(Json.Str(d, "text") <> "", " — text: " & Json.Str(d, "text"), ""))
+        Next
+        If File.Exists(Path.Combine(P.ImgDir, "board.jpg")) Then sb.AppendLine("img/board.jpg = the game board")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Card and dice games of the four Game Maker kinds go through the Game Maker (the most reliable way).</summary>
+    Private Function IsSimple(a As Dictionary(Of String, Object)) As Boolean
+        Return {"drawplay", "shed", "refill", "dice"}.Contains(Json.Str(a, "style")) AndAlso Not HasBoard(a)
+    End Function
+
+    ''' <summary>A real game board (small models sometimes invent one for card games, so the kind must agree).</summary>
+    Private Shared Function HasBoard(a As Dictionary(Of String, Object)) As Boolean
+        Dim bt = Json.Str(Json.Obj(Json.GetV(a, "board")), "type", "none")
+        Return {"grid", "hex", "graph"}.Contains(bt) AndAlso Json.Str(a, "kind") <> "cards" AndAlso Json.Str(a, "kind") <> "dice" OrElse
+               {"dungeon", "race", "area"}.Contains(Json.Str(a, "family"))
+    End Function
+
+    Private Async Function WriteRules() As Task
+        Dim a = Analysis()
+        Dim rules = Await RulesText()
+        Dim text As String = Nothing
+        Dim fam = Json.Str(a, "family", "other")
+        Dim source = ""
+        If IsSimple(a) Then
+            Say("This game fits the Game Maker — writing a Game Maker design (more reliable).")
+            text = Await WriteDesign(a, rules)
+            If text IsNot Nothing Then source = "design"
+        ElseIf Blueprints.Kinds.Contains(fam) Then
+            Say("This is a '" & fam & "' game — filling in the ready-made " & fam & " game type (more reliable than writing rules).")
+            text = Await WriteBlueprint(fam, a, rules)
+            If text IsNot Nothing Then source = "blueprint"
+        End If
+        If text Is Nothing Then text = Await WriteFullRules(a, rules)
+        ' only the file that made these rules stays; the others are kept aside as *.old.json
+        For Each kv In {Tuple.Create("design", "design.json"), Tuple.Create("blueprint", "blueprint.json")}
+            Dim f = Path.Combine(P.Folder, kv.Item2)
+            If kv.Item1 <> source AndAlso File.Exists(f) Then File.Copy(f, Path.ChangeExtension(f, ".old.json"), True) : File.Delete(f)
+        Next
+        text = Finish(text, a)
+        File.WriteAllText(WorkFile("rules-written.txt"), Date.Now.ToString("s"))
+        File.Delete(WorkFile("tested.txt"))
+        ApplyRules(text)
+    End Function
+
+    ''' <summary>The AI fills in the settings of a ready-made game type (blueprint); the Studio makes the rules.</summary>
+    Private Async Function WriteBlueprint(kind As String, a As Dictionary(Of String, Object), rules As String) As Task(Of String)
+        Dim sb As New StringBuilder()
+        sb.AppendLine("Fill in the settings of the ready-made '" & kind & "' game type so it plays like the game in the rulebook.")
+        sb.AppendLine("Use the real names, numbers and cards from the rulebook. When the rulebook has something the settings cannot express, choose the closest setting.")
+        sb.AppendLine().AppendLine("=== SETTINGS ===").AppendLine(Blueprints.Describe(kind))
+        sb.AppendLine().AppendLine("=== EXAMPLE (a different game) ===").AppendLine(Json.Stringify(Blueprints.Example(kind)))
+        If P.Notes.Trim() <> "" Then sb.AppendLine().AppendLine("Designer notes (follow them): " & P.Notes)
+        sb.AppendLine().AppendLine("=== GAME SUMMARY ===").AppendLine(Json.Stringify(a))
+        sb.AppendLine().AppendLine("=== PICTURES (use these file names for images) ===").AppendLine(PictureList())
+        sb.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
+        For attempt = 1 To 2
+            Dim pj As Dictionary(Of String, Object)
+            Try
+                pj = Await AskJson("You turn board game rulebooks into game settings. Answer only with JSON.", sb.ToString(), Blueprints.Schema(kind))
+            Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                Say("  " & ex.Message) : Continue For
+            End Try
+            Dim pr = Blueprints.Problems(kind, pj)
+            If pr.Count > 0 AndAlso attempt = 1 Then
+                Say("  the settings have problems, asking again: " & String.Join(" / ", pr.Take(6)))
+                sb.AppendLine().AppendLine("Your previous settings had these problems — fix them: " & String.Join(" ", pr))
+                Continue For
+            End If
+            Try
+                Dim np = Blueprints.Normalize(kind, pj)
+                Dim title = If(Json.Obj(Json.GetV(a, "title")), Json.NewObj("en", P.Name, "el", P.Name))
+                Dim g = Blueprints.Generate(kind, np, GameProject.Slug(P.Name), title)
+                File.WriteAllText(Path.Combine(P.Folder, "blueprint.json"), Json.Stringify(Json.NewObj("kind", kind, "settings", np)))
+                Return Json.Stringify(g)
+            Catch ex As Exception
+                Say("  the settings could not be used: " & ex.Message)
+            End Try
+        Next
+        Say("  falling back to writing the full rules.")
+        Return Nothing
+    End Function
+
+    Private Async Function WriteDesign(a As Dictionary(Of String, Object), rules As String) As Task(Of String)
+        Dim sb As New StringBuilder()
+        sb.AppendLine("Describe this game for the Game Maker as JSON with these keys (copy the structure of the example exactly):")
+        sb.AppendLine("style: drawplay | shed | refill | dice; minPlayers, maxPlayers; handSize (cards at start); drawPerTurn; setAside (cards removed face down at the start);")
+        sb.AppendLine("matchBy: colour | value | either (for shed); end: {deckEmpty, oneLeft, emptyHand (true/false), points (number, 0 = not used)};")
+        sb.AppendLine("winner: " & String.Join(" | ", GameDesign.Winners.Select(Function(w) w(0) & " (" & w(1) & ")")) & ";")
+        sb.AppendLine("rounds (true/false), tokensToWin; dice: {count, sides, bust, goal} (only for dice);")
+        sb.AppendLine("cards: one entry per KIND of card: {nameEn, nameEl (Greek), count (copies), value (number on the card), colour, image (from the picture list, or """"), effect, n, textEn, textEl}.")
+        sb.AppendLine("effect is one of:")
+        For Each e In GameDesign.Effects
+            sb.AppendLine("  " & e.Id & " — " & e.Title & If(e.UsesN, " (n = how many)", ""))
+        Next
+        sb.AppendLine("Write textEn/textEl only when the card's real text differs from the effect description.")
+        sb.AppendLine().AppendLine("=== EXAMPLE (Love Letter) ===").AppendLine(Json.Stringify(GameDesign.Example("loveletter").ToJson()))
+        sb.AppendLine().AppendLine("=== GAME SUMMARY ===").AppendLine(Json.Stringify(a))
+        sb.AppendLine().AppendLine("=== PICTURES ===").AppendLine(PictureList())
+        sb.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
+        For attempt = 1 To 2
+            Dim dj = Await AskJson("You turn board game rulebooks into Game Maker designs. Answer only with JSON.", sb.ToString())
+            Dim d As GameDesign
+            Try
+                d = GameDesign.FromJson(dj)
+            Catch ex As Exception
+                Say("  the design could not be read: " & ex.Message) : Continue For
+            End Try
+            Normalize(d)
+            Dim pr = d.Problems()
+            If pr.Count > 0 AndAlso attempt = 1 Then
+                Say("  the design has problems, asking again: " & String.Join(" / ", pr))
+                sb.AppendLine().AppendLine("Your previous design had these problems — fix them: " & String.Join(" ", pr))
+                Continue For
+            End If
+            d.Save(Path.Combine(P.Folder, "design.json"))
+            Dim title = Json.Obj(Json.GetV(a, "title"))
+            Return Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
+        Next
+        Say("  falling back to the full rules format.")
+        Return Nothing
+    End Function
+
+    Private Shared Sub Normalize(d As GameDesign)
+        If Not {"drawplay", "shed", "refill", "dice"}.Contains(d.Style) Then d.Style = "drawplay"
+        If Not GameDesign.Winners.Any(Function(w) w(0) = d.Winner) Then d.Winner = "highCard"
+        If d.MinPlayers < 1 Then d.MinPlayers = 2
+        If d.MaxPlayers < d.MinPlayers Then d.MaxPlayers = Math.Max(d.MinPlayers, 4)
+        For Each c In d.Cards
+            If Not GameDesign.Effects.Any(Function(e) e.Id = c.Effect) Then c.Effect = "none"
+            If c.Count < 1 Then c.Count = 1
+            If c.NameEn.Trim() = "" Then c.NameEn = "Card"
+        Next
+    End Sub
+
+    Private Async Function WriteFullRules(a As Dictionary(Of String, Object), rules As String) As Task(Of String)
+        Dim hasBoard = AutoBuilder.HasBoard(a)
+        Dim sys = RulesPrompt.SystemPrompt()
+        If hasBoard Then
+            Dim f = Path.Combine(AppSettings.AppDir, "Samples", "dungeon-dash-board.json")
+            If File.Exists(f) Then sys &= vbLf & vbLf & "=== COMPLETE BOARD EXAMPLE (move, reveal rooms, fight) ===" & vbLf & File.ReadAllText(f)
+        End If
+        Dim user As New StringBuilder()
+        user.AppendLine("Write the complete game definition (one JSON object) for this game.")
+        user.AppendLine("Use the pictures listed below for the cards (""image"") and pieces when they match. Keep every card's effect in ""onPlay"" (or the right event).")
+        If hasBoard Then user.AppendLine("The game has a board: model it with ""board"" (grid, hex or graph) and ""pieces"". Draw the map in ""cells"" if it is a grid. If img/board.jpg exists, set board.image only for a graph board.")
+        user.AppendLine("Keep it playable on a phone; when a rule is unclear, choose the simplest reasonable version.")
+        If P.Notes.Trim() <> "" Then user.AppendLine().AppendLine("Designer notes (follow them): " & P.Notes)
+        user.AppendLine().AppendLine("=== GAME SUMMARY ===").AppendLine(Json.Stringify(a))
+        user.AppendLine().AppendLine("=== PICTURES ===").AppendLine(PictureList())
+        user.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
+        Dim g = Await AskJson(sys, user.ToString())
+        ' second pass: cards that have text but no effect yet
+        Dim cards = Json.Arr(Json.GetV(g, "cards"))
+        If cards IsNot Nothing Then
+            Dim todo = cards.Select(Function(c) Json.Obj(c)).Where(Function(c) c IsNot Nothing AndAlso Not c.Keys.Any(Function(k) k.StartsWith("on")) AndAlso Json.Str(c, "text") <> "").ToList()
+            If todo.Count > 0 AndAlso todo.Count <= 60 Then
+                Say("Writing the effects of " & todo.Count & " card(s)…")
+                Dim summary = Json.NewObj("zones", Json.GetV(g, "zones"), "vars", Json.GetV(g, "vars"), "playerVars", Json.GetV(g, "playerVars"), "procs", If(Json.Obj(Json.GetV(g, "procs")) Is Nothing, Nothing, CObj(Json.Obj(Json.GetV(g, "procs")).Keys.Cast(Of Object).ToList())))
+                For i = 0 To todo.Count - 1 Step 6
+                    Dim batch = todo.Skip(i).Take(6).ToList()
+                    Dim req = "For each card below write its effect as a list of ops for ""onPlay"" (me = the player who played it, card = the card)." & vbLf &
+                              "Reply JSON {""<card id>"": [ops], …}." & vbLf & "Game parts you can use: " & Json.Stringify(summary, False) & vbLf &
+                              "Cards: " & Json.Stringify(batch.Select(Function(c) CObj(Json.NewObj("id", Json.GetV(c, "id"), "name", Json.GetV(c, "name"), "text", Json.GetV(c, "text"), "props", Json.GetV(c, "props")))).ToList(), False)
+                    Try
+                        Dim fx = Await AskJson(sys, req)
+                        For Each c In batch
+                            Dim ops = Json.Arr(Json.GetV(fx, Json.Str(c, "id")))
+                            If ops IsNot Nothing Then c("onPlay") = ops
+                        Next
+                    Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                        Say("  " & ex.Message)
+                    End Try
+                Next
+            End If
+        End If
+        Return Json.Stringify(g)
+    End Function
+
+    ''' <summary>Things the Studio sets itself: id, title, theme pictures, rulebook pages.</summary>
+    Private Function Finish(text As String, a As Dictionary(Of String, Object)) As String
+        Dim g = Json.Obj(Json.Parse(text))
+        g("format") = "bgs-1"
+        g("id") = GameProject.Slug(P.Name)
+        Dim title = Json.Obj(Json.GetV(a, "title"))
+        If title IsNot Nothing AndAlso Json.Str(title, "en") <> "" Then g("title") = title
+        Dim th = Json.Obj(Json.GetV(g, "theme"))
+        If th Is Nothing Then th = Json.NewObj("music", "calm", "bg", "#20263a", "accent", "#e3b04b", "cardRatio", 1.4) : g("theme") = th
+        If File.Exists(Path.Combine(P.ImgDir, "cover.jpg")) AndAlso Json.Str(th, "cover") = "" Then th("cover") = "img/cover.jpg"
+        Dim rulesDir = Path.Combine(P.GameDir, "rules")
+        If Directory.Exists(rulesDir) Then
+            Dim pages = Directory.GetFiles(rulesDir, "*.jpg").OrderBy(Function(x) x).Select(Function(x) CObj(P.GameRel(x))).ToList()
+            If pages.Count > 0 Then g("rulebook") = pages
+        End If
+        If Json.GetV(g, "players") Is Nothing Then g("players") = Json.GetV(a, "players")
+        Return Json.Stringify(g)
+    End Function
+
+    ' ============================== change in plain words ==============================
+    ''' <summary>"Tell the AI what's wrong": changes the game as asked, then tests it again with computer players
+    ''' (and lets the AI fix what the tests find). Works on the game-type settings, the Game Maker design, or the rules.</summary>
+    Public Async Function ChangeAsync(request As String, token As CancellationToken) As Task
+        ct = token
+        If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
+        If Not File.Exists(P.GameFile) Then Throw New InvalidOperationException("The game has no rules yet: press 'Build my game' first.")
+        Dim history = Path.Combine(Work, "changes.txt")
+        File.AppendAllText(history, Date.Now.ToString("s") & "  " & request & vbLf)
+        Dim a = If(File.Exists(WorkFile("analysis.json")), Analysis(), Json.NewObj("title", Json.NewObj("en", P.Name, "el", P.Name)))
+        Dim bp = Path.Combine(P.Folder, "blueprint.json")
+        Dim dj = Path.Combine(P.Folder, "design.json")
+        Dim text As String = Nothing
+        StageChanged(3, "running")
+        If File.Exists(bp) Then
+            Dim b = Json.Obj(Json.Parse(File.ReadAllText(bp)))
+            Dim kind = Json.Str(b, "kind")
+            Say("Changing the settings of the '" & kind & "' game…")
+            Dim q = "Change these game settings as the designer asks. Keep everything else exactly the same. Reply with the complete new settings." & vbLf & vbLf &
+                    "=== THE DESIGNER ASKS ===" & vbLf & request & vbLf & vbLf &
+                    "=== WHAT THE SETTINGS MEAN ===" & vbLf & Blueprints.Describe(kind) & vbLf & vbLf &
+                    "=== CURRENT SETTINGS ===" & vbLf & Json.Stringify(Json.GetV(b, "settings"))
+            Dim np = Blueprints.Normalize(kind, Await AskJson("You change board game settings. Answer only with JSON.", q, Blueprints.Schema(kind)))
+            Dim g = Blueprints.Generate(kind, np, GameProject.Slug(P.Name), If(Json.Obj(Json.GetV(a, "title")), Json.NewObj("en", P.Name, "el", P.Name)))
+            File.WriteAllText(bp, Json.Stringify(Json.NewObj("kind", kind, "settings", np)))
+            text = Json.Stringify(g)
+        ElseIf File.Exists(dj) Then
+            Say("Changing the Game Maker design…")
+            Dim cur = GameDesign.Load(dj)
+            Dim q = "Change this Game Maker design as the designer asks. Keep everything else exactly the same. Reply with the complete new design (same keys)." & vbLf &
+                    "Card effects must be one of: " & String.Join(", ", GameDesign.Effects.Select(Function(e) e.Id)) & "." & vbLf & vbLf &
+                    "=== THE DESIGNER ASKS ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & Json.Stringify(cur.ToJson())
+            Dim d = GameDesign.FromJson(Await AskJson("You change board game designs. Answer only with JSON.", q))
+            Normalize(d)
+            d.Save(dj)
+            Dim title = Json.Obj(Json.GetV(a, "title"))
+            text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
+        Else
+            Say("Changing the rules…")
+            Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Change(File.ReadAllText(P.GameFile), request))
+            text = Json.Stringify(fixedJson)
+        End If
+        ApplyRules(Finish(text, a))
+        StageChanged(3, "done")
+        File.Delete(WorkFile("tested.txt"))
+        StageChanged(4, "running")
+        Await TestAndFix()
+        StageChanged(4, "done")
+    End Function
+
+    ' ============================== 5. test and fix ==============================
+    Private Async Function TestAndFix() As Task
+        Dim rt = Path.Combine(AppSettings.AppDir, "Runtime", "www")
+        Dim server As PlaytestServer = Nothing
+        For port = S.PlaytestPort + 30 To S.PlaytestPort + 60
+            Try
+                server = New PlaytestServer(rt, P.GameDir, port) : server.Start() : Exit For
+            Catch
+                server = Nothing
+            End Try
+        Next
+        If server Is Nothing Then Throw New Exception("No free port for the test server.")
+        Dim best As String = Nothing, bestScore = Integer.MaxValue
+        Try
+            For round = 0 To FixRounds
+                ct.ThrowIfCancellationRequested()
+                Dim text = File.ReadAllText(P.GameFile)
+                ' without custom.js an unknown op or function is a real mistake, not just a warning
+                Dim hasCustom = File.Exists(Path.Combine(P.GameDir, "custom.js"))
+                Dim errs = RulesValidator.Check(text, P.GameDir).Where(Function(i) i.IsError OrElse (Not hasCustom AndAlso i.Text.StartsWith("unknown "))).ToList()
+                Dim problems As String
+                Dim score As Integer
+                If errs.Count > 0 Then
+                    problems = String.Join(vbLf, errs.Take(30))
+                    score = 1000 + errs.Count
+                    Say("Check: " & errs.Count & " mistake(s) in the rules.")
+                Else
+                    Say("Testing: computer players play " & TestGames & " games for every number of players…")
+                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log), ct)
+                    problems = HeadlessTest.Problems(rep)
+                    score = If(problems = "", 0, 10 + problems.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Length)
+                    If rep IsNot Nothing Then File.WriteAllText(WorkFile("last-test.json"), rep)
+                    If problems = "" Then Say("✔ All test games ran without problems.") Else Say("Test problems:" & vbLf & problems)
+                End If
+                If score < bestScore Then bestScore = score : best = text
+                If score = 0 Then Exit For
+                If round = FixRounds Then Exit For
+                Say("Fix round " & (round + 1) & " of " & FixRounds & "…")
+                Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Fix(text, problems, P.Notes))
+                Dim fixedText = Finish(Json.Stringify(fixedJson), Analysis())
+                ApplyRules(fixedText)
+            Next
+        Finally
+            server.Stop()
+        End Try
+        If best IsNot Nothing AndAlso File.ReadAllText(P.GameFile) <> best Then
+            Say("Keeping the best version found.")
+            ApplyRules(best)
+        End If
+        Success = bestScore = 0
+        If Not Success Then
+            Say("The rules still have problems after " & FixRounds & " fix rounds. You can: press 'Continue' for more rounds, use a bigger model, add notes (1 · Game info → Notes) and run again, or fix them in Rules (advanced).")
+            If bestScore >= 1000 Then Throw New Exception("The rules still have mistakes, so the app cannot be made yet.")
+        End If
+        File.WriteAllText(WorkFile("tested.txt"), Date.Now.ToString("s") & " score " & bestScore)
+    End Function
+
+    Private Sub ApplyRules(text As String)
+        File.WriteAllText(P.GameFile, text, New UTF8Encoding(False))
+        RulesReady?.Invoke(text)
+    End Sub
+
+    ' ============================== Ollama helpers ==============================
+    Private Const PicSchema As String = "{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""board"",""token"",""other""]},""text"":{""type"":""string""}}}"
+
+    Private Async Function Ask(system As String, user As String, jsonMode As Boolean, Optional schema As String = Nothing) As Task(Of String)
+        Return Await Engine.AskAsync(system, user, If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
+    End Function
+
+    ''' <summary>Asks for JSON; if the answer is not valid JSON, asks once more with the error.</summary>
+    Private Async Function AskJson(system As String, user As String, Optional schema As String = Nothing) As Task(Of Dictionary(Of String, Object))
+        Dim ans = Await Ask(system, user, True, schema)
+        For attempt = 1 To 2
+            Dim problem As String = Nothing
+            Try
+                Dim d = Json.Obj(Json.Parse(Ai.ExtractJson(ans)))
+                If d IsNot Nothing Then Return d
+                problem = "The answer is not a JSON object."
+            Catch ex As Exception
+                problem = ex.Message
+            End Try
+            If attempt = 2 Then Exit For
+            Say("  the answer was not valid JSON (" & problem & "), asking again…")
+            ans = Await Ask(system, user & vbLf & vbLf & "IMPORTANT: your previous answer was not valid JSON (" & problem & "). Reply with one complete, valid JSON object only.", True, schema)
+        Next
+        Throw New Exception("The model did not give valid JSON. Try a bigger model.")
+    End Function
+End Class

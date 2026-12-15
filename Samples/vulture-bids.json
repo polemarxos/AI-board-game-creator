@@ -1,0 +1,56 @@
+{
+  "format": "bgs-1",
+  "id": "vulturebids",
+  "title": { "en": "Vulture Bids (simultaneous sample)", "el": "Γύπες (δείγμα ταυτόχρονων επιλογών)" },
+  "players": { "min": 2, "max": 5 },
+  "theme": { "music": "mystery", "bg": "#2b2140", "accent": "#7fd1c7" },
+  "zones": [
+    { "id": "pool", "scope": "shared", "show": "count", "hidden": true },
+    { "id": "prizes", "scope": "shared", "show": "count", "label": { "en": "Prizes", "el": "Βραβεία" } },
+    { "id": "current", "scope": "shared", "show": "all", "label": { "en": "Up for grabs", "el": "Διακυβεύεται" } },
+    { "id": "hand", "scope": "player", "show": "owner", "layout": "hand", "label": { "en": "Bids", "el": "Προσφορές" } },
+    { "id": "bid", "scope": "player", "show": "all", "label": { "en": "Last bid", "el": "Τελευταία προσφορά" } },
+    { "id": "won", "scope": "player", "show": "all", "layout": "pile", "label": { "en": "Won", "el": "Κέρδη" } },
+    { "id": "used", "scope": "shared", "show": "all", "hidden": true }
+  ],
+  "startZone": "pool",
+  "cards": [
+    { "id": "p1", "name": "+1", "props": { "value": 1, "prize": true }, "zone": "prizes" },
+    { "id": "p2", "name": "+2", "props": { "value": 2, "prize": true }, "zone": "prizes" },
+    { "id": "p3", "name": "+3", "props": { "value": 3, "prize": true }, "zone": "prizes" },
+    { "id": "p4", "name": "+4", "props": { "value": 4, "prize": true }, "zone": "prizes" },
+    { "id": "p5", "name": "+5", "props": { "value": 5, "prize": true }, "zone": "prizes" },
+    { "id": "p6", "name": "+6", "props": { "value": 6, "prize": true }, "zone": "prizes" },
+    { "id": "b1", "name": "1", "perPlayer": true, "props": { "value": 1 } },
+    { "id": "b2", "name": "2", "perPlayer": true, "props": { "value": 2 } },
+    { "id": "b3", "name": "3", "perPlayer": true, "props": { "value": 3 } },
+    { "id": "b4", "name": "4", "perPlayer": true, "props": { "value": 4 } },
+    { "id": "b5", "name": "5", "perPlayer": true, "props": { "value": 5 } },
+    { "id": "b6", "name": "6", "perPlayer": true, "props": { "value": 6 } },
+    { "id": "b7", "name": "7", "perPlayer": true, "props": { "value": 7 } },
+    { "id": "b8", "name": "8", "perPlayer": true, "props": { "value": 8 } }
+  ],
+  "setup": [
+    { "op": "forEach", "list": "players()", "as": "p", "do": [
+      { "op": "forEach", "list": "range(1, 8)", "as": "v", "do": [
+        { "op": "move", "cards": "first(filter(zone('pool'), c => c.value == v))", "to": "hand", "toOf": "p" } ] } ] },
+    { "op": "shuffle", "zone": "prizes" }
+  ],
+  "turn": [
+    { "op": "forEach", "list": "players()", "as": "p", "do": [ { "op": "move", "from": "bid", "fromOf": "p", "to": "used", "pick": "all" } ] },
+    { "op": "move", "from": "prizes", "to": "current" },
+    { "op": "log", "text": { "en": "New prize: {c:top('current')}", "el": "Νέο βραβείο: {c:top('current')}" } },
+    { "op": "choose", "players": "players()", "kind": "card", "from": "hand", "as": "bids",
+      "prompt": { "en": "Secretly bid for {c:top('current')}", "el": "Κρυφή προσφορά για {c:top('current')}" }, "bot": "-abs(it.value - top('current').value * 1.3)" },
+    { "op": "forEach", "list": "players()", "as": "p", "do": [ { "op": "move", "cards": "bids[p]", "to": "bid", "toOf": "p" } ] },
+    { "op": "let", "name": "vals", "value": "map(players(), p => bids[p].value)" },
+    { "op": "let", "name": "uniq", "value": "filter(players(), p => countOf(vals, bids[p].value) == 1)" },
+    { "op": "if", "cond": "len(uniq) == 0",
+      "then": [ { "op": "log", "text": { "en": "All bids tied — the prize is discarded.", "el": "Όλες οι προσφορές ίσες — το βραβείο χάνεται." } }, { "op": "move", "from": "current", "to": "used" } ],
+      "else": [ { "op": "let", "name": "w", "value": "first(best(uniq, p => bids[p].value))" },
+                { "op": "log", "text": { "en": "{p:w} wins {c:top('current')} with {c:bids[w]}", "el": "{p:w} κερδίζει {c:top('current')} με {c:bids[w]}" } },
+                { "op": "move", "from": "current", "to": "won", "toOf": "w" } ] }
+  ],
+  "end": { "when": "count('prizes') == 0", "winners": "best(players(), p => sum(zone('won', p), c => c.value))" },
+  "bot": { "eval": "sum(zone('won', me), c => c.value) / 21" }
+}

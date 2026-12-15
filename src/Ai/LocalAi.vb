@@ -1,0 +1,114 @@
+Option Strict On
+Option Infer On
+Imports System.IO
+Imports System.Text
+Imports System.Threading
+Imports System.Threading.Tasks
+Imports LLama
+Imports LLama.Common
+Imports LLama.Native
+Imports LLama.Sampling
+
+''' <summary>The AI that runs inside the Studio (llama.cpp through LLamaSharp). No Ollama, no internet after the
+''' model is downloaded. Qwen3.5 models also read pictures through their "mmproj" file.</summary>
+Public Class LocalAi
+    Implements IDisposable
+
+    Private ReadOnly weights As LLamaWeights
+    Private ReadOnly vision As MtmdWeights
+    Private ReadOnly mp As ModelParams
+    Private ReadOnly gate As New SemaphoreSlim(1, 1)
+    Public ReadOnly ContextTokens As Integer
+    Public ReadOnly ModelFile As String
+
+    Public Shared Log As Action(Of String)
+
+    Shared Sub New()
+        ' quiet llama.cpp; only errors go to our log
+        Try
+            NativeLibraryConfig.All.WithLogCallback(Sub(level, message)
+                                                         If level = LLamaLogLevel.Error AndAlso Log IsNot Nothing Then Log("AI: " & message.Trim())
+                                                     End Sub)
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>Loads the model. gpuLayers: -1 = as many as fit (all), 0 = only the processor.</summary>
+    Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer)
+        Me.ModelFile = modelFile
+        Me.ContextTokens = contextTokens
+        mp = New ModelParams(modelFile) With {
+            .ContextSize = CUInt(contextTokens),
+            .GpuLayerCount = If(gpuLayers < 0, 999, gpuLayers),
+            .BatchSize = 1024, .UBatchSize = 512,
+            .FlashAttention = Nothing}
+        weights = LLamaWeights.LoadFromFile(mp)
+        If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then
+            Try
+                vision = MtmdWeights.LoadFromFile(mmprojFile, weights, MtmdContextParams.Default())
+            Catch ex As Exception
+                Log?.Invoke("The picture reader could not be loaded (" & ex.Message & "); pictures will not be named.")
+            End Try
+        End If
+    End Sub
+
+    Public ReadOnly Property CanSee As Boolean
+        Get
+            Return vision IsNot Nothing
+        End Get
+    End Property
+
+    ''' <summary>One question, one answer (no chat history). grammar = GBNF text that forces the answer's shape
+    ''' (see JsonGrammar), Nothing = free text. imageFile = a picture to look at (needs the vision file).</summary>
+    Public Async Function AskAsync(system As String, user As String, grammar As String, imageFile As String, maxTokens As Integer,
+                                   onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+        Await gate.WaitAsync(ct)
+        Try
+            Using context = weights.CreateContext(mp)
+                Dim ex = If(vision IsNot Nothing, New InteractiveExecutor(context, vision), New InteractiveExecutor(context))
+                Dim u = user
+                If Not String.IsNullOrEmpty(imageFile) Then
+                    If vision Is Nothing Then Throw New InvalidOperationException("This model cannot look at pictures.")
+                    Dim marker = NativeApi.MtmdDefaultMarker()
+                    u = marker & vbLf & user
+                    ex.Embeds.Add(vision.LoadMedia(imageFile))
+                End If
+                ' Qwen3.5 chat format, with the "thinking" part left empty (answers come straight away)
+                Dim prompt = "<|im_start|>system" & vbLf & system & "<|im_end|>" & vbLf &
+                             "<|im_start|>user" & vbLf & u & "<|im_end|>" & vbLf &
+                             "<|im_start|>assistant" & vbLf & "<think>" & vbLf & vbLf & "</think>" & vbLf & vbLf
+                Dim pipe As New DefaultSamplingPipeline() With {.Temperature = 0.3F, .TopP = 0.9F, .TopK = 40, .RepeatPenalty = 1.05F,
+                                                                .Grammar = If(String.IsNullOrEmpty(grammar), Nothing, New Grammar(grammar, "root"))}
+                Dim ip As New InferenceParams() With {.MaxTokens = Math.Max(16, maxTokens), .SamplingPipeline = pipe,
+                                                      .AntiPrompts = New List(Of String) From {"<|im_end|>", "<|im_start|>"}}
+                Dim sb As New StringBuilder()
+                ' (Visual Basic has no "Await For Each": walk the async stream by hand)
+                Dim en = ex.InferAsync(prompt, ip, ct).GetAsyncEnumerator(ct)
+                Dim failure As Exception = Nothing
+                Try
+                    While Await en.MoveNextAsync()
+                        sb.Append(en.Current)
+                        onToken?.Invoke(en.Current)
+                    End While
+                Catch e As Exception
+                    failure = e
+                End Try
+                Await en.DisposeAsync()
+                If failure IsNot Nothing Then Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw()
+                Dim s = sb.ToString()
+                For Each stopText In {"<|im_end|>", "<|im_start|>"}
+                    Dim k = s.IndexOf(stopText, StringComparison.Ordinal)
+                    If k >= 0 Then s = s.Substring(0, k)
+                Next
+                Return s.Trim()
+            End Using
+        Finally
+            gate.Release()
+        End Try
+    End Function
+
+    Public Sub Dispose() Implements IDisposable.Dispose
+        vision?.Dispose()
+        weights?.Dispose()
+    End Sub
+End Class

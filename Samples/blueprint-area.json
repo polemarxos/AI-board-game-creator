@@ -1,0 +1,1011 @@
+{
+ "format": "bgs-1",
+ "id": "bparea",
+ "title": {
+  "en": "Conquest (blueprint sample)",
+  "el": "Κατάκτηση (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "war",
+  "bg": "#24301f",
+  "accent": "#e0c068",
+  "cardRatio": 1.4
+ },
+ "board": {
+  "type": "graph",
+  "spaces": [
+   {
+    "id": "frost",
+    "name": {
+     "en": "Frostpeak",
+     "el": "Παγοκορφή"
+    },
+    "x": 0.2,
+    "y": 0.1,
+    "links": [
+     "pine",
+     "wolf"
+    ],
+    "tags": {
+     "region": "north",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Frostpeak"
+    }
+   },
+   {
+    "id": "wolf",
+    "name": {
+     "en": "Wolfden",
+     "el": "Λυκοφωλιά"
+    },
+    "x": 0.45,
+    "y": 0.08,
+    "links": [
+     "frost",
+     "ice",
+     "pine"
+    ],
+    "tags": {
+     "region": "north",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Wolfden"
+    }
+   },
+   {
+    "id": "ice",
+    "name": {
+     "en": "Icefjord",
+     "el": "Παγόφιορδ"
+    },
+    "x": 0.75,
+    "y": 0.1,
+    "links": [
+     "amber",
+     "pine",
+     "wolf"
+    ],
+    "tags": {
+     "region": "north",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Icefjord"
+    }
+   },
+   {
+    "id": "pine",
+    "name": {
+     "en": "Pinewood",
+     "el": "Πευκόδασος"
+    },
+    "x": 0.45,
+    "y": 0.28,
+    "links": [
+     "frost",
+     "ice",
+     "oak",
+     "stone",
+     "wolf"
+    ],
+    "tags": {
+     "region": "north",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Pinewood"
+    }
+   },
+   {
+    "id": "oak",
+    "name": {
+     "en": "Oakvale",
+     "el": "Βελανιδιά"
+    },
+    "x": 0.12,
+    "y": 0.4,
+    "links": [
+     "marsh",
+     "pine",
+     "stone"
+    ],
+    "tags": {
+     "region": "west",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Oakvale"
+    }
+   },
+   {
+    "id": "marsh",
+    "name": {
+     "en": "Greymarsh",
+     "el": "Γκρίζο Έλος"
+    },
+    "x": 0.1,
+    "y": 0.65,
+    "links": [
+     "dune",
+     "oak",
+     "stone"
+    ],
+    "tags": {
+     "region": "west",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Greymarsh"
+    }
+   },
+   {
+    "id": "stone",
+    "name": {
+     "en": "Stonebridge",
+     "el": "Πετρογέφυρα"
+    },
+    "x": 0.35,
+    "y": 0.5,
+    "links": [
+     "dune",
+     "marsh",
+     "oak",
+     "pine",
+     "river"
+    ],
+    "tags": {
+     "region": "west",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Stonebridge"
+    }
+   },
+   {
+    "id": "amber",
+    "name": {
+     "en": "Amberhold",
+     "el": "Κεχριμπάρι"
+    },
+    "x": 0.85,
+    "y": 0.35,
+    "links": [
+     "ice",
+     "river",
+     "spice"
+    ],
+    "tags": {
+     "region": "east",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Amberhold"
+    }
+   },
+   {
+    "id": "river",
+    "name": {
+     "en": "Riverford",
+     "el": "Ποταμοπέρασμα"
+    },
+    "x": 0.62,
+    "y": 0.48,
+    "links": [
+     "amber",
+     "spice",
+     "stone",
+     "sun"
+    ],
+    "tags": {
+     "region": "east",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Riverford"
+    }
+   },
+   {
+    "id": "spice",
+    "name": {
+     "en": "Spicegate",
+     "el": "Πύλη Μπαχαρικών"
+    },
+    "x": 0.88,
+    "y": 0.62,
+    "links": [
+     "amber",
+     "river",
+     "sun"
+    ],
+    "tags": {
+     "region": "east",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Spicegate"
+    }
+   },
+   {
+    "id": "dune",
+    "name": {
+     "en": "Dunehaven",
+     "el": "Αμμόλοφοι"
+    },
+    "x": 0.3,
+    "y": 0.82,
+    "links": [
+     "coral",
+     "marsh",
+     "stone",
+     "sun"
+    ],
+    "tags": {
+     "region": "south",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Dunehaven"
+    }
+   },
+   {
+    "id": "sun",
+    "name": {
+     "en": "Sunspire",
+     "el": "Ηλιόπυργος"
+    },
+    "x": 0.62,
+    "y": 0.75,
+    "links": [
+     "coral",
+     "dune",
+     "river",
+     "spice"
+    ],
+    "tags": {
+     "region": "south",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Sunspire"
+    }
+   },
+   {
+    "id": "coral",
+    "name": {
+     "en": "Coral Bay",
+     "el": "Κοραλλένιος Κόλπος"
+    },
+    "x": 0.5,
+    "y": 0.93,
+    "links": [
+     "dune",
+     "sun"
+    ],
+    "tags": {
+     "region": "south",
+     "owner": -1,
+     "units": 0,
+     "label": "0",
+     "nm": "Coral Bay"
+    }
+   }
+  ],
+  "aspect": 0.75
+ },
+ "zones": [
+  {
+   "id": "none",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  }
+ ],
+ "cards": [],
+ "vars": {
+  "pcol": {
+   "start": [
+    "#f2a65a",
+    "#6fc2e8",
+    "#9ad36a",
+    "#e87a9b",
+    "#c7a0f0",
+    "#f3d35b"
+   ],
+   "hidden": true
+  },
+  "regs": {
+   "start": [
+    {
+     "id": "north",
+     "bonus": 3,
+     "name": "The North"
+    },
+    {
+     "id": "west",
+     "bonus": 2,
+     "name": "The West"
+    },
+    {
+     "id": "east",
+     "bonus": 2,
+     "name": "The East"
+    },
+    {
+     "id": "south",
+     "bonus": 3,
+     "name": "The South"
+    }
+   ],
+   "hidden": true
+  }
+ },
+ "playerVars": {
+  "lands": {
+   "start": 0,
+   "label": {
+    "en": "Territories",
+    "el": "Εδάφη"
+   },
+   "icon": "🏳"
+  },
+  "armies": {
+   "start": 0,
+   "label": {
+    "en": "Armies",
+    "el": "Στρατοί"
+   },
+   "icon": "⚔"
+  }
+ },
+ "procs": {
+  "paint": [
+   {
+    "op": "set",
+    "space": "s",
+    "prop": "color",
+    "value": "s.owner >= 0 ? pcol[s.owner % len(pcol)] : '#777'"
+   },
+   {
+    "op": "set",
+    "space": "s",
+    "prop": "label",
+    "value": "str(s.units)"
+   }
+  ],
+  "stats": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "set",
+      "pvar": "lands",
+      "of": "p",
+      "value": "count(spaces(), s => s.owner == p)"
+     },
+     {
+      "op": "set",
+      "pvar": "armies",
+      "of": "p",
+      "value": "sum(filter(spaces(), s => s.owner == p), s => s.units)"
+     }
+    ]
+   }
+  ]
+ },
+ "setup": [
+  {
+   "op": "let",
+   "name": "order",
+   "value": "sort(spaces(), s => rand(100000))"
+  },
+  {
+   "op": "forEach",
+   "list": "order",
+   "as": "s",
+   "do": [
+    {
+     "op": "set",
+     "space": "s",
+     "prop": "owner",
+     "value": "indexOf(order, s) % playerCount"
+    },
+    {
+     "op": "set",
+     "space": "s",
+     "prop": "units",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "op": "repeat",
+   "times": 6,
+   "do": [
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "let",
+       "name": "mine",
+       "value": "filter(spaces(), s => s.owner == p)"
+      },
+      {
+       "op": "if",
+       "cond": "len(mine) > 0",
+       "then": [
+        {
+         "op": "add",
+         "space": "mine[rand(len(mine))]",
+         "prop": "units",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "forEach",
+   "list": "spaces()",
+   "as": "s",
+   "do": [
+    {
+     "op": "call",
+     "proc": "paint",
+     "args": {
+      "s": "s"
+     }
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "stats"
+  }
+ ],
+ "turn": [
+  {
+   "op": "let",
+   "name": "mine",
+   "value": "filter(spaces(), s => s.owner == me)"
+  },
+  {
+   "op": "if",
+   "cond": "len(mine) == 0",
+   "then": [
+    {
+     "op": "eliminate",
+     "player": "me"
+    },
+    {
+     "op": "endTurn"
+    }
+   ]
+  },
+  {
+   "op": "let",
+   "name": "n",
+   "value": "max(3, floor(len(mine) / 3)) + sum(regs, r => all(filter(spaces(), s => s.region == r.id), s => s.owner == me) ? r.bonus : 0)"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} gets {n} new armies",
+    "el": "{p:me} παίρνει {n} νέους στρατούς"
+   }
+  },
+  {
+   "op": "repeat",
+   "times": "n",
+   "as": "k",
+   "do": [
+    {
+     "op": "choose",
+     "kind": "space",
+     "list": "filter(spaces(), s => s.owner == me)",
+     "as": "s",
+     "prompt": {
+      "en": "Place an army ({n - k} left)",
+      "el": "Τοποθέτησε στρατό (μένουν {n - k})"
+     },
+     "bot": "count(neighbors(it), x => x.owner != me) * 2 + (count(neighbors(it), x => x.owner != me && x.units < it.units + 2) > 0 ? 3 : 0) - it.units * 0.15"
+    },
+    {
+     "op": "add",
+     "space": "s",
+     "prop": "units",
+     "value": 1
+    },
+    {
+     "op": "call",
+     "proc": "paint",
+     "args": {
+      "s": "s"
+     }
+    }
+   ]
+  },
+  {
+   "op": "let",
+   "name": "go",
+   "value": true
+  },
+  {
+   "op": "let",
+   "name": "att",
+   "value": 0
+  },
+  {
+   "op": "repeat",
+   "while": "go",
+   "do": [
+    {
+     "op": "let",
+     "name": "froms",
+     "value": "filter(spaces(), s => s.owner == me && s.units >= 2 && any(neighbors(s), x => x.owner != me))"
+    },
+    {
+     "op": "if",
+     "cond": "len(froms) == 0 || att >= 12 || turnNo <= playerCount",
+     "then": [
+      {
+       "op": "set",
+       "local": "go",
+       "value": false
+      }
+     ],
+     "else": [
+      {
+       "op": "choose",
+       "kind": "space",
+       "list": "froms",
+       "as": "a0",
+       "optional": true,
+       "passLabel": {
+        "en": "Stop attacking",
+        "el": "Τέλος επιθέσεων"
+       },
+       "prompt": {
+        "en": "Attack from which territory?",
+        "el": "Από ποιο έδαφος επιτίθεσαι;"
+       },
+       "bot": "it.units - (min(map(filter(neighbors(it), x => x.owner != me), x => x.units)) ?? 99)",
+       "botPass": "1.5"
+      },
+      {
+       "op": "if",
+       "cond": "a0 == null",
+       "then": [
+        {
+         "op": "set",
+         "local": "go",
+         "value": false
+        }
+       ],
+       "else": [
+        {
+         "op": "choose",
+         "kind": "space",
+         "list": "filter(neighbors(a0), x => x.owner != me)",
+         "as": "d0",
+         "prompt": {
+          "en": "Attack which territory?",
+          "el": "Ποιο έδαφος χτυπάς;"
+         },
+         "bot": "-it.units"
+        },
+        {
+         "op": "let",
+         "name": "na",
+         "value": "min(3, a0.units - 1)"
+        },
+        {
+         "op": "let",
+         "name": "nd",
+         "value": "min(2, d0.units)"
+        },
+        {
+         "op": "roll",
+         "dice": "na",
+         "as": "ar"
+        },
+        {
+         "op": "roll",
+         "dice": "nd",
+         "as": "dr"
+        },
+        {
+         "op": "sound",
+         "name": "dice"
+        },
+        {
+         "op": "let",
+         "name": "a",
+         "value": "reverse(sort(ar, x => x))"
+        },
+        {
+         "op": "let",
+         "name": "b",
+         "value": "reverse(sort(dr, x => x))"
+        },
+        {
+         "op": "let",
+         "name": "pairs",
+         "value": "min(len(a), len(b))"
+        },
+        {
+         "op": "let",
+         "name": "al",
+         "value": "count(range(0, pairs - 1), i => a[i] <= b[i])"
+        },
+        {
+         "op": "let",
+         "name": "dl",
+         "value": "pairs - al"
+        },
+        {
+         "op": "let",
+         "name": "prev",
+         "value": "d0.owner"
+        },
+        {
+         "op": "add",
+         "space": "a0",
+         "prop": "units",
+         "value": "-al"
+        },
+        {
+         "op": "add",
+         "space": "d0",
+         "prop": "units",
+         "value": "-dl"
+        },
+        {
+         "op": "add",
+         "local": "att",
+         "value": 1
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} attacks {d0.nm}: rolls {a} against {b} — loses {al}, kills {dl}",
+          "el": "{p:me} επιτίθεται στο {d0.nm}: {a} κατά {b} — χάνει {al}, σκοτώνει {dl}"
+         }
+        },
+        {
+         "op": "if",
+         "cond": "d0.units <= 0",
+         "then": [
+          {
+           "op": "let",
+           "name": "mv",
+           "value": "max(1, min(a0.units - 1, na - al))"
+          },
+          {
+           "op": "set",
+           "space": "d0",
+           "prop": "owner",
+           "value": "me"
+          },
+          {
+           "op": "set",
+           "space": "d0",
+           "prop": "units",
+           "value": "mv"
+          },
+          {
+           "op": "add",
+           "space": "a0",
+           "prop": "units",
+           "value": "-mv"
+          },
+          {
+           "op": "log",
+           "text": {
+            "en": "{p:me} conquers {d0.nm}!",
+            "el": "{p:me} κατακτά {d0.nm}!"
+           }
+          },
+          {
+           "op": "sound",
+           "name": "good"
+          },
+          {
+           "op": "if",
+           "cond": "prev >= 0 && count(spaces(), s => s.owner == prev) == 0",
+           "then": [
+            {
+             "op": "eliminate",
+             "player": "prev"
+            },
+            {
+             "op": "log",
+             "text": {
+              "en": "{p:prev} is out!",
+              "el": "{p:prev} αποκλείστηκε!"
+             }
+            },
+            {
+             "op": "sound",
+             "name": "out"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "op": "call",
+         "proc": "paint",
+         "args": {
+          "s": "a0"
+         }
+        },
+        {
+         "op": "call",
+         "proc": "paint",
+         "args": {
+          "s": "d0"
+         }
+        },
+        {
+         "op": "call",
+         "proc": "stats"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "stats"
+  }
+ ],
+ "end": {
+  "when": "len(active()) <= 1 || false || turnNo >= 150",
+  "winners": "best(active(), p => count(spaces(), s => s.owner == p) * 100 + sum(filter(spaces(), s => s.owner == p), s => s.units))"
+ },
+ "bot": {
+  "eval": "(count(spaces(), s => s.owner == me) + sum(filter(spaces(), s => s.owner == me), s => s.units) * 0.1) / 26",
+  "maxOps": 4000
+ },
+ "rulesText": {
+  "en": "The territories are shared out at random. On your turn you get new armies (at least 3, +1 for every 3 territories, plus bonuses for whole regions) and place them one by one. Then attack neighbouring enemy territories: you roll up to 3 dice (one fewer than your armies), the defender up to 2; the highest dice are compared in pairs and ties go to the defender. Empty a territory to conquer it (nobody attacks in the first round). Be the last player standing.",
+  "el": "Τα εδάφη μοιράζονται τυχαία. Στη σειρά σου παίρνεις νέους στρατούς (τουλάχιστον 3, +1 για κάθε 3 εδάφη, και μπόνους για ολόκληρες περιοχές) και τους τοποθετείς έναν έναν. Μετά επιτίθεσαι σε γειτονικά εχθρικά εδάφη: ρίχνεις έως 3 ζάρια (ένα λιγότερο από τους στρατούς σου), ο αμυνόμενος έως 2· τα μεγαλύτερα ζάρια συγκρίνονται ανά ζεύγη και οι ισοπαλίες πάνε στον αμυνόμενο. Άδειασε ένα έδαφος για να το κατακτήσεις (στον πρώτο γύρο δεν επιτίθεται κανείς). Μείνε τελευταίος στο παιχνίδι."
+ },
+ "blueprint": {
+  "kind": "area",
+  "params": {
+   "music": "war",
+   "image": "",
+   "spaces": [
+    {
+     "id": "frost",
+     "nameEn": "Frostpeak",
+     "nameEl": "Παγοκορφή",
+     "x": 0.2,
+     "y": 0.1,
+     "links": [
+      "pine",
+      "wolf"
+     ],
+     "region": "north"
+    },
+    {
+     "id": "wolf",
+     "nameEn": "Wolfden",
+     "nameEl": "Λυκοφωλιά",
+     "x": 0.45,
+     "y": 0.08,
+     "links": [
+      "frost",
+      "ice",
+      "pine"
+     ],
+     "region": "north"
+    },
+    {
+     "id": "ice",
+     "nameEn": "Icefjord",
+     "nameEl": "Παγόφιορδ",
+     "x": 0.75,
+     "y": 0.1,
+     "links": [
+      "amber",
+      "pine",
+      "wolf"
+     ],
+     "region": "north"
+    },
+    {
+     "id": "pine",
+     "nameEn": "Pinewood",
+     "nameEl": "Πευκόδασος",
+     "x": 0.45,
+     "y": 0.28,
+     "links": [
+      "frost",
+      "ice",
+      "oak",
+      "stone",
+      "wolf"
+     ],
+     "region": "north"
+    },
+    {
+     "id": "oak",
+     "nameEn": "Oakvale",
+     "nameEl": "Βελανιδιά",
+     "x": 0.12,
+     "y": 0.4,
+     "links": [
+      "marsh",
+      "pine",
+      "stone"
+     ],
+     "region": "west"
+    },
+    {
+     "id": "marsh",
+     "nameEn": "Greymarsh",
+     "nameEl": "Γκρίζο Έλος",
+     "x": 0.1,
+     "y": 0.65,
+     "links": [
+      "dune",
+      "oak",
+      "stone"
+     ],
+     "region": "west"
+    },
+    {
+     "id": "stone",
+     "nameEn": "Stonebridge",
+     "nameEl": "Πετρογέφυρα",
+     "x": 0.35,
+     "y": 0.5,
+     "links": [
+      "dune",
+      "marsh",
+      "oak",
+      "pine",
+      "river"
+     ],
+     "region": "west"
+    },
+    {
+     "id": "amber",
+     "nameEn": "Amberhold",
+     "nameEl": "Κεχριμπάρι",
+     "x": 0.85,
+     "y": 0.35,
+     "links": [
+      "ice",
+      "river",
+      "spice"
+     ],
+     "region": "east"
+    },
+    {
+     "id": "river",
+     "nameEn": "Riverford",
+     "nameEl": "Ποταμοπέρασμα",
+     "x": 0.62,
+     "y": 0.48,
+     "links": [
+      "amber",
+      "spice",
+      "stone",
+      "sun"
+     ],
+     "region": "east"
+    },
+    {
+     "id": "spice",
+     "nameEn": "Spicegate",
+     "nameEl": "Πύλη Μπαχαρικών",
+     "x": 0.88,
+     "y": 0.62,
+     "links": [
+      "amber",
+      "river",
+      "sun"
+     ],
+     "region": "east"
+    },
+    {
+     "id": "dune",
+     "nameEn": "Dunehaven",
+     "nameEl": "Αμμόλοφοι",
+     "x": 0.3,
+     "y": 0.82,
+     "links": [
+      "coral",
+      "marsh",
+      "stone",
+      "sun"
+     ],
+     "region": "south"
+    },
+    {
+     "id": "sun",
+     "nameEn": "Sunspire",
+     "nameEl": "Ηλιόπυργος",
+     "x": 0.62,
+     "y": 0.75,
+     "links": [
+      "coral",
+      "dune",
+      "river",
+      "spice"
+     ],
+     "region": "south"
+    },
+    {
+     "id": "coral",
+     "nameEn": "Coral Bay",
+     "nameEl": "Κοραλλένιος Κόλπος",
+     "x": 0.5,
+     "y": 0.93,
+     "links": [
+      "dune",
+      "sun"
+     ],
+     "region": "south"
+    }
+   ],
+   "regions": [
+    {
+     "id": "north",
+     "nameEn": "The North",
+     "nameEl": "Ο Βορράς",
+     "bonus": 3
+    },
+    {
+     "id": "west",
+     "nameEn": "The West",
+     "nameEl": "Η Δύση",
+     "bonus": 2
+    },
+    {
+     "id": "east",
+     "nameEn": "The East",
+     "nameEl": "Η Ανατολή",
+     "bonus": 2
+    },
+    {
+     "id": "south",
+     "nameEn": "The South",
+     "nameEl": "Ο Νότος",
+     "bonus": 3
+    }
+   ],
+   "minPlayers": 2,
+   "maxPlayers": 4,
+   "startArmies": 6,
+   "reinforceMin": 3,
+   "reinforcePer": 3,
+   "attackDice": 3,
+   "defendDice": 2,
+   "defenderWinsTies": true,
+   "maxAttacks": 12,
+   "goal": "eliminate",
+   "controlCount": 10,
+   "regionCount": 2,
+   "maxTurns": 150
+  }
+ }
+}

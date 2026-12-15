@@ -1,0 +1,538 @@
+Option Strict On
+Option Infer On
+Imports System.IO
+Imports System.Net.Http
+Imports System.Text
+Imports System.Threading
+Imports System.Threading.Tasks
+
+''' <summary>One way to talk to "the AI", whichever it is: built into the Studio, Ollama, or an online service.</summary>
+Public MustInherit Class AiEngine
+    Implements IDisposable
+    Public MustOverride ReadOnly Property Name As String
+    ''' <summary>Can it look at pictures?</summary>
+    Public MustOverride ReadOnly Property CanSee As Boolean
+    ''' <summary>About how many characters of text fit in one question.</summary>
+    Public MustOverride ReadOnly Property ContextChars As Integer
+    ''' <summary>schemaJson: Nothing = free text; "{}" = any JSON object; otherwise a JSON Schema the answer must follow.</summary>
+    Public MustOverride Function AskAsync(system As String, user As String, schemaJson As String, imageFile As String,
+                                         onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+    Public Overridable Sub Dispose() Implements IDisposable.Dispose
+    End Sub
+End Class
+
+''' <summary>The Qwen3.5 models the built-in AI can use (all read pictures too).</summary>
+Public Class ModelInfo
+    Public Id, Title, Repo, File, Mmproj As String
+    Public SizeGB, MmprojGB As Double
+    Public MinVramGB, MinRamGB As Double
+    Public ContextTokens As Integer
+    Public Note As String
+    Public ReadOnly Property TotalGB As Double
+        Get
+            Return SizeGB + MmprojGB
+        End Get
+    End Property
+    Public ReadOnly Property Folder As String
+        Get
+            Return Path.Combine(AppSettings.ModelsDir, Id)
+        End Get
+    End Property
+    Public ReadOnly Property ModelPath As String
+        Get
+            Return Path.Combine(Folder, File)
+        End Get
+    End Property
+    Public ReadOnly Property MmprojPath As String
+        Get
+            Return Path.Combine(Folder, "mmproj-" & Id & ".gguf")
+        End Get
+    End Property
+    Public ReadOnly Property Downloaded As Boolean
+        Get
+            Return IO.File.Exists(ModelPath) AndAlso New FileInfo(ModelPath).Length > SizeGB * 0.9E9
+        End Get
+    End Property
+End Class
+
+Public NotInheritable Class ModelCatalog
+    Private Sub New()
+    End Sub
+
+    Public Shared ReadOnly Models As ModelInfo() = {
+        New ModelInfo With {.Id = "qwen3.5-2b", .Title = "Qwen3.5 2B (small PC)", .Repo = "unsloth/Qwen3.5-2B-GGUF", .File = "Qwen3.5-2B-Q4_K_M.gguf", .SizeGB = 1.28, .MmprojGB = 0.67,
+                            .MinVramGB = 0, .MinRamGB = 6, .ContextTokens = 16384, .Note = "Fast, but makes many mistakes. Only simple card and dice games."},
+        New ModelInfo With {.Id = "qwen3.5-4b", .Title = "Qwen3.5 4B", .Repo = "unsloth/Qwen3.5-4B-GGUF", .File = "Qwen3.5-4B-Q4_K_M.gguf", .SizeGB = 2.74, .MmprojGB = 0.67,
+                            .MinVramGB = 4, .MinRamGB = 12, .ContextTokens = 24576, .Note = "Good for card and dice games."},
+        New ModelInfo With {.Id = "qwen3.5-9b", .Title = "Qwen3.5 9B", .Repo = "unsloth/Qwen3.5-9B-GGUF", .File = "Qwen3.5-9B-Q4_K_M.gguf", .SizeGB = 5.68, .MmprojGB = 0.92,
+                            .MinVramGB = 8, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Good all-round choice."},
+        New ModelInfo With {.Id = "qwen3.5-35b-a3b", .Title = "Qwen3.5 35B-A3B (lots of RAM)", .Repo = "unsloth/Qwen3.5-35B-A3B-GGUF", .File = "Qwen3.5-35B-A3B-Q4_K_M.gguf", .SizeGB = 22.02, .MmprojGB = 0.9,
+                            .MinVramGB = 0, .MinRamGB = 32, .ContextTokens = 32768, .Note = "Big but quick even without a graphics card (only 3B parts work at a time)."},
+        New ModelInfo With {.Id = "qwen3.5-27b-q3", .Title = "Qwen3.5 27B (16 GB graphics card)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q3_K_M.gguf", .SizeGB = 13.51, .MmprojGB = 0.93,
+                            .MinVramGB = 15, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Strong; slightly compressed so it fits a 16 GB card."},
+        New ModelInfo With {.Id = "qwen3.5-27b", .Title = "Qwen3.5 27B (best)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q4_K_M.gguf", .SizeGB = 16.74, .MmprojGB = 0.93,
+                            .MinVramGB = 22, .MinRamGB = 24, .ContextTokens = 32768, .Note = "Best quality. Needs a 24 GB graphics card."}}
+
+    Public Shared Function ById(id As String) As ModelInfo
+        Return Models.FirstOrDefault(Function(m) m.Id = id)
+    End Function
+
+    ''' <summary>The best model for this PC (see the table in the README).</summary>
+    Public Shared Function Recommend(vramGB As Double, ramGB As Double) As ModelInfo
+        If vramGB >= 22 Then Return ById("qwen3.5-27b")
+        If vramGB >= 15 Then Return ById("qwen3.5-27b-q3")
+        If vramGB >= 8 Then Return ById("qwen3.5-9b")
+        If ramGB >= 31 Then Return ById("qwen3.5-35b-a3b")
+        If vramGB >= 4 OrElse ramGB >= 15 Then Return ById("qwen3.5-4b")
+        Return ById("qwen3.5-2b")
+    End Function
+
+    Public Shared Function DownloadUrl(repo As String, file As String) As String
+        Return "https://huggingface.co/" & repo & "/resolve/main/" & file & "?download=true"
+    End Function
+
+    ''' <summary>Downloads the model and its picture reader into models\&lt;id&gt; (resumes a stopped download).</summary>
+    Public Shared Async Function DownloadAsync(m As ModelInfo, progress As Action(Of String, Double), ct As CancellationToken) As Task
+        Directory.CreateDirectory(m.Folder)
+        Await FileDownloader.GetAsync(DownloadUrl(m.Repo, "mmproj-F16.gguf"), m.MmprojPath, Sub(f) progress?.Invoke("Picture reader", f), ct)
+        Await FileDownloader.GetAsync(DownloadUrl(m.Repo, m.File), m.ModelPath, Sub(f) progress?.Invoke(m.Title, f), ct)
+    End Function
+End Class
+
+''' <summary>Graphics card memory and RAM of this PC.</summary>
+Public NotInheritable Class Hardware
+    Private Sub New()
+    End Sub
+
+    Public Shared Function RamGB() As Double
+#If NETCOREAPP Then
+        Try
+            Return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1073741824.0
+        Catch
+        End Try
+#End If
+        Return 8
+    End Function
+
+    ''' <summary>Memory of the biggest graphics card (0 when none or unknown). Read from the display driver's
+    ''' registry entry (the WMI value stops at 4 GB).</summary>
+    Public Shared Function VramGB() As Double
+        Dim best As Double = 0
+#If NETCOREAPP Then
+        If Not OperatingSystem.IsWindows() Then Return 0
+        Try
+            Using cls = Microsoft.Win32.Registry.LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}")
+                If cls Is Nothing Then Return 0
+                For Each n In cls.GetSubKeyNames()
+                    If Not Text.RegularExpressions.Regex.IsMatch(n, "^\d{4}$") Then Continue For
+                    Try
+                        Using k = cls.OpenSubKey(n)
+                            Dim v = k?.GetValue("HardwareInformation.qwMemorySize")
+                            Dim bytes As Double = 0
+                            If TypeOf v Is Long Then
+                                bytes = CLng(v)
+                            ElseIf TypeOf v Is Byte() AndAlso DirectCast(v, Byte()).Length >= 8 Then
+                                bytes = BitConverter.ToInt64(DirectCast(v, Byte()), 0)
+                            Else
+                                Dim v2 = k?.GetValue("HardwareInformation.MemorySize")
+                                If TypeOf v2 Is Integer Then bytes = CUInt(CInt(v2) And &H7FFFFFFF)
+                                If TypeOf v2 Is Byte() AndAlso DirectCast(v2, Byte()).Length >= 4 Then bytes = BitConverter.ToUInt32(DirectCast(v2, Byte()), 0)
+                            End If
+                            best = Math.Max(best, bytes / 1073741824.0)
+                        End Using
+                    Catch
+                    End Try
+                Next
+            End Using
+        Catch
+        End Try
+#End If
+        Return best
+    End Function
+
+    Public Shared Function GpuName() As String
+#If NETCOREAPP Then
+        If Not OperatingSystem.IsWindows() Then Return ""
+        Try
+            Using cls = Microsoft.Win32.Registry.LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}")
+                Dim names As New List(Of String)
+                For Each n In cls.GetSubKeyNames().Where(Function(x) Text.RegularExpressions.Regex.IsMatch(x, "^\d{4}$"))
+                    Try
+                        Using k = cls.OpenSubKey(n)
+                            Dim d = TryCast(k?.GetValue("DriverDesc"), String)
+                            If Not String.IsNullOrEmpty(d) AndAlso Not names.Contains(d) Then names.Add(d)
+                        End Using
+                    Catch
+                    End Try
+                Next
+                Return String.Join(", ", names)
+            End Using
+        Catch
+        End Try
+#End If
+        Return ""
+    End Function
+
+    ''' <summary>Vulkan is the way the built-in AI uses NVIDIA, AMD and Intel graphics cards.</summary>
+    Public Shared Function HasVulkan() As Boolean
+        Try
+            Return File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vulkan-1.dll"))
+        Catch
+            Return False
+        End Try
+    End Function
+End Class
+
+''' <summary>Big downloads with resume and progress.</summary>
+Public NotInheritable Class FileDownloader
+    Private Sub New()
+    End Sub
+    Private Shared ReadOnly http As New HttpClient() With {.Timeout = Timeout.InfiniteTimeSpan}
+    Shared Sub New()
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("BoardGameStudio/1.3")
+    End Sub
+
+    Public Shared Async Function GetAsync(url As String, target As String, progress As Action(Of Double), ct As CancellationToken) As Task
+        Dim part = target & ".part"
+        If File.Exists(target) Then Return
+        For attempt = 1 To 5
+            Try
+                Dim have As Long = If(File.Exists(part), New FileInfo(part).Length, 0)
+                Using req As New HttpRequestMessage(HttpMethod.Get, url)
+                    If have > 0 Then req.Headers.Range = New Headers.RangeHeaderValue(have, Nothing)
+                    Using resp = Await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct)
+                        If resp.StatusCode = Net.HttpStatusCode.RequestedRangeNotSatisfiable Then
+                            File.Move(part, target) : Return
+                        End If
+                        resp.EnsureSuccessStatusCode()
+                        If resp.StatusCode <> Net.HttpStatusCode.PartialContent Then have = 0
+                        Dim total = have + If(resp.Content.Headers.ContentLength, 0L)
+                        Using src = Await resp.Content.ReadAsStreamAsync(),
+                              dst As New FileStream(part, If(have > 0, FileMode.Append, FileMode.Create), FileAccess.Write, FileShare.None, 1 << 20)
+                            Dim buf(1048575) As Byte
+                            Dim got = have, last = Date.MinValue
+                            While True
+                                Dim n = Await src.ReadAsync(buf, 0, buf.Length, ct)
+                                If n = 0 Then Exit While
+                                Await dst.WriteAsync(buf, 0, n, ct)
+                                got += n
+                                If (Date.Now - last).TotalMilliseconds > 400 Then
+                                    last = Date.Now
+                                    progress?.Invoke(If(total > 0, got / CDbl(total), 0))
+                                End If
+                            End While
+                        End Using
+                    End Using
+                End Using
+                File.Move(part, target)
+                progress?.Invoke(1)
+                Return
+            Catch ex As OperationCanceledException
+                Throw
+            Catch ex As Exception When attempt < 5
+                Thread.Sleep(2000 * attempt)
+            End Try
+        Next
+    End Function
+End Class
+
+''' <summary>Creates the AI the user chose in Settings.</summary>
+Public NotInheritable Class Ai
+    Private Sub New()
+    End Sub
+    Private Shared local As LocalAiEngine
+
+    Public Shared Function Describe(s As AppSettings) As String
+        Select Case s.AiMode
+            Case "ollama" : Return "Ollama (" & If(s.OllamaModel = "", "no model chosen", s.OllamaModel) & ")"
+            Case "online" : Return "Online AI (" & If(s.OnlineProvider = "anthropic", "Claude", s.OnlineProvider) & ")"
+            Case "off" : Return "No AI"
+            Case Else
+                Dim m = CurrentLocalModel(s)
+                Return "Built-in AI: " & m.Title & If(m.Downloaded, "", " (not downloaded yet)")
+        End Select
+    End Function
+
+    Public Shared Function CurrentLocalModel(s As AppSettings) As ModelInfo
+        Dim m = ModelCatalog.ById(s.LocalModelId)
+        If m Is Nothing Then m = ModelCatalog.Recommend(Hardware.VramGB(), Hardware.RamGB())
+        Return m
+    End Function
+
+    ''' <summary>The engine; for the built-in AI the model is loaded once and kept.</summary>
+    Public Shared Function Create(s As AppSettings) As AiEngine
+        Select Case s.AiMode
+            Case "ollama" : Return New OllamaEngine(s)
+            Case "online" : Return New OnlineEngine(s)
+            Case "off" : Throw New InvalidOperationException("The AI is switched off (Settings → AI).")
+            Case Else
+                Dim m = CurrentLocalModel(s)
+                If Not m.Downloaded Then Throw New InvalidOperationException("The built-in AI model is not downloaded yet. Press 'Download the AI' (Settings → AI or the Start page).")
+                If local IsNot Nothing AndAlso local.Model.Id = m.Id Then Return local
+                local?.RealDispose()
+                local = New LocalAiEngine(m, s)
+                Return local
+        End Select
+    End Function
+
+    Public Shared Sub Unload()
+        local?.RealDispose()
+        local = Nothing
+    End Sub
+
+    ''' <summary>Takes the JSON object out of an answer (strips ``` fences and any text around it).</summary>
+    Public Shared Function ExtractJson(answer As String) As String
+        Return OllamaClient.ExtractJson(answer)
+    End Function
+End Class
+
+Public Class LocalAiEngine
+    Inherits AiEngine
+    Public ReadOnly Model As ModelInfo
+    Private ReadOnly ai As LocalAi
+    Private Shared backendChosen As Boolean
+
+    Public Sub New(m As ModelInfo, s As AppSettings)
+        Model = m
+        Dim vram = Hardware.VramGB()
+        Dim useGpu = s.LocalBackend = "gpu" OrElse (s.LocalBackend = "auto" AndAlso vram >= 3.5 AndAlso Hardware.HasVulkan())
+        If Not backendChosen Then
+            backendChosen = True
+            ChooseBackend(useGpu)
+        End If
+        Dim layers = 0
+        If useGpu Then
+            ' all layers when the model fits; otherwise the share that fits (the rest runs on the processor)
+            Dim free = vram - 1.2 - m.MmprojGB
+            Dim total = Gguf.BlockCount(m.ModelPath)
+            layers = If(free >= m.SizeGB, -1, CInt(Math.Floor(If(total > 0, total, 48) * Math.Max(0, free) / m.SizeGB)))
+        End If
+        ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, layers)
+    End Sub
+
+    ''' <summary>Picks the llama.cpp files: the Vulkan build for graphics cards, else the processor build.</summary>
+    Private Shared Sub ChooseBackend(gpu As Boolean)
+#If NETCOREAPP Then
+        Try
+            Dim nat = Path.Combine(AppSettings.AppDir, "runtimes", If(Runtime.InteropServices.RuntimeInformation.ProcessArchitecture = Runtime.InteropServices.Architecture.Arm64, "win-arm64", "win-x64"), "native")
+            If Not Directory.Exists(nat) Then Return ' development build: LLamaSharp finds its files itself
+            Dim pick As String = Nothing
+            If gpu AndAlso File.Exists(Path.Combine(nat, "vulkan", "llama.dll")) Then pick = Path.Combine(nat, "vulkan")
+            If pick Is Nothing Then
+                Dim avx2 = Runtime.Intrinsics.X86.Avx2.IsSupported
+                For Each d In If(avx2, {"avx2", "avx", "noavx", ""}, {"noavx", ""})
+                    If File.Exists(Path.Combine(nat, d, "llama.dll")) Then pick = Path.Combine(nat, d) : Exit For
+                Next
+            End If
+            If pick IsNot Nothing Then LLama.Native.NativeLibraryConfig.All.WithLibrary(Path.Combine(pick, "llama.dll"), Path.Combine(pick, "mtmd.dll"))
+        Catch
+        End Try
+#End If
+    End Sub
+
+    Public Overrides ReadOnly Property Name As String
+        Get
+            Return Model.Title
+        End Get
+    End Property
+    Public Overrides ReadOnly Property CanSee As Boolean
+        Get
+            Return ai.CanSee
+        End Get
+    End Property
+    Public Overrides ReadOnly Property ContextChars As Integer
+        Get
+            Return Model.ContextTokens * 3
+        End Get
+    End Property
+
+    Public Overrides Function AskAsync(system As String, user As String, schemaJson As String, imageFile As String,
+                                       onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+        Dim grammar As String = Nothing
+        If schemaJson IsNot Nothing Then
+            grammar = If(schemaJson.Trim() = "{}" OrElse schemaJson.Trim() = "", JsonGrammar.AnyObject, JsonGrammar.FromSchema(schemaJson))
+        End If
+        ' leave room for the answer: a quarter of the context
+        Dim maxTok = Math.Max(512, Model.ContextTokens \ 4 + 4096)
+        Return Task.Run(Function() ai.AskAsync(system, user, grammar, imageFile, maxTok, onToken, ct), ct)
+    End Function
+
+    ''' <summary>Kept loaded between questions; only Ai.Unload frees it.</summary>
+    Public Overrides Sub Dispose()
+    End Sub
+    Friend Sub RealDispose()
+        ai.Dispose()
+    End Sub
+End Class
+
+Public Class OllamaEngine
+    Inherits AiEngine
+    Private ReadOnly s As AppSettings
+    Private ReadOnly cl As OllamaClient
+    Private seeing As Boolean?
+
+    Public Sub New(settings As AppSettings)
+        s = settings
+        cl = New OllamaClient(s.OllamaUrl)
+        If s.OllamaModel = "" Then Throw New InvalidOperationException("Choose an Ollama model in Settings → AI.")
+    End Sub
+    Public Overrides ReadOnly Property Name As String
+        Get
+            Return "Ollama " & s.OllamaModel
+        End Get
+    End Property
+    Public Overrides ReadOnly Property CanSee As Boolean
+        Get
+            If Not seeing.HasValue Then
+                Try
+                    seeing = cl.CanSee(s.OllamaModel).GetAwaiter().GetResult()
+                Catch
+                    seeing = False
+                End Try
+            End If
+            Return seeing.Value
+        End Get
+    End Property
+    Public Overrides ReadOnly Property ContextChars As Integer
+        Get
+            Return s.OllamaContext * 3
+        End Get
+    End Property
+    Public Overrides Async Function AskAsync(system As String, user As String, schemaJson As String, imageFile As String,
+                                             onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+        If Not String.IsNullOrEmpty(imageFile) Then
+            Return Await cl.Look(s.OllamaModel, If(system = "", "", system & vbLf & vbLf) & user, imageFile, schemaJson IsNot Nothing, ct)
+        End If
+        Return Await cl.Chat(s.OllamaModel, system, user, s.OllamaContext, schemaJson IsNot Nothing, onToken, ct)
+    End Function
+End Class
+
+''' <summary>Optional online AI with the user's own API key: Anthropic Claude, or any OpenAI-compatible service.</summary>
+Public Class OnlineEngine
+    Inherits AiEngine
+    Private ReadOnly s As AppSettings
+    Private Shared ReadOnly http As New HttpClient() With {.Timeout = TimeSpan.FromMinutes(15)}
+
+    Public Sub New(settings As AppSettings)
+        s = settings
+        If s.OnlineKey = "" Then Throw New InvalidOperationException("Paste your API key in Settings → AI → Online AI.")
+    End Sub
+    Private ReadOnly Property ModelName As String
+        Get
+            If s.OnlineModel <> "" Then Return s.OnlineModel
+            Return If(s.OnlineProvider = "anthropic", "claude-sonnet-5-5", "gpt-4.1")
+        End Get
+    End Property
+    Public Overrides ReadOnly Property Name As String
+        Get
+            Return "Online " & ModelName
+        End Get
+    End Property
+    Public Overrides ReadOnly Property CanSee As Boolean
+        Get
+            Return True
+        End Get
+    End Property
+    Public Overrides ReadOnly Property ContextChars As Integer
+        Get
+            Return 400000
+        End Get
+    End Property
+
+    Public Overrides Async Function AskAsync(system As String, user As String, schemaJson As String, imageFile As String,
+                                             onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+        Dim sys = system
+        If schemaJson IsNot Nothing Then
+            sys &= vbLf & vbLf & "Answer with one valid JSON object only, no other text." &
+                   If(schemaJson.Trim().Length > 2, vbLf & "It must follow this JSON Schema:" & vbLf & schemaJson, "")
+        End If
+        Dim img As String = Nothing, mime = "image/jpeg"
+        If Not String.IsNullOrEmpty(imageFile) Then
+            img = Convert.ToBase64String(File.ReadAllBytes(imageFile))
+            Dim ext = Path.GetExtension(imageFile).ToLowerInvariant()
+            mime = If(ext = ".png", "image/png", If(ext = ".webp", "image/webp", If(ext = ".gif", "image/gif", "image/jpeg")))
+        End If
+        Dim answer As String
+        If s.OnlineProvider = "anthropic" Then
+            Dim content As New List(Of Object)
+            If img IsNot Nothing Then content.Add(Json.NewObj("type", "image", "source", Json.NewObj("type", "base64", "media_type", mime, "data", img)))
+            content.Add(Json.NewObj("type", "text", "text", user))
+            Dim body = Json.NewObj("model", ModelName, "max_tokens", 32000.0, "system", sys,
+                                   "messages", New List(Of Object) From {Json.NewObj("role", "user", "content", content)})
+            Dim url = If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://api.anthropic.com") & "/v1/messages"
+            Using req As New HttpRequestMessage(HttpMethod.Post, url)
+                req.Headers.Add("x-api-key", s.OnlineKey)
+                req.Headers.Add("anthropic-version", "2023-06-01")
+                req.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
+                Using resp = Await http.SendAsync(req, ct)
+                    Dim txt = Await resp.Content.ReadAsStringAsync()
+                    If Not resp.IsSuccessStatusCode Then Throw New Exception("Online AI error " & CInt(resp.StatusCode) & ": " & Short1(txt))
+                    Dim d = Json.Obj(Json.Parse(txt))
+                    answer = String.Concat(Json.Arr(Json.GetV(d, "content")).Select(Function(c) Json.Str(Json.Obj(c), "text")))
+                End Using
+            End Using
+        Else
+            Dim content As New List(Of Object)
+            content.Add(Json.NewObj("type", "text", "text", user))
+            If img IsNot Nothing Then content.Add(Json.NewObj("type", "image_url", "image_url", Json.NewObj("url", "data:" & mime & ";base64," & img)))
+            Dim body = Json.NewObj("model", ModelName,
+                                   "messages", New List(Of Object) From {Json.NewObj("role", "system", "content", sys), Json.NewObj("role", "user", "content", content)})
+            If schemaJson IsNot Nothing Then body("response_format") = Json.NewObj("type", "json_object")
+            Dim url = If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://api.openai.com/v1") & "/chat/completions"
+            Using req As New HttpRequestMessage(HttpMethod.Post, url)
+                req.Headers.Authorization = New Headers.AuthenticationHeaderValue("Bearer", s.OnlineKey)
+                req.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
+                Using resp = Await http.SendAsync(req, ct)
+                    Dim txt = Await resp.Content.ReadAsStringAsync()
+                    If Not resp.IsSuccessStatusCode Then Throw New Exception("Online AI error " & CInt(resp.StatusCode) & ": " & Short1(txt))
+                    Dim d = Json.Obj(Json.Parse(txt))
+                    Dim ch = Json.Obj(Json.Arr(Json.GetV(d, "choices"))(0))
+                    answer = Json.Str(Json.Obj(Json.GetV(ch, "message")), "content")
+                End Using
+            End Using
+        End If
+        onToken?.Invoke(answer)
+        Return answer
+    End Function
+
+    Private Shared Function Short1(t As String) As String
+        Return If(t.Length > 300, t.Substring(0, 300) & "…", t)
+    End Function
+End Class
+
+''' <summary>Reads the number of layers from a GGUF model file header.</summary>
+Public NotInheritable Class Gguf
+    Private Sub New()
+    End Sub
+    Public Shared Function BlockCount(file As String) As Integer
+        Try
+            Using fs = IO.File.OpenRead(file), br As New BinaryReader(fs, Encoding.UTF8)
+                If br.ReadUInt32() <> &H46554747UI Then Return 0 ' "GGUF"
+                br.ReadUInt32() : br.ReadUInt64()
+                Dim kvs = br.ReadUInt64()
+                For i As ULong = 1 To Math.Min(kvs, 10000UL)
+                    Dim key = Encoding.UTF8.GetString(br.ReadBytes(CInt(br.ReadUInt64())))
+                    Dim t = br.ReadUInt32()
+                    If key.EndsWith(".block_count") AndAlso (t = 4 OrElse t = 5) Then Return CInt(br.ReadUInt32())
+                    Skip(br, t)
+                Next
+            End Using
+        Catch
+        End Try
+        Return 0
+    End Function
+    Private Shared Sub Skip(br As BinaryReader, t As UInteger)
+        Select Case t
+            Case 0, 1, 7 : br.ReadByte()
+            Case 2, 3 : br.ReadUInt16()
+            Case 4, 5, 6 : br.ReadUInt32()
+            Case 10, 11, 12 : br.ReadUInt64()
+            Case 8 : br.BaseStream.Seek(CLng(br.ReadUInt64()), SeekOrigin.Current)
+            Case 9
+                Dim it = br.ReadUInt32()
+                Dim n = br.ReadUInt64()
+                For j As ULong = 1 To n : Skip(br, it) : Next
+            Case Else : Throw New InvalidDataException()
+        End Select
+    End Sub
+End Class

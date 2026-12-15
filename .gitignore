@@ -1,0 +1,7 @@
+bin/
+obj/
+*.user
+.vs/
+tests/check/bin/
+tests/check/obj/
+dist/

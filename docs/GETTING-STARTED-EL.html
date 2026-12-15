@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><title>Board Game Studio — οδηγός</title>
+<style>
+pre{background:#2b2b33;color:#f0f0f0;padding:8px 12px;border-radius:6px;font-size:14px}
+body{font-family:"Segoe UI",Arial,sans-serif;max-width:860px;margin:30px auto;padding:0 20px;line-height:1.6;color:#2b2420;background:#faf8f2}
+h1{color:#8a4b14}h2{color:#8a4b14;border-bottom:2px solid #e3b04b;padding-bottom:4px;margin-top:34px}
+.step{background:#fff;border:1px solid #e6dcc6;border-radius:12px;padding:14px 18px;margin:14px 0}
+.n{display:inline-block;background:#e3b04b;color:#1b1408;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:bold;margin-right:8px}
+.tip{background:#eef7ee;border-left:4px solid #3a9a5b;padding:8px 14px;border-radius:6px}
+.warn{background:#fff4e5;border-left:4px solid #d08a1e;padding:8px 14px;border-radius:6px}
+kbd,b.k{background:#eee;border:1px solid #ccc;border-radius:4px;padding:0 5px;font-family:inherit}
+td,th{border:1px solid #e0d6c0;padding:6px 10px;vertical-align:top}table{border-collapse:collapse;background:#fff}
+</style></head><body>
+<h1>Board Game Studio — φτιάξε εφαρμογή επιτραπέζιου χωρίς προγραμματισμό</h1>
+<p>Δώσε στο Studio το εγχειρίδιο ενός επιτραπέζιου (PDF) και φωτογραφίες των καρτών. Το ενσωματωμένο AI διαβάζει τους κανόνες, κόβει
+τις κάρτες, γράφει το παιχνίδι, το δοκιμάζει με παίκτες-υπολογιστές και φτιάχνει εφαρμογή Android. Η εφαρμογή παίζει με τον υπολογιστή,
+online ή στο ίδιο Wi-Fi με φίλους, με φωνητική συνομιλία, μουσική, στα Ελληνικά και στα Αγγλικά.</p>
+
+<h2>Ξεκίνημα (μία φορά)</h2>
+<div class="step"><span class="n">1</span>Αποσυμπίεσε το <b>BoardGameStudio-portable-win-x64.zip</b> σε έναν απλό φάκελο, π.χ. <b>C:\BoardGameStudio</b>.
+<p class="tip">Απόφυγε ελληνικά γράμματα και κενά στο όνομα του φακέλου — τα εργαλεία του Android δεν τα δέχονται.</p></div>
+<div class="step"><span class="n">2</span>Κάνε διπλό κλικ στο <b>BoardGameStudio.exe</b>.
+<p class="warn">Αν τα Windows δείξουν «Τα Windows προστάτευσαν τον υπολογιστή σας», πάτησε <b>Περισσότερες πληροφορίες</b> → <b>Εκτέλεση οπωσδήποτε</b>.</p></div>
+<div class="step"><span class="n">3</span>Την πρώτη φορά ρωτά αν θα κατεβάσει τα εργαλεία (περίπου 190 MB) και το AI που ταιριάζει στον υπολογιστή σου
+(2 έως 18 GB, ανάλογα με την κάρτα γραφικών και τη μνήμη). Πάτησε <b>Yes</b>. Όλα μπαίνουν στον φάκελο του Studio·
+μπορείς να συνεχίσεις να δουλεύεις όσο κατεβαίνουν.</div>
+
+<h2>Φτιάχνοντας ένα παιχνίδι — η οθόνη Home</h2>
+<div class="step"><span class="n">1</span>Πάτησε <b>＋ New game</b> και γράψε το όνομα του παιχνιδιού.</div>
+<div class="step"><span class="n">2</span><b>Σύρε</b> το PDF του εγχειριδίου και τις σελίδες ή φωτογραφίες με τις κάρτες πάνω στο πλαίσιο με τις τελείες (ή κάνε κλικ για να τα διαλέξεις).
+<p class="tip">Φωτογραφίες: από ψηλά, σε απλό τραπέζι, με καλό φως. Πολλές κάρτες σε μία φωτογραφία είναι εντάξει.</p></div>
+<div class="step"><span class="n">3</span>Πάτησε <b>✨ Build my game</b> και περίμενε. Τα βήματα παίρνουν ένα ένα το ✔: διαβάζει το εγχειρίδιο, καταλαβαίνει το παιχνίδι,
+ετοιμάζει τις εικόνες, γράφει τους κανόνες, το δοκιμάζει με παίκτες-υπολογιστές και διορθώνει, φτιάχνει την εφαρμογή. Μικρά παιχνίδια
+θέλουν λίγα λεπτά, μεγάλα έως μία ώρα. Μπορείς πάντα να πατήσεις <b>Stop</b> και μετά <b>Continue where it stopped</b>.</div>
+<div class="step"><span class="n">4</span>Πάτησε <b>▶ Play it on this PC</b> για να το δοκιμάσεις στον browser ακριβώς όπως στο κινητό.
+Μετά πάτησε <b>📱 Send to my phone</b>: εμφανίζεται ένας κωδικός QR. Σύνδεσε το κινητό στο <b>ίδιο Wi-Fi</b>, στόχευσε με την κάμερα,
+πάτησε τον σύνδεσμο, <b>Download the game</b>, άνοιξε το αρχείο και πάτησε <b>Εγκατάσταση</b>.
+<p class="warn">Το κινητό μπορεί να πει ότι δεν επιτρέπει εφαρμογές από αυτή την πηγή: πάτησε <b>Ρυθμίσεις</b> → επίτρεψε → πίσω → <b>Εγκατάσταση</b>.
+Αν τα Windows ρωτήσουν για το τείχος προστασίας, πάτησε <b>Να επιτρέπεται</b>.</p></div>
+<div class="step"><span class="n">5</span>Κάτι δεν είναι όπως στο βιβλίο; Γράψ' το στο πλαίσιο <b>Tell the AI</b>, π.χ.
+<i>«ο ήρωας κινείται όσα τετράγωνα δείχνουν τα δύο ζάρια»</i> ή <i>«η Πριγκίπισσα αξίζει 8»</i>, και πάτησε <b>Change it</b>.
+Το AI αλλάζει το παιχνίδι και οι παίκτες-υπολογιστές το δοκιμάζουν ξανά. (Μπορείς να γράφεις και στα Ελληνικά.)</div>
+
+<h2>Το AI</h2>
+<p>Το ενσωματωμένο AI (Qwen3.5) τρέχει στον υπολογιστή σου, χωρίς internet. Όσο μεγαλύτερη η κάρτα γραφικών, τόσο μεγαλύτερο και καλύτερο μοντέλο:</p>
+<table><tr><th>Ο υπολογιστής σου</th><th>Μοντέλο</th></tr>
+<tr><td>Αδύναμος, χωρίς κάρτα γραφικών</td><td>Qwen3.5 2B</td></tr>
+<tr><td>16 GB μνήμη ή κάρτα γραφικών 4–6 GB</td><td>Qwen3.5 4B</td></tr>
+<tr><td>Κάρτα γραφικών 8–12 GB</td><td>Qwen3.5 9B</td></tr>
+<tr><td>32 GB μνήμη ή περισσότερο</td><td>Qwen3.5 35B-A3B</td></tr>
+<tr><td>Κάρτα γραφικών 16 GB</td><td>Qwen3.5 27B (συμπιεσμένο)</td></tr>
+<tr><td>Κάρτα γραφικών 24 GB</td><td>Qwen3.5 27B</td></tr></table>
+<p>Στο <b>Settings → AI</b> μπορείς να διαλέξεις άλλο μέγεθος, να χρησιμοποιήσεις Ollama, ή online AI με δικό σου κλειδί (καλύτερο για πολύ
+μεγάλα παιχνίδια· τότε το εγχειρίδιο στέλνεται σε εκείνη την υπηρεσία).</p>
+<p class="warn">Να είσαι ρεαλιστής: τα απλά παιχνίδια με κάρτες και ζάρια συνήθως βγαίνουν σωστά. Μεγάλα παιχνίδια όπως το HeroQuest βγαίνουν
+παιζόμενα αλλά εν μέρει διαφορετικά από το βιβλίο. Χρησιμοποίησε το πλαίσιο <b>Tell the AI</b>, μεγαλύτερο μοντέλο, ή το
+<b>Show all steps (advanced)</b> για να τελειώσεις τις λεπτομέρειες μόνος σου.</p>
+
+<h2>Καλό να ξέρεις</h2>
+<ul>
+<li>Κάθε παιχνίδι είναι στον φάκελο <b>Games</b> δίπλα στο Studio. Το αρχείο <b>release.keystore</b> εκεί υπογράφει την εφαρμογή — <b>κράτησέ το</b>:
+οι ενημερώσεις της εφαρμογής πρέπει να υπογράφονται με το ίδιο κλειδί.</li>
+<li>Στείλε το αρχείο <i>.apk</i> (στον φάκελο <i>out</i> του παιχνιδιού) σε φίλους με Viber, e-mail ή Google Drive.</li>
+<li>Το <b>Settings → Repair tools</b> κατεβάζει ξανά τα εργαλεία αν κάτι χαλάσει.</li>
+<li>Το Studio ενημερώνεται μόνο του όταν βγαίνει νέα έκδοση· τα παιχνίδια, τα εργαλεία και το AI σου μένουν.</li>
+</ul>
+</body></html>

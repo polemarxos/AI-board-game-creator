@@ -1,0 +1,98 @@
+{
+  "format": "bgs-1",
+  "id": "dungeondash",
+  "title": { "en": "Dungeon Dash (board sample)", "el": "Μπουντρούμι (δείγμα με ταμπλό)" },
+  "players": { "min": 1, "max": 4 },
+  "theme": { "music": "epic", "bg": "#1d1a24", "accent": "#d9a441" },
+  "playerVars": {
+    "gold": { "start": 0, "label": { "en": "Gold", "el": "Χρυσός" }, "icon": "🪙" }
+  },
+  "zones": [ { "id": "none", "scope": "shared", "show": "count", "hidden": true } ],
+  "cards": [],
+  "board": {
+    "type": "grid",
+    "cells": [
+      "#############",
+      "#aaa#...#bbb#",
+      "#aaaD...Dbbb#",
+      "#aaa#...#bbb#",
+      "##D##...##D##",
+      "#...........#",
+      "##D##...##D##",
+      "#ccc#...#ddd#",
+      "#cccD...Dddd#",
+      "#ccc#...#ddd#",
+      "#############"
+    ],
+    "legend": {
+      "a": { "room": "a", "hidden": true }, "b": { "room": "b", "hidden": true },
+      "c": { "room": "c", "hidden": true }, "d": { "room": "d", "hidden": true },
+      "D": { "door": true }
+    }
+  },
+  "pieces": [
+    { "id": "hero", "name": { "en": "Hero", "el": "Ήρωας" }, "perPlayer": true, "count": 1, "at": ["5,5", "7,5", "6,4", "6,6"], "icon": "🛡",
+      "props": { "body": 6, "attack": 3, "defend": 2 } },
+    { "id": "orc", "name": { "en": "Orc", "el": "Ορκ" }, "count": 2, "at": ["2,2", "10,8"], "icon": "👹", "color": "#5a8f3c",
+      "props": { "foe": true, "body": 2, "attack": 2, "defend": 1, "value": 3 } },
+    { "id": "goblin", "name": { "en": "Goblin", "el": "Καλικάντζαρος" }, "count": 2, "at": ["10,2", "2,8"], "icon": "👺", "color": "#7f9c3c",
+      "props": { "foe": true, "body": 1, "attack": 1, "defend": 1, "value": 2 } },
+    { "id": "chest", "name": { "en": "Treasure chest", "el": "Σεντούκι" }, "count": 4, "at": ["1,1", "11,1", "1,9", "11,9"], "icon": "💰", "color": "#b8862b",
+      "props": { "chest": true } }
+  ],
+  "procs": {
+    "reveal": [
+      { "op": "let", "name": "near", "value": "concat([h.at], neighbors(h.at))" },
+      { "op": "let", "name": "rooms", "value": "unique(filter(map(near, s => s.room), r => r != null))" },
+      { "op": "if", "cond": "len(rooms) > 0", "then": [
+        { "op": "set", "space": "spaces(s => contains(rooms, s.room) && s.hidden)", "prop": "hidden", "value": false } ] }
+    ]
+  },
+  "turn": [
+    { "op": "let", "name": "h", "value": "first(piecesOf(me, 'hero'))" },
+    { "op": "if", "cond": "h == null || spaceOf(h) == null", "then": [ { "op": "endTurn" } ] },
+    { "op": "roll", "dice": 2, "sides": 6, "as": "r" },
+    { "op": "choose", "kind": "space", "list": "reach(h.at, sum(r))", "as": "dest", "optional": true,
+      "passLabel": { "en": "Stay here", "el": "Μείνε εδώ" },
+      "prompt": { "en": "Move up to {sum(r)} squares", "el": "Κινήσου έως {sum(r)} τετράγωνα" },
+      "bot": "-(min(map(onBoard(x => x.foe || x.chest), m => distance(it, m.at))) ?? 0)" },
+    { "op": "if", "cond": "dest != null", "then": [ { "op": "movePiece", "piece": "h", "to": "dest" } ] },
+    { "op": "call", "proc": "reveal", "args": { "h": "h" } },
+    { "op": "let", "name": "foes", "value": "filter(onBoard(m => m.foe), m => adjacent(h.at, m.at))" },
+    { "op": "let", "name": "chests", "value": "filter(onBoard(m => m.chest), m => adjacent(h.at, m.at))" },
+    { "op": "choose", "kind": "action", "as": "act", "prompt": { "en": "Your action", "el": "Η ενέργειά σου" },
+      "bot": "it == 'attack' ? 3 : it == 'open' ? 2 : 0",
+      "options": [
+        { "id": "attack", "label": { "en": "⚔ Attack", "el": "⚔ Επίθεση" }, "if": "len(foes) > 0", "do": [
+          { "op": "choose", "kind": "piece", "list": "foes", "as": "foe", "prompt": { "en": "Attack which monster?", "el": "Ποιο τέρας χτυπάς;" } },
+          { "op": "roll", "dice": "h.attack", "sides": 6, "as": "ar" },
+          { "op": "roll", "dice": "foe.defend", "sides": 6, "as": "dr" },
+          { "op": "let", "name": "dmg", "value": "max(0, count(ar, d => d >= 4) - count(dr, d => d >= 5))" },
+          { "op": "add", "piece": "foe", "prop": "body", "value": "-dmg" },
+          { "op": "log", "text": { "en": "{p:me} hits {pc:foe} for {dmg}", "el": "{p:me} χτυπά {pc:foe} για {dmg}" } },
+          { "op": "if", "cond": "foe.body <= 0", "then": [
+            { "op": "removePiece", "piece": "foe" },
+            { "op": "add", "pvar": "gold", "value": "foe.value" },
+            { "op": "log", "text": { "en": "{pc:foe} is defeated!", "el": "{pc:foe} νικήθηκε!" } } ] } ] },
+        { "id": "open", "label": { "en": "💰 Open the chest", "el": "💰 Άνοιξε το σεντούκι" }, "if": "len(chests) > 0", "do": [
+          { "op": "let", "name": "g", "value": "2 + rand(4)" },
+          { "op": "removePiece", "piece": "first(chests)" },
+          { "op": "add", "pvar": "gold", "value": "g" },
+          { "op": "log", "text": { "en": "{p:me} finds {g} gold", "el": "{p:me} βρίσκει {g} χρυσά" } } ] },
+        { "id": "rest", "label": { "en": "Rest", "el": "Ξεκούραση" } } ] },
+    { "op": "forEach", "list": "filter(onBoard(m => m.foe), m => adjacent(h.at, m.at))", "as": "m", "do": [
+      { "op": "roll", "dice": "m.attack", "sides": 6, "as": "mr" },
+      { "op": "let", "name": "hurt", "value": "max(0, count(mr, d => d >= 5) - count([rand(6) + 1], d => d >= 5))" },
+      { "op": "if", "cond": "hurt > 0", "then": [
+        { "op": "add", "piece": "h", "prop": "body", "value": "-hurt" },
+        { "op": "log", "text": { "en": "{pc:m} wounds {p:me}", "el": "{pc:m} τραυματίζει {p:me}" } } ] } ] },
+    { "op": "if", "cond": "h.body <= 0", "then": [
+      { "op": "log", "text": { "en": "{p:me} has fallen!", "el": "{p:me} έπεσε!" } },
+      { "op": "removePiece", "piece": "h" }, { "op": "eliminate", "player": "me" } ] }
+  ],
+  "end": { "when": "len(onBoard(m => m.foe)) == 0 || len(active()) == 0 || turnNo >= 120",
+           "winners": "best(players(), p => p.gold)" },
+  "bot": { "eval": "me.gold / 25" },
+  "rulesText": { "en": "Explore the dungeon. Roll two dice and move. Next to a monster you may attack (4+ hits, monsters block on 5+); next to a chest you may open it. Monsters next to you strike back. The richest hero wins when all monsters are defeated.",
+                 "el": "Εξερεύνησε το μπουντρούμι. Ρίξε δύο ζάρια και κινήσου. Δίπλα σε τέρας μπορείς να επιτεθείς (4+ χτυπά, τα τέρατα αμύνονται με 5+)· δίπλα σε σεντούκι μπορείς να το ανοίξεις. Τα τέρατα δίπλα σου χτυπούν πίσω. Νικά ο πλουσιότερος ήρωας όταν νικηθούν όλα τα τέρατα." }
+}

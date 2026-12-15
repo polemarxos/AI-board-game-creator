@@ -1,0 +1,905 @@
+{
+ "format": "bgs-1",
+ "id": "bprace",
+ "title": {
+  "en": "Snakes and Ladders (blueprint sample)",
+  "el": "Φιδάκι (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#1f2740",
+  "accent": "#f0c75e",
+  "cardRatio": 1.4
+ },
+ "board": {
+  "type": "grid",
+  "cells": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........"
+  ],
+  "extra": {
+   "0,7": {
+    "label": "1",
+    "color": "#2f3a55"
+   },
+   "1,7": {
+    "label": "2",
+    "color": "#283149"
+   },
+   "2,7": {
+    "label": "3",
+    "color": "#2f3a55"
+   },
+   "3,7": {
+    "label": "4↑18",
+    "color": "#2e7d32"
+   },
+   "4,7": {
+    "label": "5",
+    "color": "#2f3a55"
+   },
+   "5,7": {
+    "label": "6",
+    "color": "#283149"
+   },
+   "6,7": {
+    "label": "7",
+    "color": "#2f3a55"
+   },
+   "7,7": {
+    "label": "8",
+    "color": "#283149"
+   },
+   "7,6": {
+    "label": "9↑27",
+    "color": "#2e7d32"
+   },
+   "6,6": {
+    "label": "10",
+    "color": "#283149"
+   },
+   "5,6": {
+    "label": "11",
+    "color": "#2f3a55"
+   },
+   "4,6": {
+    "label": "12",
+    "color": "#283149"
+   },
+   "3,6": {
+    "label": "13",
+    "color": "#2f3a55"
+   },
+   "2,6": {
+    "label": "14 🎲",
+    "color": "#b8962e"
+   },
+   "1,6": {
+    "label": "15",
+    "color": "#2f3a55"
+   },
+   "0,6": {
+    "label": "16",
+    "color": "#283149"
+   },
+   "0,5": {
+    "label": "17↓7",
+    "color": "#a33b3b"
+   },
+   "1,5": {
+    "label": "18",
+    "color": "#283149"
+   },
+   "2,5": {
+    "label": "19",
+    "color": "#2f3a55"
+   },
+   "3,5": {
+    "label": "20",
+    "color": "#283149"
+   },
+   "4,5": {
+    "label": "21↑42",
+    "color": "#2e7d32"
+   },
+   "5,5": {
+    "label": "22",
+    "color": "#283149"
+   },
+   "6,5": {
+    "label": "23",
+    "color": "#2f3a55"
+   },
+   "7,5": {
+    "label": "24",
+    "color": "#283149"
+   },
+   "7,4": {
+    "label": "25",
+    "color": "#2f3a55"
+   },
+   "6,4": {
+    "label": "26",
+    "color": "#283149"
+   },
+   "5,4": {
+    "label": "27",
+    "color": "#2f3a55"
+   },
+   "4,4": {
+    "label": "28",
+    "color": "#283149"
+   },
+   "3,4": {
+    "label": "29 ⏸",
+    "color": "#555b66"
+   },
+   "2,4": {
+    "label": "30",
+    "color": "#283149"
+   },
+   "1,4": {
+    "label": "31",
+    "color": "#2f3a55"
+   },
+   "0,4": {
+    "label": "32",
+    "color": "#283149"
+   },
+   "0,3": {
+    "label": "33↓12",
+    "color": "#a33b3b"
+   },
+   "1,3": {
+    "label": "34",
+    "color": "#283149"
+   },
+   "2,3": {
+    "label": "35",
+    "color": "#2f3a55"
+   },
+   "3,3": {
+    "label": "36↑52",
+    "color": "#2e7d32"
+   },
+   "4,3": {
+    "label": "37",
+    "color": "#2f3a55"
+   },
+   "5,3": {
+    "label": "38",
+    "color": "#283149"
+   },
+   "6,3": {
+    "label": "39",
+    "color": "#2f3a55"
+   },
+   "7,3": {
+    "label": "40",
+    "color": "#283149"
+   },
+   "7,2": {
+    "label": "41",
+    "color": "#2f3a55"
+   },
+   "6,2": {
+    "label": "42",
+    "color": "#283149"
+   },
+   "5,2": {
+    "label": "43",
+    "color": "#2f3a55"
+   },
+   "4,2": {
+    "label": "44 −3",
+    "color": "#b0603a"
+   },
+   "3,2": {
+    "label": "45",
+    "color": "#2f3a55"
+   },
+   "2,2": {
+    "label": "46",
+    "color": "#283149"
+   },
+   "1,2": {
+    "label": "47↓26",
+    "color": "#a33b3b"
+   },
+   "0,2": {
+    "label": "48",
+    "color": "#283149"
+   },
+   "0,1": {
+    "label": "49",
+    "color": "#2f3a55"
+   },
+   "1,1": {
+    "label": "50",
+    "color": "#283149"
+   },
+   "2,1": {
+    "label": "51",
+    "color": "#2f3a55"
+   },
+   "3,1": {
+    "label": "52",
+    "color": "#283149"
+   },
+   "4,1": {
+    "label": "53",
+    "color": "#2f3a55"
+   },
+   "5,1": {
+    "label": "54",
+    "color": "#283149"
+   },
+   "6,1": {
+    "label": "55 +2",
+    "color": "#3c7a3c"
+   },
+   "7,1": {
+    "label": "56",
+    "color": "#283149"
+   },
+   "7,0": {
+    "label": "57",
+    "color": "#2f3a55"
+   },
+   "6,0": {
+    "label": "58",
+    "color": "#283149"
+   },
+   "5,0": {
+    "label": "59",
+    "color": "#2f3a55"
+   },
+   "4,0": {
+    "label": "60",
+    "color": "#283149"
+   },
+   "3,0": {
+    "label": "61",
+    "color": "#2f3a55"
+   },
+   "2,0": {
+    "label": "62↓40",
+    "color": "#a33b3b"
+   },
+   "1,0": {
+    "label": "63",
+    "color": "#2f3a55"
+   },
+   "0,0": {
+    "label": "64",
+    "color": "#c9a227"
+   }
+  }
+ },
+ "pieces": [
+  {
+   "id": "pawn",
+   "name": {
+    "en": "Pawn",
+    "el": "Πιόνι"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "icon": "♟",
+   "props": {
+    "pos": 0,
+    "home": false
+   }
+  }
+ ],
+ "vars": {
+  "path": {
+   "start": [
+    "#0,7",
+    "#1,7",
+    "#2,7",
+    "#3,7",
+    "#4,7",
+    "#5,7",
+    "#6,7",
+    "#7,7",
+    "#7,6",
+    "#6,6",
+    "#5,6",
+    "#4,6",
+    "#3,6",
+    "#2,6",
+    "#1,6",
+    "#0,6",
+    "#0,5",
+    "#1,5",
+    "#2,5",
+    "#3,5",
+    "#4,5",
+    "#5,5",
+    "#6,5",
+    "#7,5",
+    "#7,4",
+    "#6,4",
+    "#5,4",
+    "#4,4",
+    "#3,4",
+    "#2,4",
+    "#1,4",
+    "#0,4",
+    "#0,3",
+    "#1,3",
+    "#2,3",
+    "#3,3",
+    "#4,3",
+    "#5,3",
+    "#6,3",
+    "#7,3",
+    "#7,2",
+    "#6,2",
+    "#5,2",
+    "#4,2",
+    "#3,2",
+    "#2,2",
+    "#1,2",
+    "#0,2",
+    "#0,1",
+    "#1,1",
+    "#2,1",
+    "#3,1",
+    "#4,1",
+    "#5,1",
+    "#6,1",
+    "#7,1",
+    "#7,0",
+    "#6,0",
+    "#5,0",
+    "#4,0",
+    "#3,0",
+    "#2,0",
+    "#1,0",
+    "#0,0"
+   ],
+   "hidden": true
+  },
+  "sp": {
+   "start": {
+    "4": {
+     "kind": "jump",
+     "to": 18,
+     "n": 1
+    },
+    "9": {
+     "kind": "jump",
+     "to": 27,
+     "n": 1
+    },
+    "21": {
+     "kind": "jump",
+     "to": 42,
+     "n": 1
+    },
+    "36": {
+     "kind": "jump",
+     "to": 52,
+     "n": 1
+    },
+    "17": {
+     "kind": "jump",
+     "to": 7,
+     "n": 1
+    },
+    "33": {
+     "kind": "jump",
+     "to": 12,
+     "n": 1
+    },
+    "47": {
+     "kind": "jump",
+     "to": 26,
+     "n": 1
+    },
+    "62": {
+     "kind": "jump",
+     "to": 40,
+     "n": 1
+    },
+    "14": {
+     "kind": "again",
+     "to": 0,
+     "n": 1
+    },
+    "29": {
+     "kind": "skip",
+     "to": 0,
+     "n": 1
+    },
+    "44": {
+     "kind": "back",
+     "to": 0,
+     "n": 3
+    },
+    "55": {
+     "kind": "forward",
+     "to": 0,
+     "n": 2
+    }
+   },
+   "hidden": true
+  }
+ },
+ "playerVars": {
+  "home": {
+   "start": 0,
+   "label": {
+    "en": "Home",
+    "el": "Σπίτι"
+   },
+   "icon": "🏁"
+  },
+  "skip": {
+   "start": false,
+   "label": {
+    "en": "Skips a turn",
+    "el": "Χάνει γύρο"
+   },
+   "icon": "⏸",
+   "flag": true
+  }
+ },
+ "zones": [
+  {
+   "id": "none",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  }
+ ],
+ "cards": [],
+ "procs": {
+  "go": [
+   {
+    "op": "let",
+    "name": "np",
+    "value": "min(np0, 64)"
+   },
+   {
+    "op": "let",
+    "name": "s",
+    "value": "get(sp, str(np))"
+   },
+   {
+    "op": "if",
+    "cond": "s != null",
+    "then": [
+     {
+      "op": "switch",
+      "on": "s.kind",
+      "cases": {
+       "jump": [
+        {
+         "op": "set",
+         "local": "np",
+         "value": "s.to"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} jumps to square {np}",
+          "el": "{p:me} πηγαίνει στο τετράγωνο {np}"
+         }
+        },
+        {
+         "op": "sound",
+         "name": "reveal"
+        }
+       ],
+       "forward": [
+        {
+         "op": "set",
+         "local": "np",
+         "value": "min(63, np + s.n)"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} moves {s.n} more",
+          "el": "{p:me} προχωρά {s.n} ακόμα"
+         }
+        }
+       ],
+       "back": [
+        {
+         "op": "set",
+         "local": "np",
+         "value": "max(1, np - s.n)"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} goes back {s.n}",
+          "el": "{p:me} γυρίζει πίσω {s.n}"
+         }
+        },
+        {
+         "op": "sound",
+         "name": "bad"
+        }
+       ],
+       "again": [
+        {
+         "op": "extraTurn"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} rolls again!",
+          "el": "{p:me} ξαναρίχνει!"
+         }
+        }
+       ],
+       "skip": [
+        {
+         "op": "set",
+         "pvar": "skip",
+         "value": true
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} will miss the next turn",
+          "el": "{p:me} χάνει τον επόμενο γύρο"
+         }
+        }
+       ],
+       "start": [
+        {
+         "op": "set",
+         "local": "np",
+         "value": 0
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} goes back to the start!",
+          "el": "{p:me} γυρίζει στην αρχή!"
+         }
+        },
+        {
+         "op": "sound",
+         "name": "bad"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "op": "set",
+    "piece": "pc",
+    "prop": "pos",
+    "value": "np"
+   },
+   {
+    "op": "if",
+    "cond": "np <= 0",
+    "then": [
+     {
+      "op": "removePiece",
+      "piece": "pc"
+     }
+    ],
+    "else": [
+     {
+      "op": "movePiece",
+      "piece": "pc",
+      "to": "path[np - 1]"
+     }
+    ]
+   },
+   {
+    "op": "if",
+    "cond": "np >= 64",
+    "then": [
+     {
+      "op": "set",
+      "piece": "pc",
+      "prop": "home",
+      "value": true
+     },
+     {
+      "op": "removePiece",
+      "piece": "pc"
+     },
+     {
+      "op": "add",
+      "pvar": "home",
+      "value": 1
+     },
+     {
+      "op": "log",
+      "text": {
+       "en": "{p:me} brings a piece home!",
+       "el": "{p:me} φέρνει ένα πιόνι στο τέρμα!"
+      }
+     },
+     {
+      "op": "sound",
+      "name": "good"
+     }
+    ]
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "if",
+   "cond": "me.skip",
+   "then": [
+    {
+     "op": "set",
+     "pvar": "skip",
+     "value": false
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} misses this turn",
+      "el": "{p:me} χάνει αυτόν τον γύρο"
+     }
+    },
+    {
+     "op": "endTurn"
+    }
+   ]
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "auto": false,
+   "as": "go0",
+   "prompt": {
+    "en": "Your turn",
+    "el": "Η σειρά σου"
+   },
+   "options": [
+    {
+     "id": "roll",
+     "label": {
+      "en": "🎲 Roll the dice",
+      "el": "🎲 Ρίξε τα ζάρια"
+     }
+    }
+   ]
+  },
+  {
+   "op": "roll",
+   "dice": 1,
+   "sides": 6,
+   "as": "r"
+  },
+  {
+   "op": "sound",
+   "name": "dice"
+  },
+  {
+   "op": "let",
+   "name": "t",
+   "value": "sum(r)"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} rolls {t}",
+    "el": "{p:me} φέρνει {t}"
+   }
+  },
+  {
+   "op": "let",
+   "name": "movable",
+   "value": "filter(piecesOf(me, 'pawn'), x => x.at != null && !x.home)"
+  },
+  {
+   "op": "let",
+   "name": "waiting",
+   "value": "filter(piecesOf(me, 'pawn'), x => x.at == null && !x.home)"
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "act",
+   "prompt": {
+    "en": "You rolled {t}",
+    "el": "Έφερες {t}"
+   },
+   "bot": "it == 'enter' ? 2 : 1",
+   "options": [
+    {
+     "id": "enter",
+     "label": {
+      "en": "Start a new piece",
+      "el": "Βγάλε νέο πιόνι"
+     },
+     "if": "len(waiting) > 0 && true",
+     "do": [
+      {
+       "op": "call",
+       "proc": "go",
+       "args": {
+        "pc": "first(waiting)",
+        "np0": "min(t, 64)"
+       }
+      }
+     ]
+    },
+    {
+     "id": "move",
+     "label": {
+      "en": "Move a piece",
+      "el": "Κίνησε πιόνι"
+     },
+     "if": "len(movable) > 0",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "piece",
+       "list": "movable",
+       "as": "pc",
+       "prompt": {
+        "en": "Move which piece {t} squares?",
+        "el": "Ποιο πιόνι κινείς {t} τετράγωνα;"
+       },
+       "bot": "(get(sp, str(it.pos + t)) != null && get(sp, str(it.pos + t)).kind == 'jump' ? (get(sp, str(it.pos + t)).to - it.pos - t) : 0) + it.pos * 0.1"
+      },
+      {
+       "op": "call",
+       "proc": "go",
+       "args": {
+        "pc": "pc",
+        "np0": "pc.pos + t"
+       }
+      }
+     ]
+    },
+    {
+     "id": "none",
+     "label": {
+      "en": "No move possible",
+      "el": "Καμία κίνηση"
+     },
+     "if": "len(movable) == 0 && !(len(waiting) > 0 && true)",
+     "do": []
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "contains(r, 6) && !me.skip",
+   "then": [
+    {
+     "op": "extraTurn"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} rolled a 6 and plays again",
+      "el": "{p:me} έφερε 6 και ξαναπαίζει"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "any(players(), p => p.home >= 1) || turnNo >= 600",
+  "winners": "any(players(), p => p.home >= 1) ? filter(players(), p => p.home >= 1) : best(players(), p => sum(piecesOf(p, 'pawn'), x => x.home ? 64 : x.pos))"
+ },
+ "bot": {
+  "eval": "sum(piecesOf(me, 'pawn'), x => x.home ? 64 : x.pos) / 64"
+ },
+ "rulesText": {
+  "en": "Roll 1 die and move one of your pieces forward along the track from square 1 to 64. Coloured squares are special: green arrows take you up, red arrows down, 🎲 rolls again, ⏸ misses a turn. Rolling a 6 gives another turn. The first to bring their piece to the end wins.",
+  "el": "Ρίξε το ζάρι και προχώρησε ένα πιόνι σου στη διαδρομή από το 1 ως το 64. Τα χρωματιστά τετράγωνα είναι ειδικά: τα πράσινα βέλη σε ανεβάζουν, τα κόκκινα σε κατεβάζουν, το 🎲 ξαναρίχνει, το ⏸ χάνει γύρο. Με 6 ξαναπαίζεις. Νικά όποιος φέρει πρώτος το πιόνι του στο τέρμα."
+ },
+ "blueprint": {
+  "kind": "race",
+  "params": {
+   "minPlayers": 2,
+   "maxPlayers": 4,
+   "length": 64,
+   "width": 8,
+   "dice": 1,
+   "sides": 6,
+   "piecesPerPlayer": 1,
+   "enterOn": 0,
+   "capture": false,
+   "exactFinish": false,
+   "extraRollOn": 6,
+   "music": "calm",
+   "specials": [
+    {
+     "at": 4,
+     "kind": "jump",
+     "to": 18,
+     "n": 1
+    },
+    {
+     "at": 9,
+     "kind": "jump",
+     "to": 27,
+     "n": 1
+    },
+    {
+     "at": 21,
+     "kind": "jump",
+     "to": 42,
+     "n": 1
+    },
+    {
+     "at": 36,
+     "kind": "jump",
+     "to": 52,
+     "n": 1
+    },
+    {
+     "at": 17,
+     "kind": "jump",
+     "to": 7,
+     "n": 1
+    },
+    {
+     "at": 33,
+     "kind": "jump",
+     "to": 12,
+     "n": 1
+    },
+    {
+     "at": 47,
+     "kind": "jump",
+     "to": 26,
+     "n": 1
+    },
+    {
+     "at": 62,
+     "kind": "jump",
+     "to": 40,
+     "n": 1
+    },
+    {
+     "at": 14,
+     "kind": "again",
+     "to": 0,
+     "n": 1
+    },
+    {
+     "at": 29,
+     "kind": "skip",
+     "to": 0,
+     "n": 1
+    },
+    {
+     "at": 44,
+     "kind": "back",
+     "to": 0,
+     "n": 3
+    },
+    {
+     "at": 55,
+     "kind": "forward",
+     "to": 0,
+     "n": 2
+    }
+   ],
+   "maxTurns": 600
+  }
+ }
+}

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Board Game Studio — beginner's guide</title>
+<style>
+pre{background:#2b2b33;color:#f0f0f0;padding:8px 12px;border-radius:6px;font-size:14px}
+body{font-family:"Segoe UI",Arial,sans-serif;max-width:860px;margin:30px auto;padding:0 20px;line-height:1.6;color:#2b2420;background:#faf8f2}
+h1{color:#8a4b14}h2{color:#8a4b14;border-bottom:2px solid #e3b04b;padding-bottom:4px;margin-top:34px}
+.step{background:#fff;border:1px solid #e6dcc6;border-radius:12px;padding:14px 18px;margin:14px 0}
+.n{display:inline-block;background:#e3b04b;color:#1b1408;border-radius:50%;width:30px;height:30px;text-align:center;line-height:30px;font-weight:bold;margin-right:8px}
+.tip{background:#eef7ee;border-left:4px solid #3a9a5b;padding:8px 14px;border-radius:6px}
+.warn{background:#fff4e5;border-left:4px solid #d08a1e;padding:8px 14px;border-radius:6px}
+kbd,b.k{background:#eee;border:1px solid #ccc;border-radius:4px;padding:0 5px;font-family:inherit}
+td,th{border:1px solid #e0d6c0;padding:6px 10px;vertical-align:top}table{border-collapse:collapse;background:#fff}
+</style></head><body>
+<h1>Board Game Studio — make a board game app without programming</h1>
+<p>Give the Studio a board game rulebook (PDF) and pictures of the cards. Its built-in AI reads the rules, cuts out
+the cards, writes the game, tests it with computer players and makes an Android app. The app plays against the computer,
+online or on the same Wi-Fi with friends, with voice chat, music, in English and Greek.</p>
+
+<h2>Starting (once)</h2>
+<div class="step"><span class="n">1</span>Unzip <b>BoardGameStudio-portable-win-x64.zip</b> into a simple folder, for example <b>C:\BoardGameStudio</b>.
+<p class="tip">Avoid Greek letters and spaces in the folder name — the Android tools cannot handle them.</p></div>
+<div class="step"><span class="n">2</span>Double-click <b>BoardGameStudio.exe</b>.
+<p class="warn">If Windows shows "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>.</p></div>
+<div class="step"><span class="n">3</span>The first time it asks to download the tools (about 190 MB) and the AI chosen for your computer
+(2 to 18 GB, depending on your graphics card and memory). Click <b>Yes</b>. Everything goes into the Studio's own folder;
+you can keep working while it downloads.</div>
+
+<h2>Making a game — the Home screen</h2>
+<div class="step"><span class="n">1</span>Click <b>＋ New game</b> and type the game's name.</div>
+<div class="step"><span class="n">2</span><b>Drop</b> the rulebook PDF and the card sheets or photos on the dotted box (or click it to choose them).
+<p class="tip">Photos: take them from straight above, on a plain table, with good light. Several cards per photo is fine.</p></div>
+<div class="step"><span class="n">3</span>Press <b>✨ Build my game</b> and wait. The steps get a ✔ one by one: read the manual, understand the game,
+prepare the pictures, write the rules, test with computer players and fix, make the app. Small games take a few minutes,
+big ones up to an hour. <b>Stop</b> and <b>Continue where it stopped</b> are always possible.</div>
+<div class="step"><span class="n">4</span>Press <b>▶ Play it on this PC</b> to try it in your browser exactly as on the phone.
+Then press <b>📱 Send to my phone</b>: a QR code appears. Connect the phone to the <b>same Wi-Fi</b>, point the camera at the code,
+tap the link, <b>Download the game</b>, open the file and tap <b>Install</b>.
+<p class="warn">The phone may say it does not allow apps from this source: tap <b>Settings</b> → allow → go back → <b>Install</b>.
+If Windows asks about the firewall, click <b>Allow</b>.</p></div>
+<div class="step"><span class="n">5</span>Something not as in the book? Write it in the box <b>Tell the AI</b>, for example
+<i>"the hero moves as many squares as the two dice show"</i> or <i>"the Princess is worth 8"</i>, and press <b>Change it</b>.
+The AI changes the game and the computer players test it again.</div>
+
+<h2>The AI</h2>
+<p>The built-in AI (Qwen3.5) runs on your computer, without internet. The bigger your graphics card, the bigger and better the model:</p>
+<table><tr><th>Your PC</th><th>Model</th></tr>
+<tr><td>Weak PC, no graphics card</td><td>Qwen3.5 2B</td></tr>
+<tr><td>16 GB memory or a 4–6 GB graphics card</td><td>Qwen3.5 4B</td></tr>
+<tr><td>8–12 GB graphics card</td><td>Qwen3.5 9B</td></tr>
+<tr><td>32 GB memory or more</td><td>Qwen3.5 35B-A3B</td></tr>
+<tr><td>16 GB graphics card</td><td>Qwen3.5 27B (compressed)</td></tr>
+<tr><td>24 GB graphics card</td><td>Qwen3.5 27B</td></tr></table>
+<p>In <b>Settings → AI</b> you can choose another size, use Ollama, or an online AI with your own key (better for very big games;
+then the rulebook is sent to that service).</p>
+<p class="warn">Be realistic: simple card and dice games usually come out right. Big games like HeroQuest come out playable but
+partly different from the book. Use the <b>Tell the AI</b> box, a bigger model, or <b>Show all steps (advanced)</b> to finish the details yourself.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>Every game is in the <b>Games</b> folder next to the Studio. The file <b>release.keystore</b> in it signs the app — <b>keep it</b>:
+updates of the app must be signed with the same key.</li>
+<li>Send the <i>.apk</i> file (in the game's <i>out</i> folder) to friends by Viber, e-mail or Google Drive.</li>
+<li><b>Settings → Repair tools</b> downloads the tools again if something breaks.</li>
+<li>The Studio updates itself when a new version is out; your games, tools and AI stay.</li>
+</ul>
+</body></html>

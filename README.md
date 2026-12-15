@@ -1,0 +1,120 @@
+# AI Board Game Creator (Board Game Studio)
+
+Turn a board game **rulebook (PDF)** and **card pictures** into an **Android app** you can play against the
+computer, over the Internet or on the same Wi-Fi — without programming.
+
+Drop the files in, press **✨ Build my game**, and a built-in AI reads the manual, cuts out the cards, writes the
+rules, lets computer players test them, fixes what goes wrong and makes the app. Everything runs **offline on your
+own Windows PC**: no Ollama, no account, no internet needed after the first downloads.
+
+![Home screen](docs/screenshots/home.png)
+
+## Download and start
+
+1. Download **`BoardGameStudio-portable-win-x64.zip`** from the [latest release](https://github.com/polemarxos/AI-board-game-creator/releases/latest).
+2. Unzip it into a simple folder, for example `C:\BoardGameStudio` (avoid Greek letters and spaces in the folder name —
+   the Android tools cannot handle them; if you do, the Studio keeps its files in `C:\BoardGameStudio` instead).
+3. Double-click **`BoardGameStudio.exe`**. Nothing is installed in Windows; .NET is included.
+4. The first time, the Studio offers to download, **into its own folder**:
+   - the app-making tools (about 190 MB): Java runtime, Google's Android packaging files, Poppler for PDFs;
+   - the built-in AI chosen for your PC (see the table below).
+
+To remove everything, delete the folder. To move it, move the folder.
+
+## How it works
+
+| Step | What you do | What the Studio does |
+|---|---|---|
+| 1 | **＋ New game**, give it a name | Makes a folder in `Games\` |
+| 2 | **Drop** the rulebook PDF and card sheets / photos | Copies them into the game |
+| 3 | **✨ Build my game** | Reads the manual → understands the game → cuts and names the cards → writes the rules → computer players test them and the AI fixes the problems → makes the app |
+| 4 | **▶ Play it on this PC** / **📱 Send to my phone** | Opens the game in your browser / shows a QR code; scan it with the phone on the same Wi-Fi to install |
+| 5 | **Tell the AI what's wrong**, e.g. *"the hero moves with two dice"* | Changes the game and tests it again |
+
+Every step is saved, so **Continue where it stopped** goes on after a stop. **Show all steps (advanced)** opens the
+full toolbox: cut cards by hand, the Game Maker card table, the rules editor, automatic tests, build options.
+
+### Ready-made game types
+
+Small AI models are much better at *filling in settings* than at *writing programs*, so the AI first decides what kind
+of game the rulebook describes and fills in a tested, ready-made game type:
+
+| Type | Like |
+|---|---|
+| Draw and play / Match the top card / Play and refill / Push-your-luck dice | Love Letter, UNO, simple point games, Pig |
+| Dungeon crawler | HeroQuest |
+| Roll and move race | Ludo, Snakes & Ladders |
+| Trick-taking | Hearts, Whist |
+| Set collection | Sushi Go, Rummy-like |
+| Deck-builder | Dominion |
+| Area control | Risk |
+
+Games that fit none of these are written in the full rules format ([docs/RULES-FORMAT.md](docs/RULES-FORMAT.md)) — that
+works best with a big model or the online AI.
+
+## The built-in AI
+
+The Studio uses **Qwen3.5** models (llama.cpp through [LLamaSharp](https://github.com/SciSharp/LLamaSharp)). One model
+both writes the rules and reads the card pictures. It picks the size from your graphics card memory (VRAM) and RAM
+and downloads it from Hugging Face into `models\`:
+
+| Your PC | Model | Download |
+|---|---|---|
+| Weak PC (8 GB RAM, no graphics card) | Qwen3.5 2B | 2.0 GB |
+| 16 GB RAM, or a 4–6 GB graphics card | Qwen3.5 4B | 3.4 GB |
+| 8–12 GB graphics card | Qwen3.5 9B | 6.6 GB |
+| 32 GB RAM or more, small or no graphics card | Qwen3.5 35B-A3B | 22.9 GB |
+| 16 GB graphics card | Qwen3.5 27B (Q3_K_M) | 14.4 GB |
+| 24 GB graphics card or more | Qwen3.5 27B (Q4_K_M) | 17.7 GB |
+
+- Graphics cards are used through **Vulkan** (NVIDIA, AMD and Intel); without one it runs on the processor.
+- The AI's answers are forced into valid JSON (llama.cpp grammars), so "the model gave broken JSON" cannot happen.
+- You can choose another size, or switch to **Ollama** or an **online AI with your own API key** (Anthropic Claude or
+  any OpenAI-compatible service) in **Settings → AI**. The online AI is off by default; when on, the rulebook text and
+  pictures are sent to that service. The key is stored encrypted for your Windows user.
+
+**Be realistic:** simple card and dice games usually come out right. Big games come out playable but partly different
+from the book with a home-PC model — then tell the AI what's wrong, use a bigger model, or the online AI.
+
+## The phone apps
+
+- Play against computer players (easy / normal / hard), online with friends (password lobbies), or on the same Wi-Fi.
+- Voice chat, reconnect (a computer player takes over a dropped player), music, English and Greek.
+- Hidden cards stay hidden in multiplayer; computer players never look at cards they could not see.
+- Android 5.0 and newer. The app is signed with a key kept in the game folder (`release.keystore`) — **keep it**:
+  updates of the app must be signed with the same key.
+
+## Folders (all inside the Studio folder)
+
+| Folder | Contents |
+|---|---|
+| `Games\<game>\` | `sources\` (your files), `game\` (what goes into the app), `out\` (the APKs), `design.json` / `blueprint.json`, `release.keystore` |
+| `tools\` | `java\`, `android\` (android.jar, aapt2, zipalign, apksigner), `poppler\`, `platform-tools\` (adb, only for USB installs) |
+| `models\` | the AI models |
+| `data\` | settings |
+
+**Settings → Repair tools** downloads the tools again. Updates: the Studio checks GitHub for a new version when it
+starts (can be switched off) and replaces only its program files — games, tools and models stay.
+
+## Command line
+
+```
+BoardGameStudio --new       "C:\BoardGameStudio\Games\mygame" "My Game"
+BoardGameStudio --autobuild "C:\BoardGameStudio\Games\mygame" [settings | ollama:MODEL | gguf:MODEL.gguf] [fromStep 1-6] [noapk]
+BoardGameStudio --change    "C:\BoardGameStudio\Games\mygame" "the hero moves with two dice"
+BoardGameStudio --check     "C:\BoardGameStudio\Games\mygame"
+BoardGameStudio --build     "C:\BoardGameStudio\Games\mygame"
+BoardGameStudio --blueprint dungeon example game.json
+BoardGameStudio --tools [repair]
+```
+
+## Building from source
+
+- Windows: .NET 10 SDK, then `dotnet publish BoardGameStudio.vbproj -c Release -o dist\BoardGameStudio`.
+- The app code that runs on the phone is precompiled (`Runtime/android/classes.dex`); to rebuild it after changing
+  `MainActivity.java` or `Lan.java`, run `Runtime/android/build-dex.sh` (needs a JDK and Android build-tools).
+- Tests (Linux or Windows): `node tests/sim.js Samples/love-letter-classic.json 50 3`, `node tests/simall.js`,
+  `dotnet run --project tests/blueprints`.
+- `tests/check` is a Linux build of the same sources (Mono) used to run the whole pipeline in CI.
+
+Game rulebooks and pictures you use belong to their owners — make apps of games you own, for your own use.

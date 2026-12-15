@@ -1,0 +1,31 @@
+{
+  "format": "bgs-1",
+  "id": "pigdice",
+  "title": { "en": "Pig (dice sample)", "el": "Γουρούνι (δείγμα με ζάρια)" },
+  "players": { "min": 2, "max": 6 },
+  "theme": { "music": "calm", "bg": "#1d3326", "accent": "#f2c14e" },
+  "vars": { "goal": { "start": 50, "label": { "en": "Goal", "el": "Στόχος" }, "show": true } },
+  "playerVars": { "score": { "start": 0, "label": { "en": "Score", "el": "Πόντοι" }, "icon": "★" } },
+  "zones": [ { "id": "none", "scope": "shared", "show": "count", "hidden": true } ],
+  "cards": [],
+  "turn": [
+    { "op": "let", "name": "total", "value": 0 },
+    { "op": "let", "name": "go", "value": true },
+    { "op": "repeat", "while": "go", "do": [
+      { "op": "roll", "dice": 1, "sides": 6, "as": "r" },
+      { "op": "if", "cond": "r[0] == 1",
+        "then": [ { "op": "log", "text": { "en": "{p:me} rolls a 1 and loses {total} points!", "el": "{p:me} φέρνει 1 και χάνει {total} πόντους!" } },
+                  { "op": "set", "local": "total", "value": 0 }, { "op": "set", "local": "go", "value": false } ],
+        "else": [ { "op": "add", "local": "total", "value": "r[0]" },
+          { "op": "choose", "kind": "action", "as": "act", "prompt": { "en": "Turn total: {total}", "el": "Σύνολο γύρου: {total}" },
+            "bot": "it == 'hold' ? (total >= 20 || me.score + total >= goal ? 1 : 0) : (total < 20 ? 1 : 0)",
+            "options": [
+              { "id": "roll", "label": { "en": "Roll again", "el": "Ξαναρίξε" } },
+              { "id": "hold", "label": { "en": "Hold", "el": "Κράτα" }, "do": [ { "op": "set", "local": "go", "value": false } ] } ] } ] }
+    ] },
+    { "op": "add", "pvar": "score", "value": "total" },
+    { "op": "if", "cond": "total > 0", "then": [ { "op": "log", "text": { "en": "{p:me} banks {total} (now {me.score})", "el": "{p:me} κρατάει {total} (σύνολο {me.score})" } } ] }
+  ],
+  "end": { "when": "any(players(), p => p.score >= goal)", "winners": "filter(players(), p => p.score >= goal)" },
+  "bot": { "eval": "me.score / goal", "maxOps": 3000 }
+}

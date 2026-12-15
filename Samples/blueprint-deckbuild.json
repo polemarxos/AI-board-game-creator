@@ -1,0 +1,1256 @@
+{
+ "format": "bgs-1",
+ "id": "bpdeckbuild",
+ "title": {
+  "en": "Kingdom Builder (blueprint sample)",
+  "el": "Χτίσε το Βασίλειο (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "medieval",
+  "bg": "#2b2320",
+  "accent": "#e0b15a",
+  "cardRatio": 1.4
+ },
+ "zones": [
+  {
+   "id": "pool",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "trash",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "deck",
+   "scope": "player",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  },
+  {
+   "id": "play",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "In play",
+    "el": "Στο παιχνίδι"
+   }
+  },
+  {
+   "id": "discard",
+   "scope": "player",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Discard",
+    "el": "Πεταμένες"
+   }
+  },
+  {
+   "id": "pile_copper",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Copper 🪙0",
+    "el": "Χαλκός 🪙0"
+   }
+  },
+  {
+   "id": "pile_silver",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Silver 🪙3",
+    "el": "Ασήμι 🪙3"
+   }
+  },
+  {
+   "id": "pile_gold",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Gold 🪙6",
+    "el": "Χρυσός 🪙6"
+   }
+  },
+  {
+   "id": "pile_estate",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Estate 🪙2",
+    "el": "Κτήμα 🪙2"
+   }
+  },
+  {
+   "id": "pile_duchy",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Duchy 🪙5",
+    "el": "Δουκάτο 🪙5"
+   }
+  },
+  {
+   "id": "pile_province",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Province 🪙8",
+    "el": "Επαρχία 🪙8"
+   }
+  },
+  {
+   "id": "pile_village",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Village 🪙3",
+    "el": "Χωριό 🪙3"
+   }
+  },
+  {
+   "id": "pile_smithy",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Smithy 🪙4",
+    "el": "Σιδηρουργείο 🪙4"
+   }
+  },
+  {
+   "id": "pile_market",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Market 🪙5",
+    "el": "Αγορά 🪙5"
+   }
+  },
+  {
+   "id": "pile_chapel",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Chapel 🪙2",
+    "el": "Παρεκκλήσι 🪙2"
+   }
+  },
+  {
+   "id": "pile_workshop",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Workshop 🪙3",
+    "el": "Εργαστήριο 🪙3"
+   }
+  },
+  {
+   "id": "pile_festival",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Festival 🪙5",
+    "el": "Γιορτή 🪙5"
+   }
+  }
+ ],
+ "startZone": "pool",
+ "cards": [
+  {
+   "id": "copper",
+   "name": {
+    "en": "Copper",
+    "el": "Χαλκός"
+   },
+   "count": 30,
+   "zone": "pile_copper",
+   "color": "#b87333",
+   "props": {
+    "kind": "treasure",
+    "cost": 0,
+    "coins": 1,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+1 coin. Cost 0.",
+    "el": "+1 νόμισμα. Κόστος 0."
+   }
+  },
+  {
+   "id": "copper_s",
+   "name": {
+    "en": "Copper",
+    "el": "Χαλκός"
+   },
+   "count": 7,
+   "perPlayer": true,
+   "zone": "pool",
+   "color": "#b87333",
+   "props": {
+    "kind": "treasure",
+    "cost": 0,
+    "coins": 1,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+1 coin. Cost 0.",
+    "el": "+1 νόμισμα. Κόστος 0."
+   }
+  },
+  {
+   "id": "silver",
+   "name": {
+    "en": "Silver",
+    "el": "Ασήμι"
+   },
+   "count": 30,
+   "zone": "pile_silver",
+   "color": "#9ea7b3",
+   "props": {
+    "kind": "treasure",
+    "cost": 3,
+    "coins": 2,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+2 coins. Cost 3.",
+    "el": "+2 νομίσματα. Κόστος 3."
+   }
+  },
+  {
+   "id": "gold",
+   "name": {
+    "en": "Gold",
+    "el": "Χρυσός"
+   },
+   "count": 20,
+   "zone": "pile_gold",
+   "color": "#d4af37",
+   "props": {
+    "kind": "treasure",
+    "cost": 6,
+    "coins": 3,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+3 coins. Cost 6.",
+    "el": "+3 νομίσματα. Κόστος 6."
+   }
+  },
+  {
+   "id": "estate",
+   "name": {
+    "en": "Estate",
+    "el": "Κτήμα"
+   },
+   "count": 8,
+   "zone": "pile_estate",
+   "color": "#4f8a3c",
+   "props": {
+    "kind": "victory",
+    "cost": 2,
+    "coins": 0,
+    "points": 1,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "1 victory point. Cost 2.",
+    "el": "1 πόντος νίκης. Κόστος 2."
+   }
+  },
+  {
+   "id": "estate_s",
+   "name": {
+    "en": "Estate",
+    "el": "Κτήμα"
+   },
+   "count": 3,
+   "perPlayer": true,
+   "zone": "pool",
+   "color": "#4f8a3c",
+   "props": {
+    "kind": "victory",
+    "cost": 2,
+    "coins": 0,
+    "points": 1,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "1 victory point. Cost 2.",
+    "el": "1 πόντος νίκης. Κόστος 2."
+   }
+  },
+  {
+   "id": "duchy",
+   "name": {
+    "en": "Duchy",
+    "el": "Δουκάτο"
+   },
+   "count": 8,
+   "zone": "pile_duchy",
+   "color": "#3d7a2c",
+   "props": {
+    "kind": "victory",
+    "cost": 5,
+    "coins": 0,
+    "points": 3,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "3 victory points. Cost 5.",
+    "el": "3 πόντοι νίκης. Κόστος 5."
+   }
+  },
+  {
+   "id": "province",
+   "name": {
+    "en": "Province",
+    "el": "Επαρχία"
+   },
+   "count": 8,
+   "zone": "pile_province",
+   "color": "#2c5e1e",
+   "props": {
+    "kind": "victory",
+    "cost": 8,
+    "coins": 0,
+    "points": 6,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "6 victory points. Cost 8.",
+    "el": "6 πόντοι νίκης. Κόστος 8."
+   }
+  },
+  {
+   "id": "village",
+   "name": {
+    "en": "Village",
+    "el": "Χωριό"
+   },
+   "count": 10,
+   "zone": "pile_village",
+   "color": "#c98b4e",
+   "props": {
+    "kind": "action",
+    "cost": 3,
+    "coins": 0,
+    "points": 0,
+    "draw": 1,
+    "actions": 2,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+1 card, +2 actions. Cost 3.",
+    "el": "+1 κάρτα, +2 ενέργειες. Κόστος 3."
+   }
+  },
+  {
+   "id": "smithy",
+   "name": {
+    "en": "Smithy",
+    "el": "Σιδηρουργείο"
+   },
+   "count": 10,
+   "zone": "pile_smithy",
+   "color": "#7a5a3a",
+   "props": {
+    "kind": "action",
+    "cost": 4,
+    "coins": 0,
+    "points": 0,
+    "draw": 3,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+3 cards. Cost 4.",
+    "el": "+3 κάρτες. Κόστος 4."
+   }
+  },
+  {
+   "id": "market",
+   "name": {
+    "en": "Market",
+    "el": "Αγορά"
+   },
+   "count": 10,
+   "zone": "pile_market",
+   "color": "#b5654a",
+   "props": {
+    "kind": "action",
+    "cost": 5,
+    "coins": 1,
+    "points": 0,
+    "draw": 1,
+    "actions": 1,
+    "buys": 1,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+1 card, +1 action, +1 buy, +1 coin. Cost 5.",
+    "el": "+1 κάρτα, +1 ενέργεια, +1 αγορά, +1 νόμισμα. Κόστος 5."
+   }
+  },
+  {
+   "id": "chapel",
+   "name": {
+    "en": "Chapel",
+    "el": "Παρεκκλήσι"
+   },
+   "count": 10,
+   "zone": "pile_chapel",
+   "color": "#8a8fa8",
+   "props": {
+    "kind": "action",
+    "cost": 2,
+    "coins": 0,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 4,
+    "gain": 0
+   },
+   "text": {
+    "en": "remove up to 4 cards from your hand. Cost 2.",
+    "el": "πέτα έως 4 κάρτες από το χέρι σου. Κόστος 2."
+   }
+  },
+  {
+   "id": "workshop",
+   "name": {
+    "en": "Workshop",
+    "el": "Εργαστήριο"
+   },
+   "count": 10,
+   "zone": "pile_workshop",
+   "color": "#9a7b4f",
+   "props": {
+    "kind": "action",
+    "cost": 3,
+    "coins": 0,
+    "points": 0,
+    "draw": 0,
+    "actions": 0,
+    "buys": 0,
+    "trash": 0,
+    "gain": 4
+   },
+   "text": {
+    "en": "gain a card costing up to 4. Cost 3.",
+    "el": "πάρε μια κάρτα που κοστίζει έως 4. Κόστος 3."
+   }
+  },
+  {
+   "id": "festival",
+   "name": {
+    "en": "Festival",
+    "el": "Γιορτή"
+   },
+   "count": 10,
+   "zone": "pile_festival",
+   "color": "#d06a8a",
+   "props": {
+    "kind": "action",
+    "cost": 5,
+    "coins": 2,
+    "points": 0,
+    "draw": 0,
+    "actions": 2,
+    "buys": 1,
+    "trash": 0,
+    "gain": 0
+   },
+   "text": {
+    "en": "+2 actions, +1 buy, +2 coins. Cost 5.",
+    "el": "+2 ενέργειες, +1 αγορά, +2 νομίσματα. Κόστος 5."
+   }
+  }
+ ],
+ "vars": {
+  "piles": {
+   "start": [
+    "pile_copper",
+    "pile_silver",
+    "pile_gold",
+    "pile_estate",
+    "pile_duchy",
+    "pile_province",
+    "pile_village",
+    "pile_smithy",
+    "pile_market",
+    "pile_chapel",
+    "pile_workshop",
+    "pile_festival"
+   ],
+   "hidden": true
+  }
+ },
+ "playerVars": {
+  "vp": {
+   "start": 0,
+   "label": {
+    "en": "Victory points",
+    "el": "Πόντοι νίκης"
+   },
+   "icon": "🏆"
+  },
+  "coins": {
+   "start": 0,
+   "label": {
+    "en": "Coins",
+    "el": "Νομίσματα"
+   },
+   "icon": "🪙"
+  },
+  "actions": {
+   "start": 0,
+   "hidden": true
+  },
+  "buys": {
+   "start": 0,
+   "hidden": true
+  }
+ },
+ "procs": {
+  "draw": [
+   {
+    "op": "repeat",
+    "times": "n",
+    "do": [
+     {
+      "op": "if",
+      "cond": "count(zone('deck', me)) == 0",
+      "then": [
+       {
+        "op": "move",
+        "from": "discard",
+        "to": "deck",
+        "pick": "all"
+       },
+       {
+        "op": "shuffle",
+        "zone": "deck"
+       }
+      ]
+     },
+     {
+      "op": "if",
+      "cond": "count(zone('deck', me)) > 0",
+      "then": [
+       {
+        "op": "move",
+        "from": "deck",
+        "to": "hand"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "fx": [
+   {
+    "op": "add",
+    "pvar": "coins",
+    "value": "c.coins"
+   },
+   {
+    "op": "add",
+    "pvar": "actions",
+    "value": "c.actions"
+   },
+   {
+    "op": "add",
+    "pvar": "buys",
+    "value": "c.buys"
+   },
+   {
+    "op": "if",
+    "cond": "c.draw > 0",
+    "then": [
+     {
+      "op": "call",
+      "proc": "draw",
+      "args": {
+       "n": "c.draw"
+      }
+     }
+    ]
+   },
+   {
+    "op": "if",
+    "cond": "c.trash > 0 && count(zone('hand', me)) > 0",
+    "then": [
+     {
+      "op": "choose",
+      "kind": "cards",
+      "from": "hand",
+      "min": 0,
+      "max": "c.trash",
+      "as": "tr",
+      "prompt": {
+       "en": "Remove up to {c.trash} cards from the game",
+       "el": "Πέτα έως {c.trash} κάρτες από το παιχνίδι"
+      },
+      "bot": "sum(it, x => (x.kind == 'victory' ? 2 : 0) + (x.kind == 'treasure' && x.cost == 0 ? 1.5 : -3) + (x.points > 0 ? -5 : 0))"
+     },
+     {
+      "op": "move",
+      "cards": "tr",
+      "to": "trash"
+     }
+    ]
+   },
+   {
+    "op": "if",
+    "cond": "c.gain > 0",
+    "then": [
+     {
+      "op": "let",
+      "name": "offer",
+      "value": "filter(map(piles, z => top(z)), x => x != null && x.cost <= c.gain)"
+     },
+     {
+      "op": "if",
+      "cond": "len(offer) > 0",
+      "then": [
+       {
+        "op": "choose",
+        "kind": "card",
+        "list": "offer",
+        "as": "gn",
+        "prompt": {
+         "en": "Gain a card costing up to {c.gain}",
+         "el": "Πάρε μια κάρτα έως {c.gain}"
+        },
+        "bot": "it.cost + it.points"
+       },
+       {
+        "op": "move",
+        "cards": "gn",
+        "to": "discard"
+       },
+       {
+        "op": "log",
+        "text": {
+         "en": "{p:me} gains {c:gn}",
+         "el": "{p:me} παίρνει {c:gn}"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "score": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "set",
+      "pvar": "vp",
+      "of": "p",
+      "value": "sum(concat(zone('deck', p), zone('hand', p), zone('discard', p), zone('play', p)), c => c.points)"
+     }
+    ]
+   }
+  ]
+ },
+ "setup": [
+  {
+   "op": "forEach",
+   "list": "players()",
+   "as": "p",
+   "do": [
+    {
+     "op": "move",
+     "cards": "slice(filter(zone('pool'), c => c.type == 'copper_s'), 0, 7)",
+     "to": "deck",
+     "toOf": "p"
+    },
+    {
+     "op": "move",
+     "cards": "slice(filter(zone('pool'), c => c.type == 'estate_s'), 0, 3)",
+     "to": "deck",
+     "toOf": "p"
+    },
+    {
+     "op": "shuffle",
+     "zone": "deck",
+     "of": "p"
+    },
+    {
+     "op": "call",
+     "proc": "draw",
+     "me": "p",
+     "args": {
+      "n": 5
+     }
+    }
+   ]
+  },
+  {
+   "op": "call",
+   "proc": "score"
+  }
+ ],
+ "turn": [
+  {
+   "op": "set",
+   "pvar": "actions",
+   "value": 1
+  },
+  {
+   "op": "set",
+   "pvar": "buys",
+   "value": 1
+  },
+  {
+   "op": "set",
+   "pvar": "coins",
+   "value": 0
+  },
+  {
+   "op": "let",
+   "name": "go",
+   "value": true
+  },
+  {
+   "op": "repeat",
+   "while": "go",
+   "do": [
+    {
+     "op": "if",
+     "cond": "me.actions <= 0 || none(zone('hand', me), c => c.kind == 'action')",
+     "then": [
+      {
+       "op": "set",
+       "local": "go",
+       "value": false
+      }
+     ],
+     "else": [
+      {
+       "op": "choose",
+       "kind": "card",
+       "from": "hand",
+       "filter": "it.kind == 'action'",
+       "as": "a",
+       "optional": true,
+       "passLabel": {
+        "en": "Done with actions",
+        "el": "Τέλος ενεργειών"
+       },
+       "prompt": {
+        "en": "Play an action card ({me.actions} left)",
+        "el": "Παίξε κάρτα ενέργειας (μένουν {me.actions})"
+       },
+       "bot": "it.actions * 3 + it.draw * 2 + it.coins + it.buys + it.gain * 0.3 + it.trash * 0.5",
+       "botPass": "-1"
+      },
+      {
+       "op": "if",
+       "cond": "a == null",
+       "then": [
+        {
+         "op": "set",
+         "local": "go",
+         "value": false
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "cards": "a",
+         "to": "play"
+        },
+        {
+         "op": "add",
+         "pvar": "actions",
+         "value": -1
+        },
+        {
+         "op": "sound",
+         "name": "card"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} plays {c:a}",
+          "el": "{p:me} παίζει {c:a}"
+         }
+        },
+        {
+         "op": "call",
+         "proc": "fx",
+         "args": {
+          "c": "a"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "let",
+   "name": "tr",
+   "value": "filter(zone('hand', me), c => c.kind == 'treasure')"
+  },
+  {
+   "op": "move",
+   "cards": "tr",
+   "to": "play"
+  },
+  {
+   "op": "add",
+   "pvar": "coins",
+   "value": "sum(tr, c => c.coins)"
+  },
+  {
+   "op": "set",
+   "local": "go",
+   "value": true
+  },
+  {
+   "op": "repeat",
+   "while": "go",
+   "do": [
+    {
+     "op": "let",
+     "name": "offer",
+     "value": "filter(map(piles, z => top(z)), c => c != null && c.cost <= me.coins)"
+    },
+    {
+     "op": "if",
+     "cond": "me.buys <= 0 || len(offer) == 0",
+     "then": [
+      {
+       "op": "set",
+       "local": "go",
+       "value": false
+      }
+     ],
+     "else": [
+      {
+       "op": "choose",
+       "kind": "card",
+       "list": "offer",
+       "as": "b",
+       "optional": true,
+       "passLabel": {
+        "en": "Buy nothing more",
+        "el": "Τέλος αγορών"
+       },
+       "prompt": {
+        "en": "Buy a card ({me.coins} coins)",
+        "el": "Αγόρασε κάρτα ({me.coins} νομίσματα)"
+       },
+       "bot": "it.points * (turnNo > 40 ? 3 : 1.2) + it.coins * 2.2 + it.draw * 1.6 + it.actions * 1.2 + it.cost * 0.4 + (it.trash > 0 && turnNo < 10 ? 2 : 0) - (it.points > 0 && it.coins == 0 && turnNo < 24 ? 6 : 0)",
+       "botPass": "0.5"
+      },
+      {
+       "op": "if",
+       "cond": "b == null",
+       "then": [
+        {
+         "op": "set",
+         "local": "go",
+         "value": false
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "cards": "b",
+         "to": "discard"
+        },
+        {
+         "op": "add",
+         "pvar": "coins",
+         "value": "-b.cost"
+        },
+        {
+         "op": "add",
+         "pvar": "buys",
+         "value": -1
+        },
+        {
+         "op": "sound",
+         "name": "coin"
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} buys {c:b}",
+          "el": "{p:me} αγοράζει {c:b}"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "move",
+   "from": "hand",
+   "to": "discard",
+   "pick": "all"
+  },
+  {
+   "op": "move",
+   "from": "play",
+   "to": "discard",
+   "pick": "all"
+  },
+  {
+   "op": "set",
+   "pvar": "coins",
+   "value": 0
+  },
+  {
+   "op": "call",
+   "proc": "draw",
+   "args": {
+    "n": 5
+   }
+  },
+  {
+   "op": "call",
+   "proc": "score"
+  }
+ ],
+ "end": {
+  "when": "count(filter(piles, z => count(z) == 0)) >= 3 || count('pile_province') == 0 || turnNo >= 120",
+  "winners": "best(players(), p => sum(concat(zone('deck', p), zone('hand', p), zone('discard', p), zone('play', p)), c => c.points))"
+ },
+ "bot": {
+  "eval": "(me.vp + sum(concat(zone('deck', me), zone('hand', me), zone('discard', me), zone('play', me)), c => c.coins) * 0.3) / 40",
+  "maxOps": 4000
+ },
+ "rulesText": {
+  "en": "Everyone starts with the same small deck and draws 5 cards. On your turn play action cards (one action, more if cards give extra actions), then all your money cards are counted and you can buy one card from the supply (more with extra buys). Bought cards go to your discard pile; when your deck runs out the discard pile is shuffled into a new deck. The game ends when the Province pile or 3 supply piles are empty. Most victory points in your whole deck wins.",
+  "el": "Όλοι ξεκινούν με την ίδια μικρή τράπουλα και τραβούν 5 κάρτες. Στη σειρά σου παίξε κάρτες ενέργειας (μία ενέργεια, περισσότερες αν οι κάρτες δίνουν), μετά μετρούν τα χρήματά σου και αγοράζεις μία κάρτα από τις στοίβες (περισσότερες με επιπλέον αγορές). Οι κάρτες που αγοράζεις πάνε στις πεταμένες· όταν τελειώσει η τράπουλά σου, οι πεταμένες ανακατεύονται σε νέα τράπουλα. Το παιχνίδι τελειώνει όταν αδειάσει η στοίβα Επαρχία ή 3 στοίβες. Νικά όποιος έχει τους περισσότερους πόντους νίκης σε όλη του την τράπουλα."
+ },
+ "blueprint": {
+  "kind": "deckbuild",
+  "params": {
+   "minPlayers": 2,
+   "maxPlayers": 4,
+   "music": "medieval",
+   "handSize": 5,
+   "cards": [
+    {
+     "id": "copper",
+     "nameEn": "Copper",
+     "nameEl": "Χαλκός",
+     "image": "",
+     "color": "#b87333",
+     "cost": 0,
+     "coins": 1,
+     "points": 0,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 30,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "silver",
+     "nameEn": "Silver",
+     "nameEl": "Ασήμι",
+     "image": "",
+     "color": "#9ea7b3",
+     "cost": 3,
+     "coins": 2,
+     "points": 0,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 30,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "gold",
+     "nameEn": "Gold",
+     "nameEl": "Χρυσός",
+     "image": "",
+     "color": "#d4af37",
+     "cost": 6,
+     "coins": 3,
+     "points": 0,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 20,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "estate",
+     "nameEn": "Estate",
+     "nameEl": "Κτήμα",
+     "image": "",
+     "color": "#4f8a3c",
+     "cost": 2,
+     "coins": 0,
+     "points": 1,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 8,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "duchy",
+     "nameEn": "Duchy",
+     "nameEl": "Δουκάτο",
+     "image": "",
+     "color": "#3d7a2c",
+     "cost": 5,
+     "coins": 0,
+     "points": 3,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 8,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "province",
+     "nameEn": "Province",
+     "nameEl": "Επαρχία",
+     "image": "",
+     "color": "#2c5e1e",
+     "cost": 8,
+     "coins": 0,
+     "points": 6,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 8,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "village",
+     "nameEn": "Village",
+     "nameEl": "Χωριό",
+     "image": "",
+     "color": "#c98b4e",
+     "cost": 3,
+     "coins": 0,
+     "points": 0,
+     "draw": 1,
+     "actions": 2,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "smithy",
+     "nameEn": "Smithy",
+     "nameEl": "Σιδηρουργείο",
+     "image": "",
+     "color": "#7a5a3a",
+     "cost": 4,
+     "coins": 0,
+     "points": 0,
+     "draw": 3,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 0,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "market",
+     "nameEn": "Market",
+     "nameEl": "Αγορά",
+     "image": "",
+     "color": "#b5654a",
+     "cost": 5,
+     "coins": 1,
+     "points": 0,
+     "draw": 1,
+     "actions": 1,
+     "buys": 1,
+     "trash": 0,
+     "gain": 0,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "chapel",
+     "nameEn": "Chapel",
+     "nameEl": "Παρεκκλήσι",
+     "image": "",
+     "color": "#8a8fa8",
+     "cost": 2,
+     "coins": 0,
+     "points": 0,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 4,
+     "gain": 0,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "workshop",
+     "nameEn": "Workshop",
+     "nameEl": "Εργαστήριο",
+     "image": "",
+     "color": "#9a7b4f",
+     "cost": 3,
+     "coins": 0,
+     "points": 0,
+     "draw": 0,
+     "actions": 0,
+     "buys": 0,
+     "trash": 0,
+     "gain": 4,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "festival",
+     "nameEn": "Festival",
+     "nameEl": "Γιορτή",
+     "image": "",
+     "color": "#d06a8a",
+     "cost": 5,
+     "coins": 2,
+     "points": 0,
+     "draw": 0,
+     "actions": 2,
+     "buys": 1,
+     "trash": 0,
+     "gain": 0,
+     "supply": 10,
+     "textEn": "",
+     "textEl": ""
+    }
+   ],
+   "startDeck": [
+    {
+     "card": "copper",
+     "count": 7
+    },
+    {
+     "card": "estate",
+     "count": 3
+    }
+   ],
+   "endCard": "province",
+   "emptyPiles": 3,
+   "maxTurns": 120
+  }
+ }
+}

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Generates every blueprint (example + 30 random variations) into out/, checks it with the rules checker. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>BoardGameStudio</RootNamespace>
+    <OptionStrict>On</OptionStrict>
+    <OptionInfer>On</OptionInfer>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <StartupObject>BoardGameStudio.TestProgram</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Json.vb" />
+    <Compile Include="../../src/Blueprints.vb" />
+    <Compile Include="../../src/RulesValidator.vb" />
+    <Compile Include="Program.vb" />
+  </ItemGroup>
+</Project>
