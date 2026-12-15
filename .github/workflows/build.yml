@@ -78,10 +78,14 @@ jobs:
         shell: pwsh
         run: |
           $env:BGS_ROOT = "$env:RUNNER_TEMP\bgsroot"
+          # hide the runner's own Java and Android SDK so the Studio's portable downloads are tested
+          $env:JAVA_HOME = ""; $env:ANDROID_HOME = ""; $env:ANDROID_SDK_ROOT = ""
           & dist/BoardGameStudio/BoardGameStudio.exe --blueprint race example "$env:RUNNER_TEMP\race.json" | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "blueprint test failed" }
           & dist/BoardGameStudio/BoardGameStudio.exe --tools | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "tool download failed" }
+          if (-not (Test-Path "$env:BGS_ROOT\tools\android\aapt2.exe")) { throw "portable Android files missing" }
+          if (-not (Test-Path "$env:BGS_ROOT\tools\java")) { throw "portable Java missing" }
           & dist/BoardGameStudio/BoardGameStudio.exe --new "$env:RUNNER_TEMP\bgsroot\Games\pig" "Pig" | Out-Host
           Copy-Item Samples/pig-dice.json "$env:RUNNER_TEMP\bgsroot\Games\pig\game\game.json"
           & dist/BoardGameStudio/BoardGameStudio.exe --build "$env:RUNNER_TEMP\bgsroot\Games\pig" | Out-Host
