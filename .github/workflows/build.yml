@@ -67,7 +67,9 @@ jobs:
             -p:Version=$v -p:AssemblyVersion="$v.0" -p:FileVersion="$v.0"
           Copy-Item docs/GETTING-STARTED.html "dist/BoardGameStudio/Start here - English.html"
           Copy-Item docs/GETTING-STARTED-EL.html "dist/BoardGameStudio/Odigos - Ellinika.html"
-          if (-not (Test-Path dist/BoardGameStudio/runtimes/win-x64/native/vulkan/llama.dll)) { throw "Vulkan AI files missing" }
+          if (-not (Test-Path dist/BoardGameStudio/runtimes/win-x64/native/vulkan/llama.dll)) {
+            Get-ChildItem dist/BoardGameStudio -Recurse -Filter *.dll | Select-Object -First 40 | ForEach-Object { $_.FullName } | Out-Host
+            throw "Vulkan AI files missing" }
           if (-not (Test-Path dist/BoardGameStudio/Runtime/android/classes.dex)) { throw "classes.dex missing" }
           Compress-Archive -Path dist/BoardGameStudio -DestinationPath dist/BoardGameStudio-portable-win-x64.zip -CompressionLevel Optimal
           $h = (Get-FileHash dist/BoardGameStudio-portable-win-x64.zip -Algorithm SHA256).Hash.ToLower()
