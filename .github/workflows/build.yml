@@ -65,6 +65,15 @@ jobs:
           $v = "${{ steps.ver.outputs.version }}"
           dotnet publish BoardGameStudio.vbproj -c Release -r win-x64 --self-contained true -o dist/BoardGameStudio `
             -p:Version=$v -p:AssemblyVersion="$v.0" -p:FileVersion="$v.0"
+          # the AI's llama.cpp files need the Visual C++ runtime; ship it next to the exe (app-local, allowed by the VC++ redistributable licence)
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $redist = Get-ChildItem "$vs\VC\Redist\MSVC" -Directory | Where-Object { $_.Name -match '^\d' } | Sort-Object Name -Descending | Select-Object -First 1
+          foreach ($d in @("x64\Microsoft.VC*.CRT", "x64\Microsoft.VC*.OpenMP")) {
+            Get-ChildItem (Join-Path $redist.FullName $d) -Directory | ForEach-Object { Copy-Item "$($_.FullName)\*.dll" dist/BoardGameStudio/ }
+          }
+          foreach ($f in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "vcomp140.dll")) {
+            if (-not (Test-Path "dist/BoardGameStudio/$f")) { throw "Visual C++ runtime file missing: $f" }
+          }
           Copy-Item docs/GETTING-STARTED.html "dist/BoardGameStudio/Start here - English.html"
           Copy-Item docs/GETTING-STARTED-EL.html "dist/BoardGameStudio/Odigos - Ellinika.html"
           if (-not (Test-Path dist/BoardGameStudio/runtimes/win-x64/native/vulkan/llama.dll)) {
@@ -86,6 +95,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "tool download failed" }
           if (-not (Test-Path "$env:BGS_ROOT\tools\android\aapt2.exe")) { throw "portable Android files missing" }
           if (-not (Test-Path "$env:BGS_ROOT\tools\java")) { throw "portable Java missing" }
+          # the built-in AI on real Windows, with the smallest Qwen3.5 model
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\m" | Out-Null
+          Invoke-WebRequest "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf" -OutFile "$env:RUNNER_TEMP\m\model.gguf"
+          Invoke-WebRequest "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/mmproj-F16.gguf" -OutFile "$env:RUNNER_TEMP\m\mmproj-F16.gguf"
+          & dist/BoardGameStudio/BoardGameStudio.exe --ai-selftest cpu "$env:RUNNER_TEMP\m\model.gguf" | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "built-in AI (processor) failed" }
+          & dist/BoardGameStudio/BoardGameStudio.exe --ai-selftest gpu "$env:RUNNER_TEMP\m\model.gguf" | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "built-in AI (graphics card path, falls back to the processor without a GPU) failed" }
           & dist/BoardGameStudio/BoardGameStudio.exe --new "$env:RUNNER_TEMP\bgsroot\Games\pig" "Pig" | Out-Host
           Copy-Item Samples/pig-dice.json "$env:RUNNER_TEMP\bgsroot\Games\pig\game\game.json"
           & dist/BoardGameStudio/BoardGameStudio.exe --build "$env:RUNNER_TEMP\bgsroot\Games\pig" | Out-Host

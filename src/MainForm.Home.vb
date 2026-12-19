@@ -253,8 +253,9 @@ Partial Public Class MainForm
         Try
             Return Await Threading.Tasks.Task.Run(Function() Ai.Create(S))
         Catch ex As Exception
+            ErrorLog.Problem("AI start", ex)
             Log("✖ AI: " & ex.Message)
-            MessageBox.Show(Me, "The AI could not start: " & ex.Message, "AI", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            MessageBox.Show(Me, "The AI could not start: " & ex.Message & vbLf & vbLf & "The details are in the log (Help → Report a problem).", "AI", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Return Nothing
         End Try
     End Function

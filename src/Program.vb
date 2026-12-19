@@ -11,7 +11,8 @@ Public Module Program
     '''   BoardGameStudio --autobuild "C:\Games\mygame" [settings | ollama:MODEL | gguf:MODEL.gguf] [fromStep 1-6] [noapk]
     '''   BoardGameStudio --change "C:\Games\mygame" "what to change" [same AI choice]
     '''   BoardGameStudio --blueprint KIND [settings.json | example] game.json
-    '''   BoardGameStudio --tools [repair]                download the tools into the tools folder</summary>
+    '''   BoardGameStudio --tools [repair]                download the tools into the tools folder
+    '''   BoardGameStudio --ai-selftest cpu|gpu MODEL.gguf  load the built-in AI and ask one question</summary>
     <STAThread>
     Public Function Main(args As String()) As Integer
         If args.Length >= 1 AndAlso args(0).StartsWith("--") Then Return Cli(args)
@@ -73,6 +74,19 @@ Public Module Program
                     Dim L = RulesValidator.Check(File.ReadAllText(outF))
                     For Each i In L : Console.WriteLine(i.ToString()) : Next
                     Return If(L.Any(Function(x) x.IsError), 1, 0)
+                Case "--ai-selftest"
+                    ' --ai-selftest cpu|gpu MODEL.gguf : loads the built-in AI exactly as the Studio does and asks for JSON
+                    Dim gpu = args.Length > 1 AndAlso args(1) = "gpu"
+                    Console.WriteLine("AI runs on: " & LocalAiEngine.ChooseBackend(gpu))
+                    Dim mf = args(2)
+                    Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(mf)), "mmproj*.gguf").FirstOrDefault()
+                    Using ai1 As New LocalAi(mf, mm, 4096, If(gpu, -1, 0))
+                        Dim a = ai1.AskAsync("You answer with JSON.", "Name two board games.", JsonGrammar.AnyObject, Nothing, 64, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Console.WriteLine("Answer: " & a)
+                        Json.Parse(a)
+                        Console.WriteLine("Reads pictures: " & ai1.CanSee)
+                    End Using
+                    Console.WriteLine("AI SELFTEST OK")
                 Case "--tools"
                     Dim st As New ToolSetup()
                     AddHandler st.Progress, Sub(m) Console.WriteLine(m)

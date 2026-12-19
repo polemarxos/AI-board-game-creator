@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1
+- Fixed: the built-in AI could not start ("The type initializer for 'LLama.Native.NativeApi' threw an exception").
+  The graphics-card (Vulkan) files needed the processor part of llama.cpp, which was in another folder; they are now
+  put together and loaded one by one. If the graphics card cannot be used, the AI starts on the processor instead.
+- The Visual C++ runtime files the AI needs now come with the Studio, so it also works on PCs without the
+  Visual C++ Redistributable.
+- Processors with AVX-512 use the faster AVX-512 build of the AI.
+- AI errors now write the full details to the log, and Settings → Test the AI shows what the AI runs on.
+
 ## 1.4.0
 - **New app icon.**
 - **My games gallery** on the Home screen: every game with its picture and when its app was made; click to open,

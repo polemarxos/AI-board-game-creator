@@ -320,9 +320,11 @@ Partial Public Class MainForm
         Try
             Dim eng = Await Threading.Tasks.Task.Run(Function() Ai.Create(S))
             Dim ans = Await eng.AskAsync("You answer briefly.", "Name three famous board games as JSON {""games"": [...]}", "{}", Nothing, Nothing, CancellationToken.None)
-            MessageBox.Show(Me, "The AI works (" & eng.Name & ", " & (Date.Now - t0).TotalSeconds.ToString("0") & " s" & If(eng.CanSee, ", reads pictures", "") & ")." & vbLf & vbLf & ans, "AI")
+            MessageBox.Show(Me, "The AI works (" & eng.Name & ", " & (Date.Now - t0).TotalSeconds.ToString("0") & " s" & If(eng.CanSee, ", reads pictures", "") &
+                            If(LocalAiEngine.Backend IsNot Nothing AndAlso S.AiMode = "local", ", runs on: " & LocalAiEngine.Backend, "") & ")." & vbLf & vbLf & ans, "AI")
         Catch ex As Exception
-            MessageBox.Show(Me, "The AI is not working: " & ex.Message, "AI", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            ErrorLog.Problem("AI test", ex)
+            MessageBox.Show(Me, "The AI is not working: " & Ai.Deepest(ex), "AI", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Finally
             SetStatus("Ready")
         End Try

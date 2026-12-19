@@ -280,6 +280,14 @@ Public NotInheritable Class Ai
         local = Nothing
     End Sub
 
+    ''' <summary>The innermost error message (the useful one behind "type initializer … threw an exception").</summary>
+    Public Shared Function Deepest(ex As Exception) As String
+        If ex Is Nothing Then Return ""
+        Dim e = ex
+        While e.InnerException IsNot Nothing : e = e.InnerException : End While
+        Return If(e Is ex, ex.Message, ex.Message & " → " & e.Message)
+    End Function
+
     ''' <summary>Takes the JSON object out of an answer (strips ``` fences and any text around it).</summary>
     Public Shared Function ExtractJson(answer As String) As String
         Return OllamaClient.ExtractJson(answer)
@@ -291,6 +299,8 @@ Public Class LocalAiEngine
     Public ReadOnly Model As ModelInfo
     Private ai As LocalAi
     Private Shared backendChosen As Boolean
+    ''' <summary>What the AI runs on (set once per start of the Studio).</summary>
+    Public Shared Backend As String
 
     Public Sub New(m As ModelInfo, s As AppSettings)
         Model = m
@@ -298,7 +308,11 @@ Public Class LocalAiEngine
         Dim useGpu = s.LocalBackend = "gpu" OrElse (s.LocalBackend = "auto" AndAlso vram >= 3.5 AndAlso Hardware.HasVulkan())
         If Not backendChosen Then
             backendChosen = True
-            ChooseBackend(useGpu)
+            Backend = ChooseBackend(useGpu)
+            LocalAi.Log?.Invoke("AI runs on: " & Backend)
+            If useGpu AndAlso Not Backend.StartsWith("graphics") Then useGpu = False
+        ElseIf Backend IsNot Nothing AndAlso Not Backend.StartsWith("graphics") Then
+            useGpu = False
         End If
         Dim layers = 0
         If useGpu Then
@@ -320,31 +334,75 @@ Public Class LocalAiEngine
             End Try
         Next
         If ai Is Nothing Then
-            Throw New InvalidOperationException("The built-in AI could not start (" & lastError?.Message & "). " &
+            Throw New InvalidOperationException("The built-in AI could not start (" & Global.BoardGameStudio.Ai.Deepest(lastError) & "). " &
                 If(useGpu, "Try Settings → AI → Runs on: Processor only, then restart the Studio. ", "") &
                 "If the model file is damaged, delete its folder in 'models' and download it again.", lastError)
         End If
     End Sub
 
-    ''' <summary>Picks the llama.cpp files: the Vulkan build for graphics cards, else the processor build.</summary>
-    Private Shared Sub ChooseBackend(gpu As Boolean)
+    ''' <summary>Picks and loads the llama.cpp files: the Vulkan build for graphics cards, else the best processor build.
+    ''' The Vulkan files need the processor part (ggml-cpu.dll) too, which LLamaSharp ships in the processor folders, so
+    ''' both are put together in data\ai-gpu. Every file is loaded here in dependency order, so Windows never has to
+    ''' search for them (a missing file then gives a clear message instead of "type initializer … threw an exception").
+    ''' Returns what was chosen, for the log.</summary>
+    Friend Shared Function ChooseBackend(gpu As Boolean) As String
 #If NETCOREAPP Then
-        Try
-            Dim nat = Path.Combine(AppSettings.AppDir, "runtimes", If(Runtime.InteropServices.RuntimeInformation.ProcessArchitecture = Runtime.InteropServices.Architecture.Arm64, "win-arm64", "win-x64"), "native")
-            If Not Directory.Exists(nat) Then Return ' development build: LLamaSharp finds its files itself
-            Dim pick As String = Nothing
-            If gpu AndAlso File.Exists(Path.Combine(nat, "vulkan", "llama.dll")) Then pick = Path.Combine(nat, "vulkan")
-            If pick Is Nothing Then
-                Dim avx2 = Runtime.Intrinsics.X86.Avx2.IsSupported
-                For Each d In If(avx2, {"avx2", "avx", "noavx", ""}, {"noavx", ""})
-                    If File.Exists(Path.Combine(nat, d, "llama.dll")) Then pick = Path.Combine(nat, d) : Exit For
-                Next
-            End If
-            If pick IsNot Nothing Then LLama.Native.NativeLibraryConfig.All.WithLibrary(Path.Combine(pick, "llama.dll"), Path.Combine(pick, "mtmd.dll"))
-        Catch
-        End Try
+        Dim nat = Path.Combine(AppSettings.AppDir, "runtimes", If(Runtime.InteropServices.RuntimeInformation.ProcessArchitecture = Runtime.InteropServices.Architecture.Arm64, "win-arm64", "win-x64"), "native")
+        If Not Directory.Exists(nat) Then Return "development build (LLamaSharp chooses)"
+        Dim cpuDirs As New List(Of String)
+        If Runtime.Intrinsics.X86.Avx512F.IsSupported Then cpuDirs.Add("avx512")
+        If Runtime.Intrinsics.X86.Avx2.IsSupported Then cpuDirs.Add("avx2")
+        If Runtime.Intrinsics.X86.Avx.IsSupported Then cpuDirs.Add("avx")
+        cpuDirs.Add("noavx") : cpuDirs.Add("")
+        Dim cpu = cpuDirs.Select(Function(d) Path.Combine(nat, d)).FirstOrDefault(Function(d) File.Exists(Path.Combine(d, "llama.dll")) AndAlso File.Exists(Path.Combine(d, "ggml-cpu.dll")))
+        Dim errors As New List(Of String)
+        Dim vk As IntPtr
+        If gpu AndAlso Not Runtime.InteropServices.NativeLibrary.TryLoad("vulkan-1.dll", vk) Then
+            errors.Add("graphics card: Vulkan is not available (update the graphics card driver)")
+            gpu = False
+        End If
+        If gpu AndAlso cpu IsNot Nothing AndAlso File.Exists(Path.Combine(nat, "vulkan", "llama.dll")) Then
+            Try
+                Dim gdir = Path.Combine(AppSettings.DataDir, "ai-gpu", Updater.CurrentVersion.ToString(3) & "-" & Path.GetFileName(cpu))
+                If Not File.Exists(Path.Combine(gdir, "llama.dll")) Then
+                    Directory.CreateDirectory(gdir)
+                    For Each f In Directory.GetFiles(Path.Combine(nat, "vulkan")) : File.Copy(f, Path.Combine(gdir, Path.GetFileName(f)), True) : Next
+                    File.Copy(Path.Combine(cpu, "ggml-cpu.dll"), Path.Combine(gdir, "ggml-cpu.dll"), True)
+                End If
+                Preload(gdir, {"ggml-base.dll", "ggml-cpu.dll", "ggml-vulkan.dll", "ggml.dll", "llama.dll", "mtmd.dll"})
+                LLama.Native.NativeLibraryConfig.All.WithLibrary(Path.Combine(gdir, "llama.dll"), Path.Combine(gdir, "mtmd.dll"))
+                Return "graphics card (Vulkan) + processor part from " & Path.GetFileName(cpu)
+            Catch ex As Exception
+                errors.Add("graphics card: " & ex.Message)
+            End Try
+        End If
+        If cpu Is Nothing Then Throw New InvalidOperationException("The AI files are missing in " & nat & ". Download the Studio again.")
+        Preload(cpu, {"ggml-base.dll", "ggml-cpu.dll", "ggml.dll", "llama.dll", "mtmd.dll"})
+        LLama.Native.NativeLibraryConfig.All.WithLibrary(Path.Combine(cpu, "llama.dll"), Path.Combine(cpu, "mtmd.dll"))
+        Return "processor (" & If(Path.GetFileName(cpu) = "", "basic", Path.GetFileName(cpu)) & ")" & If(errors.Count > 0, " — " & String.Join("; ", errors), "")
+#Else
+        Return "test build"
 #End If
+    End Function
+
+#If NETCOREAPP Then
+    ''' <summary>Loads the DLLs one by one from their folder. The Visual C++ runtime files they need ship next to
+    ''' BoardGameStudio.exe, so the AI also works on PCs without the Visual C++ Redistributable.</summary>
+    Private Shared Sub Preload(dir As String, files As String())
+        For Each f In files
+            Dim p = Path.Combine(dir, f)
+            If Not File.Exists(p) Then Continue For
+            Dim h As IntPtr
+            If Not Runtime.InteropServices.NativeLibrary.TryLoad(p, h) Then
+                Dim missing = New String() {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "vcomp140.dll"}.
+                    Where(Function(x) Not File.Exists(Path.Combine(AppSettings.AppDir, x))).ToList()
+                Throw New InvalidOperationException("Windows could not load " & f & " from " & dir &
+                    If(f = "ggml-vulkan.dll", " (the graphics card driver may be too old for Vulkan — update the driver)", "") &
+                    If(missing.Count > 0, " (missing next to the Studio: " & String.Join(", ", missing) & " — install the Microsoft Visual C++ Redistributable x64)", "") & ".")
+            End If
+        Next
     End Sub
+#End If
 
     Public Overrides ReadOnly Property Name As String
         Get
