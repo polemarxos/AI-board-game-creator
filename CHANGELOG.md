@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.4.1
+## 1.5.0
+- **Qwen3.8 27B** replaces Qwen3.5 27B for big graphics cards: UD-IQ3_S (12.9 GB with the picture reader) for
+  16 GB cards, UD-Q4_K_M (17.5 GB) for 24 GB cards. The older Qwen3.5 27B models stay selectable.
+- **Your own model file**: Settings → AI → Model → "Your own model file (.gguf)…" uses any GGUF model on your PC
+  (a `mmproj*.gguf` next to it lets it read pictures).
 - Fixed: the built-in AI could not start ("The type initializer for 'LLama.Native.NativeApi' threw an exception").
   The graphics-card (Vulkan) files needed the processor part of llama.cpp, which was in another folder; they are now
   put together and loaded one by one. If the graphics card cannot be used, the AI starts on the processor instead.

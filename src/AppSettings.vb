@@ -14,7 +14,8 @@ Public Class AppSettings
     ' ---- AI ----
     ''' <summary>"local" = built-in AI (default), "ollama", "online" (API key), "off".</summary>
     Public Property AiMode As String = "local"
-    Public Property LocalModelId As String = ""      ' id from ModelCatalog; "" = choose by this PC
+    Public Property LocalModelId As String = ""      ' id from ModelCatalog; "" = choose by this PC; "custom" = LocalModelFile
+    Public Property LocalModelFile As String = ""
     Public Property LocalBackend As String = "auto"  ' auto | gpu | cpu
     Public Property OllamaUrl As String = "http://localhost:11434"
     Public Property OllamaModel As String = ""
@@ -132,6 +133,7 @@ Public Class AppSettings
                 s.TesseractPath = Json.Str(d, "tesseract")
                 s.AiMode = Json.Str(d, "aiMode", s.AiMode)
                 s.LocalModelId = Json.Str(d, "localModel")
+                s.LocalModelFile = Json.Str(d, "localModelFile")
                 s.LocalBackend = Json.Str(d, "localBackend", s.LocalBackend)
                 s.OllamaUrl = Json.Str(d, "ollamaUrl", s.OllamaUrl)
                 s.OllamaModel = Json.Str(d, "ollamaModel")
@@ -162,7 +164,7 @@ Public Class AppSettings
 
     Public Sub Save()
         Dim d = Json.NewObj("jdk", JdkPath, "androidSdk", AndroidSdkPath, "poppler", PopplerPath, "realesrgan", RealEsrganPath,
-                            "tesseract", TesseractPath, "aiMode", AiMode, "localModel", LocalModelId, "localBackend", LocalBackend,
+                            "tesseract", TesseractPath, "aiMode", AiMode, "localModel", LocalModelId, "localModelFile", LocalModelFile, "localBackend", LocalBackend,
                             "ollamaUrl", OllamaUrl, "ollamaModel", OllamaModel, "ollamaContext", CDbl(OllamaContext),
                             "onlineProvider", OnlineProvider, "onlineUrl", OnlineUrl, "onlineModel", OnlineModel, "onlineKey", OnlineKeyProtected,
                             "lastProject", LastProject, "playtestPort", CDbl(PlaytestPort), "advanced", Advanced, "firstRunDone", FirstRunDone,

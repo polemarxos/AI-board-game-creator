@@ -69,7 +69,7 @@ Partial Public Class MainForm
 
         grpLocal = New GroupBox() With {.Text = "Built-in AI", .Dock = DockStyle.Top, .Padding = New Padding(6)}
         sModel = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 420}
-        AddHandler sModel.SelectedIndexChanged, Sub() ShowModelNote()
+        AddHandler sModel.SelectedIndexChanged, Sub() ModelPicked()
         sBackend = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 210}
         sBackend.Items.AddRange({"Automatic", "Graphics card", "Processor only"})
         sModelNote = New Label() With {.AutoSize = True, .ForeColor = Color.DimGray, .MaximumSize = New Size(1000, 0)}
@@ -143,10 +143,49 @@ Partial Public Class MainForm
         tabSettings.PerformLayout()
     End Sub
 
+    Private sModels As New List(Of ModelInfo)
+    Private sModelBusy As Boolean
+    Private sModelLast As Integer = -1
+
     Private Function SelectedModel() As ModelInfo
-        If sModel.SelectedIndex < 0 Then Return Nothing
-        Return ModelCatalog.Models(sModel.SelectedIndex)
+        If sModel.SelectedIndex < 0 OrElse sModel.SelectedIndex >= sModels.Count Then Return Nothing
+        Return sModels(sModel.SelectedIndex)
     End Function
+
+    Private Sub FillModelList(selectId As String)
+        sModelBusy = True
+        Dim rec = ModelCatalog.Recommend(Hardware.VramGB(), Hardware.RamGB())
+        sModels = ModelCatalog.Models.ToList()
+        If File.Exists(S.LocalModelFile) Then sModels.Add(Ai.CustomModel(S.LocalModelFile))
+        sModel.Items.Clear()
+        For Each m In sModels
+            sModel.Items.Add(m.Title & " — " & m.TotalGB.ToString("0.0") & " GB" & If(m.Id = rec.Id, "  (recommended)", "") & If(m.Downloaded, "  ✔", ""))
+        Next
+        sModel.Items.Add("Your own model file (.gguf)…")
+        Dim i = sModels.FindIndex(Function(m) m.Id = selectId)
+        sModel.SelectedIndex = If(i >= 0, i, sModels.FindIndex(Function(m) m.Id = rec.Id))
+        sModelLast = sModel.SelectedIndex
+        sModelBusy = False
+        ShowModelNote()
+    End Sub
+
+    ''' <summary>The last entry lets the user pick any .gguf model file on the PC.</summary>
+    Private Sub ModelPicked()
+        If sModelBusy Then Return
+        If sModel.SelectedIndex = sModels.Count Then
+            Using od As New OpenFileDialog() With {.Title = "Choose a GGUF model file (a mmproj*.gguf next to it lets it read pictures)", .Filter = "GGUF models|*.gguf"}
+                If od.ShowDialog(Me) = DialogResult.OK AndAlso Not Path.GetFileName(od.FileName).ToLowerInvariant().StartsWith("mmproj") Then
+                    S.LocalModelFile = od.FileName
+                    FillModelList("custom")
+                    Return
+                End If
+            End Using
+            sModelBusy = True : sModel.SelectedIndex = sModelLast : sModelBusy = False
+            Return
+        End If
+        sModelLast = sModel.SelectedIndex
+        ShowModelNote()
+    End Sub
 
     Private Sub ShowModelNote()
         Dim m = SelectedModel()
@@ -167,12 +206,7 @@ Partial Public Class MainForm
         Dim rec = ModelCatalog.Recommend(vram, ram)
         Dim gpu = Hardware.GpuName()
         sPcInfo.Text = "This PC: " & If(gpu = "", "graphics card unknown", gpu) & If(vram > 0, " (" & vram.ToString("0") & " GB)", "") & ", " & ram.ToString("0") & " GB RAM. Recommended: " & rec.Title & "."
-        sModel.Items.Clear()
-        For Each m In ModelCatalog.Models
-            sModel.Items.Add(m.Title & " — " & m.TotalGB.ToString("0.0") & " GB" & If(m.Id = rec.Id, "  (recommended)", "") & If(m.Downloaded, "  ✔", ""))
-        Next
-        Dim cur = Ai.CurrentLocalModel(S)
-        sModel.SelectedIndex = Array.IndexOf(ModelCatalog.Models, cur)
+        FillModelList(Ai.CurrentLocalModel(S).Id)
         sBackend.SelectedIndex = Math.Max(0, Array.IndexOf({"auto", "gpu", "cpu"}, S.LocalBackend))
         sMode.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, S.AiMode))
         sOllama.Text = S.OllamaUrl : sOllamaModel.Text = S.OllamaModel

@@ -63,7 +63,7 @@ works best with a big model or the online AI.
 
 ## The built-in AI
 
-The Studio uses **Qwen3.5** models (llama.cpp through [LLamaSharp](https://github.com/SciSharp/LLamaSharp)). One model
+The Studio uses **Qwen3.5 / Qwen3.8** models (llama.cpp through [LLamaSharp](https://github.com/SciSharp/LLamaSharp)). One model
 both writes the rules and reads the card pictures. It picks the size from your graphics card memory (VRAM) and RAM
 and downloads it from Hugging Face into `models\`:
 
@@ -73,12 +73,12 @@ and downloads it from Hugging Face into `models\`:
 | 16 GB RAM, or a 4–6 GB graphics card | Qwen3.5 4B | 3.4 GB |
 | 8–12 GB graphics card | Qwen3.5 9B | 6.6 GB |
 | 32 GB RAM or more, small or no graphics card | Qwen3.5 35B-A3B | 22.9 GB |
-| 16 GB graphics card | Qwen3.5 27B (Q3_K_M) | 14.4 GB |
-| 24 GB graphics card or more | Qwen3.5 27B (Q4_K_M) | 17.7 GB |
+| 16 GB graphics card | Qwen3.8 27B (UD-IQ3_S) | 13.0 GB |
+| 24 GB graphics card or more | Qwen3.8 27B (UD-Q4_K_M) | 17.5 GB |
 
 - Graphics cards are used through **Vulkan** (NVIDIA, AMD and Intel); without one it runs on the processor.
 - The AI's answers are forced into valid JSON (llama.cpp grammars), so "the model gave broken JSON" cannot happen.
-- You can choose another size, or switch to **Ollama** or an **online AI with your own API key** (Anthropic Claude or
+- You can choose another size, **your own GGUF model file**, or switch to **Ollama** or an **online AI with your own API key** (Anthropic Claude or
   any OpenAI-compatible service) in **Settings → AI**. The online AI is off by default; when on, the rulebook text and
   pictures are sent to that service. The key is stored encrypted for your Windows user.
 

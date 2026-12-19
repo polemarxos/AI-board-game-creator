@@ -81,7 +81,7 @@ Public Module Program
                     Dim mf = args(2)
                     Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(mf)), "mmproj*.gguf").FirstOrDefault()
                     Using ai1 As New LocalAi(mf, mm, 4096, If(gpu, -1, 0))
-                        Dim a = ai1.AskAsync("You answer with JSON.", "Name two board games.", JsonGrammar.AnyObject, Nothing, 64, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Dim a = ai1.AskAsync("You answer with JSON.", "Name two board games.", JsonGrammar.AnyObject, Nothing, 400, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
                         Console.WriteLine("Answer: " & a)
                         Json.Parse(a)
                         Console.WriteLine("Reads pictures: " & ai1.CanSee)

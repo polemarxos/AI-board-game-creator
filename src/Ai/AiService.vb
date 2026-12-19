@@ -38,18 +38,28 @@ Public Class ModelInfo
             Return Path.Combine(AppSettings.ModelsDir, Id)
         End Get
     End Property
+    ''' <summary>Set for "your own model file": a .gguf anywhere on the PC (its mmproj*.gguf next to it reads pictures).</summary>
+    Public CustomPath As String
     Public ReadOnly Property ModelPath As String
         Get
-            Return Path.Combine(Folder, File)
+            Return If(CustomPath, Path.Combine(Folder, File))
         End Get
     End Property
     Public ReadOnly Property MmprojPath As String
         Get
+            If CustomPath IsNot Nothing Then
+                Try
+                    Return If(Directory.GetFiles(Path.GetDirectoryName(CustomPath), "mmproj*.gguf").FirstOrDefault(), "")
+                Catch
+                    Return ""
+                End Try
+            End If
             Return Path.Combine(Folder, "mmproj-" & Id & ".gguf")
         End Get
     End Property
     Public ReadOnly Property Downloaded As Boolean
         Get
+            If CustomPath IsNot Nothing Then Return IO.File.Exists(CustomPath)
             Return IO.File.Exists(ModelPath) AndAlso New FileInfo(ModelPath).Length > SizeGB * 0.9E9
         End Get
     End Property
@@ -68,10 +78,14 @@ Public NotInheritable Class ModelCatalog
                             .MinVramGB = 8, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Good all-round choice."},
         New ModelInfo With {.Id = "qwen3.5-35b-a3b", .Title = "Qwen3.5 35B-A3B (lots of RAM)", .Repo = "unsloth/Qwen3.5-35B-A3B-GGUF", .File = "Qwen3.5-35B-A3B-Q4_K_M.gguf", .SizeGB = 22.02, .MmprojGB = 0.9,
                             .MinVramGB = 0, .MinRamGB = 32, .ContextTokens = 32768, .Note = "Big but quick even without a graphics card (only 3B parts work at a time)."},
-        New ModelInfo With {.Id = "qwen3.5-27b-q3", .Title = "Qwen3.5 27B (16 GB graphics card)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q3_K_M.gguf", .SizeGB = 13.51, .MmprojGB = 0.93,
-                            .MinVramGB = 15, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Strong; slightly compressed so it fits a 16 GB card."},
-        New ModelInfo With {.Id = "qwen3.5-27b", .Title = "Qwen3.5 27B (best)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q4_K_M.gguf", .SizeGB = 16.74, .MmprojGB = 0.93,
-                            .MinVramGB = 22, .MinRamGB = 24, .ContextTokens = 32768, .Note = "Best quality. Needs a 24 GB graphics card."}}
+        New ModelInfo With {.Id = "qwen3.8-27b-iq3", .Title = "Qwen3.8 27B (16 GB graphics card)", .Repo = "unsloth/Qwen3.8-27B-GGUF", .File = "Qwen3.8-27B-UD-IQ3_S.gguf", .SizeGB = 12.04, .MmprojGB = 0.93,
+                            .MinVramGB = 15, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Newest and strong; compressed so it fits a 16 GB card with room for long rulebooks."},
+        New ModelInfo With {.Id = "qwen3.8-27b", .Title = "Qwen3.8 27B (best)", .Repo = "unsloth/Qwen3.8-27B-GGUF", .File = "Qwen3.8-27B-UD-Q4_K_M.gguf", .SizeGB = 16.56, .MmprojGB = 0.93,
+                            .MinVramGB = 22, .MinRamGB = 24, .ContextTokens = 32768, .Note = "Best quality. Needs a 24 GB graphics card."},
+        New ModelInfo With {.Id = "qwen3.5-27b-q3", .Title = "Qwen3.5 27B (older, 16 GB card)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q3_K_M.gguf", .SizeGB = 13.51, .MmprojGB = 0.93,
+                            .MinVramGB = 15, .MinRamGB = 16, .ContextTokens = 32768, .Note = "The older 27B (Qwen3.8 27B is better). Keep it only if you already downloaded it."},
+        New ModelInfo With {.Id = "qwen3.5-27b", .Title = "Qwen3.5 27B (older, best)", .Repo = "unsloth/Qwen3.5-27B-GGUF", .File = "Qwen3.5-27B-Q4_K_M.gguf", .SizeGB = 16.74, .MmprojGB = 0.93,
+                            .MinVramGB = 22, .MinRamGB = 24, .ContextTokens = 32768, .Note = "The older 27B (Qwen3.8 27B is better)."}}
 
     Public Shared Function ById(id As String) As ModelInfo
         Return Models.FirstOrDefault(Function(m) m.Id = id)
@@ -79,8 +93,8 @@ Public NotInheritable Class ModelCatalog
 
     ''' <summary>The best model for this PC (see the table in the README).</summary>
     Public Shared Function Recommend(vramGB As Double, ramGB As Double) As ModelInfo
-        If vramGB >= 22 Then Return ById("qwen3.5-27b")
-        If vramGB >= 15 Then Return ById("qwen3.5-27b-q3")
+        If vramGB >= 22 Then Return ById("qwen3.8-27b")
+        If vramGB >= 15 Then Return ById("qwen3.8-27b-iq3")
         If vramGB >= 8 Then Return ById("qwen3.5-9b")
         If ramGB >= 31 Then Return ById("qwen3.5-35b-a3b")
         If vramGB >= 4 OrElse ramGB >= 15 Then Return ById("qwen3.5-4b")
@@ -253,7 +267,14 @@ Public NotInheritable Class Ai
         End Select
     End Function
 
+    Public Shared Function CustomModel(file As String) As ModelInfo
+        Dim gb = New FileInfo(file).Length / 1.0E9
+        Return New ModelInfo With {.Id = "custom", .Title = "Your model: " & Path.GetFileNameWithoutExtension(file), .CustomPath = file, .File = Path.GetFileName(file),
+                                   .SizeGB = gb, .MmprojGB = 0.9, .ContextTokens = 32768, .Note = "A model file you chose (" & gb.ToString("0.0") & " GB). It must be a chat model llama.cpp can run; Qwen-family models work best."}
+    End Function
+
     Public Shared Function CurrentLocalModel(s As AppSettings) As ModelInfo
+        If s.LocalModelId = "custom" AndAlso File.Exists(s.LocalModelFile) Then Return CustomModel(s.LocalModelFile)
         Dim m = ModelCatalog.ById(s.LocalModelId)
         If m Is Nothing Then m = ModelCatalog.Recommend(Hardware.VramGB(), Hardware.RamGB())
         Return m
