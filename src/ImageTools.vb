@@ -43,6 +43,8 @@ Public NotInheritable Class ImageTools
 
     ''' <summary>Loads a bitmap without keeping the file locked.</summary>
     Public Shared Function Load(file As String) As Bitmap
+        Dim ext = Path.GetExtension(file).ToLowerInvariant()
+        If ext = ".webp" Then Return LoadWebp(file)
         Using fs As New FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
             Using tmp = Image.FromStream(fs)
                 Dim b As New Bitmap(tmp.Width, tmp.Height, PixelFormat.Format32bppArgb)
@@ -50,6 +52,32 @@ Public NotInheritable Class ImageTools
                 Return b
             End Using
         End Using
+    End Function
+
+    ''' <summary>Windows' picture reader cannot open WebP, so Google's dwebp (shipped next to the Studio in
+    ''' helpers\) turns it into a PNG first.</summary>
+    Private Shared Function LoadWebp(file As String) As Bitmap
+        Dim tool = WebpTool()
+        If tool = "" Then Throw New InvalidOperationException("WebP pictures need helpers\dwebp.exe, which is missing — download the Studio again (or save the picture as JPG or PNG).")
+        Dim tmp = Path.Combine(Path.GetTempPath(), "bgs-" & Guid.NewGuid().ToString("N") & ".png")
+        Try
+            Dim psi As New ProcessStartInfo(tool, """" & file & """ -o """ & tmp & """") With {.UseShellExecute = False, .CreateNoWindow = True, .RedirectStandardError = True, .RedirectStandardOutput = True}
+            Using pr = Process.Start(psi)
+                Dim errText = pr.StandardError.ReadToEnd()
+                pr.WaitForExit(60000)
+                If Not IO.File.Exists(tmp) Then Throw New InvalidOperationException("Could not read the WebP picture " & Path.GetFileName(file) & ": " & errText.Trim())
+            End Using
+            Return Load(tmp)
+        Finally
+            Try : IO.File.Delete(tmp) : Catch : End Try
+        End Try
+    End Function
+
+    Public Shared Function WebpTool() As String
+        For Each c In {Path.Combine(AppSettings.AppDir, "helpers", "dwebp.exe"), Path.Combine(AppSettings.ToolsDir, "webp", "dwebp.exe"), "/usr/bin/dwebp", "/usr/local/bin/dwebp"}
+            If IO.File.Exists(c) Then Return c
+        Next
+        Return ""
     End Function
 
     Public Shared Sub Save(bmp As Bitmap, file As String, Optional jpegQuality As Integer = 90)
@@ -466,5 +494,128 @@ Public NotInheritable Class ImageTools
             End Using
         End Using
         Return o
+    End Function
+
+    ' ================= cards lying side by side in a grid (touching or with thin gaps) =================
+    ''' <summary>Finds a rows × columns grid of cards in a photo or print sheet where the cards touch each other, so
+    ''' they are not separate shapes (for example 8 cards laid out on a table). It looks for evenly spaced strong
+    ''' edges across the picture. Returns no regions when the picture is not such a grid.</summary>
+    Public Shared Function DetectGrid(src As Bitmap) As List(Of CutRegion)
+        Dim res As New List(Of CutRegion)
+        Dim k = Math.Min(1.0, 900 / Math.Max(src.Width, src.Height))
+        Using small = If(k < 1, Resize(src, Math.Max(1, CInt(src.Width * k)), Math.Max(1, CInt(src.Height * k))), New Bitmap(src))
+            Dim w = small.Width, h = small.Height
+            If w < 60 OrElse h < 60 Then Return res
+            Dim p = Pixels(small)
+            Dim g(w * h - 1) As Single
+            For i = 0 To p.Length - 1
+                g(i) = CSng(((p(i) >> 16) And 255) * 0.299 + ((p(i) >> 8) And 255) * 0.587 + (p(i) And 255) * 0.114)
+            Next
+            Dim colP(w - 1) As Double, rowP(h - 1) As Double
+            For y = 1 To h - 2
+                For x = 1 To w - 2
+                    Dim i = y * w + x
+                    Dim gx = (g(i - w + 1) + 2 * g(i + 1) + g(i + w + 1)) - (g(i - w - 1) + 2 * g(i - 1) + g(i + w - 1))
+                    Dim gy = (g(i + w - 1) + 2 * g(i + w) + g(i + w + 1)) - (g(i - w - 1) + 2 * g(i - w) + g(i - w + 1))
+                    colP(x) += Math.Abs(gx) : rowP(y) += Math.Abs(gy)
+                Next
+            Next
+            colP = Smooth(colP) : rowP = Smooth(rowP)
+            Dim cols = FitGrid(colP), rows = FitGrid(rowP)
+            If cols Is Nothing OrElse rows Is Nothing Then Return res
+            Dim nc = cols.Count - 1, nr = rows.Count - 1
+            If nc * nr < 2 OrElse nc * nr > 40 Then Return res
+            ' the grid must cover a good part of the picture and the cells must be card-shaped
+            If (cols(nc).Item1 - cols(0).Item2) < w * 0.4 OrElse (rows(nr).Item1 - rows(0).Item2) < h * 0.4 Then Return res
+            Dim cw = (cols(nc).Item1 - cols(0).Item2) / nc, ch = (rows(nr).Item1 - rows(0).Item2) / nr
+            Dim ar = Math.Max(cw, ch) / Math.Max(1, Math.Min(cw, ch))
+            If ar > 2.2 Then Return res
+            ' the outer edges were found on the card frame lines; widen them a little so the whole frame is kept
+            Dim mx = CInt(cw * 0.03), my = CInt(ch * 0.03)
+            cols(0) = Tuple.Create(Math.Max(0, cols(0).Item1 - mx), Math.Max(0, cols(0).Item2 - mx))
+            cols(nc) = Tuple.Create(Math.Min(w - 1, cols(nc).Item1 + mx), Math.Min(w - 1, cols(nc).Item2 + mx))
+            rows(0) = Tuple.Create(Math.Max(0, rows(0).Item1 - my), Math.Max(0, rows(0).Item2 - my))
+            rows(nr) = Tuple.Create(Math.Min(h - 1, rows(nr).Item1 + my), Math.Min(h - 1, rows(nr).Item2 + my))
+            For r = 0 To nr - 1
+                For c = 0 To nc - 1
+                    ' a boundary is (end of the cell before, start of the cell after): different when there is a gap
+                    Dim x0 = cols(c).Item2, x1 = cols(c + 1).Item1, y0 = rows(r).Item2, y1 = rows(r + 1).Item1
+                    If x1 - x0 < 10 OrElse y1 - y0 < 10 Then Continue For
+                    res.Add(CutRegion.FromRect(RectangleF.FromLTRB(CSng(x0 / k), CSng(y0 / k), CSng((x1 + 1) / k), CSng((y1 + 1) / k))))
+                Next
+            Next
+        End Using
+        For i = 0 To res.Count - 1 : res(i).Name = "card" & (i + 1).ToString("00") : Next
+        Return res
+    End Function
+
+    Private Shared Function Smooth(a As Double()) As Double()
+        Dim o(a.Length - 1) As Double
+        For i = 0 To a.Length - 1
+            Dim s = 0.0, n = 0
+            For j = Math.Max(0, i - 2) To Math.Min(a.Length - 1, i + 2) : s += a(j) : n += 1 : Next
+            o(i) = s / n
+        Next
+        Return o
+    End Function
+
+    ''' <summary>Evenly spaced strong edges along one direction: returns the boundaries as (end of previous cell,
+    ''' start of next cell), or Nothing.</summary>
+    Private Shared Function FitGrid(p As Double()) As List(Of Tuple(Of Integer, Integer))
+        Dim n0 = p.Length
+        Dim m = p.Average()
+        If m <= 0 Then Return Nothing
+        Dim isPeak = Function(i As Integer) As Boolean
+                         If p(i) < 1.5 * m Then Return False
+                         For j = Math.Max(0, i - 6) To Math.Min(n0 - 1, i + 6)
+                             If p(j) > p(i) Then Return False
+                         Next
+                         Return True
+                     End Function
+        Dim cand = Enumerable.Range(2, Math.Max(0, n0 - 4)).Where(Function(i) isPeak(i)).ToList()
+        If cand.Count > 120 Then Return Nothing ' a busy picture (text, texture), not a card grid
+        Dim localMax = Function(c As Double, win As Double) As Double
+                           Dim a = Math.Max(0, CInt(c - win)), b = Math.Min(n0 - 1, CInt(c + win))
+                           Dim best = 0.0
+                           For j = a To b : best = Math.Max(best, p(j)) : Next
+                           Return best
+                       End Function
+        Dim bestScore = 0.0, bL = -1, bR = -1, bN = 0
+        For Each L In cand
+            For Each R In cand
+                If R - L < n0 * 0.3 Then Continue For
+                For n = 1 To 8
+                    Dim stp = (R - L) / n, win = Math.Max(3, stp * 0.06)
+                    If p(L) / m < 1.5 OrElse p(R) / m < 1.5 Then Exit For
+                    ' strong edges at every boundary, and the grid should cover as much of the picture as possible
+                    ' (inner lines of the cards, like the frame of the text box, give strong edges too)
+                    Dim score = Math.Min(4, p(L) / m) + Math.Min(4, p(R) / m) + 2.0 * (R - L) / n0, ok = True
+                    For i = 1 To n - 1
+                        Dim v = localMax(L + i * stp, win) / m
+                        If v < 1.6 Then ok = False : Exit For
+                        score += Math.Min(4, v)
+                    Next
+                    If ok AndAlso score > bestScore Then bestScore = score : bL = L : bR = R : bN = n
+                Next
+            Next
+        Next
+        If bN = 0 Then Return Nothing
+        Dim res As New List(Of Tuple(Of Integer, Integer)) From {Tuple.Create(bL, bL)}
+        Dim st = (bR - bL) / bN, w2 = Math.Max(3, st * 0.06)
+        For i = 1 To bN - 1
+            Dim c = bL + i * st
+            Dim peaks = cand.Where(Function(j) Math.Abs(j - c) <= w2).ToList()
+            If peaks.Count = 0 Then
+                Dim a = Math.Max(0, CInt(c - w2)), b = Math.Min(n0 - 1, CInt(c + w2)), at = a
+                For j = a To b
+                    If p(j) > p(at) Then at = j
+                Next
+                res.Add(Tuple.Create(at, at))
+            Else
+                res.Add(Tuple.Create(peaks.Min(), peaks.Max()))
+            End If
+        Next
+        res.Add(Tuple.Create(bR, bR))
+        Return res
     End Function
 End Class

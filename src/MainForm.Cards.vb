@@ -178,6 +178,10 @@ Partial Public Class MainForm
         If cutter.Image Is Nothing Then Return
         Try
             Dim found = ImageTools.DetectCards(cutter.Image, cutSens.Value, CDbl(cutMin.Value))
+            If found.Count < 2 Then
+                Dim grid = ImageTools.DetectGrid(cutter.Image)
+                If grid.Count >= 2 Then found = grid : Log("The cards touch each other: found them as a grid of " & grid.Count & ".")
+            End If
             cutter.Regions.Clear() : cutter.Regions.AddRange(found) : cutter.Selected = -1
             cutter.NotifyChanged()
             Log("Found " & found.Count & " cards. Check them, drag corners to adjust, then name and cut them." &

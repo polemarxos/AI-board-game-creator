@@ -132,6 +132,10 @@ Public Module Program
                 Case "--detect"
                     Using b = ImageTools.Load(args(1))
                         Dim found = ImageTools.DetectCards(b, If(args.Length > 2, Integer.Parse(args(2)), 60))
+                        If found.Count < 2 Then
+                            Dim grid = ImageTools.DetectGrid(b)
+                            If grid.Count >= 2 Then found = grid : Console.WriteLine("(cards side by side: " & grid.Count & " in a grid)")
+                        End If
                         For Each r In found
                             Console.WriteLine(r.Name & ": " & String.Join(" ", r.P.Select(Function(q) CInt(q.X) & "," & CInt(q.Y))))
                             If args.Length > 3 Then

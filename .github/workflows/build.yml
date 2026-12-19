@@ -74,6 +74,12 @@ jobs:
           foreach ($f in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "vcomp140.dll")) {
             if (-not (Test-Path "dist/BoardGameStudio/$f")) { throw "Visual C++ runtime file missing: $f" }
           }
+          # WebP pictures: Google's dwebp (BSD licence, see helpers/LICENSE-libwebp.txt), checked by SHA-256
+          Invoke-WebRequest "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0-windows-x64.zip" -OutFile "$env:RUNNER_TEMP\webp.zip"
+          if ((Get-FileHash "$env:RUNNER_TEMP\webp.zip" -Algorithm SHA256).Hash.ToLower() -ne "48886f506b21f62e4661f0f4cbfca19800897c385128e8902542d29a950c93f1") { throw "libwebp download damaged" }
+          Expand-Archive "$env:RUNNER_TEMP\webp.zip" "$env:RUNNER_TEMP\webp"
+          New-Item -ItemType Directory -Force dist/BoardGameStudio/helpers | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\webp\libwebp-1.6.0-windows-x64\bin\dwebp.exe" dist/BoardGameStudio/helpers/
           Copy-Item docs/GETTING-STARTED.html "dist/BoardGameStudio/Start here - English.html"
           Copy-Item docs/GETTING-STARTED-EL.html "dist/BoardGameStudio/Odigos - Ellinika.html"
           if (-not (Test-Path dist/BoardGameStudio/runtimes/win-x64/native/vulkan/llama.dll)) {
@@ -89,6 +95,10 @@ jobs:
           $env:BGS_ROOT = "$env:RUNNER_TEMP\bgsroot"
           # hide the runner's own Java and Android SDK so the Studio's portable downloads are tested
           $env:JAVA_HOME = ""; $env:ANDROID_HOME = ""; $env:ANDROID_SDK_ROOT = ""
+          # a WebP photo of 8 cards lying side by side must give 8 cards
+          $out = & dist/BoardGameStudio/BoardGameStudio.exe --detect tests/data/cards-grid.webp 60 | Out-String
+          Write-Host $out
+          if (([regex]::Matches($out, "card\d\d:")).Count -ne 8) { throw "the card grid in the WebP photo was not found" }
           & dist/BoardGameStudio/BoardGameStudio.exe --blueprint race example "$env:RUNNER_TEMP\race.json" | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "blueprint test failed" }
           & dist/BoardGameStudio/BoardGameStudio.exe --tools | Out-Host

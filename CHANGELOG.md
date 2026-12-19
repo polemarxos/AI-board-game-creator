@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+- Fixed: **WebP pictures** (for example `cards.webp`) could not be opened ("Parameter is not valid"). The Studio now
+  reads them with Google's dwebp, which comes with it in `helpers\`.
+- **Cards lying side by side** (a photo of a laid-out set, or a print sheet without gaps) are now found and cut one by
+  one: when the cards touch, the Studio looks for the evenly spaced card edges instead. Also in "Cut out cards" → Auto-detect.
+
 ## 1.5.0
 - **Qwen3.8 27B** replaces Qwen3.5 27B for big graphics cards: UD-IQ3_S (12.9 GB with the picture reader) for
   16 GB cards, UD-Q4_K_M (17.5 GB) for 24 GB cards. The older Qwen3.5 27B models stay selectable.

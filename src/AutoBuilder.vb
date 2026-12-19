@@ -284,6 +284,11 @@ Public Class AutoBuilder
                                                    Dim a2 = Math.Max(sz.Width, sz.Height) / Math.Max(1, Math.Min(sz.Width, sz.Height))
                                                    Return a2 >= 1.0 AndAlso a2 <= 2.0 AndAlso sz.Width * sz.Height > b.Width * b.Height * 0.005
                                                End Function).ToList()
+                        If good.Count < 2 Then
+                            ' cards lying side by side and touching (a photo of a laid-out set, a print sheet without gaps)
+                            Dim grid = ImageTools.DetectGrid(b)
+                            If grid.Count >= 2 Then good = grid
+                        End If
                         If good.Count = 0 OrElse good.Count > 60 Then Continue For
                         If good.Count = 1 AndAlso c.Item2 = "page" AndAlso good(0).Size.Width * good(0).Size.Height > b.Width * b.Height * 0.6 Then Continue For ' a full-page frame
                         For Each r In good : AddPic(pics, b, r, autoDir, n0) : Next
