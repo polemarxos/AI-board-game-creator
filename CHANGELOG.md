@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.11.0 — faster
+- **Faster AI writing (guessing ahead):** while the built-in AI writes, the Studio guesses the next words from the text
+  it already has (card names, rule texts, JSON keys are copied a lot) and the AI checks several guesses in one step.
+  The AI still chooses every word itself, so the answers are the same — only faster. In a test about 60 % of the words
+  came from correct guesses; on a graphics card that means roughly 1.5–2× faster writing (on a processor the gain is
+  small). This is the same idea as Qwen's MTP, done in a way the Studio's AI engine supports today.
+- **Smaller pictures for the AI:** card pictures are shrunk to at most 896 pixels (board checks 768, rulebook pages
+  1600) before the AI looks at them — far fewer picture pieces to read, so the picture steps are much faster.
+- **Smooth computer turns (phone app):** computer players think in the background (a web worker), so the screen never
+  freezes while they decide. In a test with hard players the longest freeze went from 0.47 s to 0.03 s.
+- **Smaller, faster apps:** the pictures in apps and web versions are resized (cards 1000 px, rulebook pages 1800 px)
+  and saved as WebP (Google's cwebp, now next to the Studio) — usually several times smaller. The game folder itself
+  is not changed.
+
 ## 1.10.0
 - **🩺 Health check** (Home): checks a game from end to end — rules, test games with computer players, the play-test
   report, the rulebook check, pictures, special cards, the phone app, the signing key and publishing — and shows a

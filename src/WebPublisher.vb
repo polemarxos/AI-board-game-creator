@@ -22,8 +22,21 @@ Public NotInheritable Class WebPublisher
         End Get
     End Property
 
-    ''' <summary>The files of the website: (path inside the site folder, file on this PC).</summary>
+    Private tempSite As String
+
+    ''' <summary>The files of the website: (path inside the site folder, file on this PC). The game part is a copy whose
+    ''' pictures are made smaller (see AppImages); it is deleted after publishing.</summary>
     Public Function Files() As List(Of Tuple(Of String, String))
+        Dim gd = p.GameDir.TrimEnd(Path.DirectorySeparatorChar)
+        If tempSite Is Nothing Then
+            tempSite = Path.Combine(Path.GetTempPath(), "bgs-site-" & Guid.NewGuid().ToString("N"))
+            For Each f In Directory.GetFiles(gd, "*", SearchOption.AllDirectories)
+                Dim dst = Path.Combine(tempSite, f.Substring(gd.Length + 1))
+                Directory.CreateDirectory(Path.GetDirectoryName(dst))
+                File.Copy(f, dst, True)
+            Next
+            Log?.Invoke(AppImages.Optimize(tempSite))
+        End If
         Dim L As New List(Of Tuple(Of String, String))
         Dim www = Path.Combine(AppSettings.AppDir, "Runtime", "www")
         For Each f In Directory.GetFiles(www, "*", SearchOption.AllDirectories)
@@ -31,18 +44,28 @@ Public NotInheritable Class WebPublisher
             If rel.StartsWith("game/") Then Continue For
             L.Add(Tuple.Create(rel, f))
         Next
-        Dim gd = p.GameDir.TrimEnd(Path.DirectorySeparatorChar)
-        For Each f In Directory.GetFiles(gd, "*", SearchOption.AllDirectories)
-            L.Add(Tuple.Create("game/" & f.Substring(gd.Length + 1).Replace("\"c, "/"c), f))
+        For Each f In Directory.GetFiles(tempSite, "*", SearchOption.AllDirectories)
+            L.Add(Tuple.Create("game/" & f.Substring(tempSite.Length + 1).Replace("\"c, "/"c), f))
         Next
         Return L
     End Function
 
+    Public Sub Cleanup()
+        If tempSite IsNot Nothing Then
+            Try : Directory.Delete(tempSite, True) : Catch : End Try
+            tempSite = Nothing
+        End If
+    End Sub
+
     Public Async Function PublishAsync() As Threading.Tasks.Task(Of String)
         Dim pr = New AppPublisher(s, p).Problem()
         If pr <> "" Then Throw New InvalidOperationException(pr.Replace("Phone app updates are off", "Choose where to publish first"))
-        If s.AppUpdates = "github" Then Return Await GitHubPagesAsync()
-        Return Await Threading.Tasks.Task.Run(Function() ServerUpload())
+        Try
+            If s.AppUpdates = "github" Then Return Await GitHubPagesAsync()
+            Return Await Threading.Tasks.Task.Run(Function() ServerUpload())
+        Finally
+            Cleanup()
+        End Try
     End Function
 
     ' ---------------- own server ----------------

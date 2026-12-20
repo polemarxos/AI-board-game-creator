@@ -154,6 +154,46 @@ Public Class LocalAi
     ''' <summary>How many tokens of the last question were reused (for tests and the log).</summary>
     Public LastReused As Integer
 
+    ' ---- guessing ahead (speculative decoding by prompt lookup) ----
+    Private Const DraftMax As Integer = 6
+    Private specOff As Boolean = Environment.GetEnvironmentVariable("BGS_NO_GUESSING") = "1"
+    ''' <summary>How many guessed words were checked and how many the AI agreed with (for tests and the log).</summary>
+    Public GuessedTotal, GuessedRight As Integer
+
+    ' llama_get_memory is private in LLamaSharp; the removal that reports failure (llama_memory_seq_rm) is public
+    Private Shared getMemory As Func(Of SafeLLamaContextHandle, IntPtr)
+
+    ''' <summary>Removes the words from position p on; False when the memory cannot do that (then nothing was removed).</summary>
+    Private Shared Function TakeBack(h As SafeLLamaContextHandle, seq As LLamaSeqId, p As Integer) As Boolean
+        If getMemory Is Nothing Then
+            Dim mi = GetType(SafeLLamaContextHandle).GetMethod("llama_get_memory", Reflection.BindingFlags.NonPublic Or Reflection.BindingFlags.Static)
+            If mi Is Nothing Then Return False
+            getMemory = CType([Delegate].CreateDelegate(GetType(Func(Of SafeLLamaContextHandle, IntPtr)), mi), Func(Of SafeLLamaContextHandle, IntPtr))
+        End If
+        Return NativeApi.llama_memory_seq_rm(getMemory(h), seq, CType(p, LLamaPos), CType(-1, LLamaPos))
+    End Function
+
+    Private Shared Function Gram(a As Integer, b As Integer, c As Integer) As Long
+        Return (CLng(a) << 42) Xor (CLng(b) << 21) Xor CLng(c)
+    End Function
+
+    ''' <summary>Checks once that words can be taken back out of this context's memory (needed for guessing ahead).</summary>
+    Private Shared Function CanTakeBack(ctx As LLamaContext) As Boolean
+        Try
+            Dim h = ctx.NativeHandle
+            Dim toks = ctx.Tokenize("one two three four five six", False, True)
+            Dim b As New LLamaBatch()
+            Dim s1 As LLamaSeqId = CType(1, LLamaSeqId)
+            For i = 0 To toks.Length - 1 : b.Add(toks(i), CType(i, LLamaPos), s1, i = toks.Length - 1) : Next
+            If ctx.Decode(b) <> DecodeResult.Ok Then Return False
+            Dim ok = TakeBack(h, s1, toks.Length - 2)
+            h.MemoryClear(True)
+            Return ok
+        Catch
+            Return False
+        End Try
+    End Function
+
     Private Sub DropCache()
         cacheCtx?.Dispose()
         cacheCtx = Nothing
@@ -164,9 +204,16 @@ Public Class LocalAi
                                onToken As Action(Of String), ct As CancellationToken) As String
         If cacheCtx Is Nothing Then
             Dim cp As New ModelParams(ModelFile) With {.ContextSize = mp.ContextSize, .BatchSize = mp.BatchSize, .UBatchSize = mp.UBatchSize,
-                                                       .FlashAttention = mp.FlashAttention, .SeqMax = 2, .KVUnified = True}
+                                                       .FlashAttention = mp.FlashAttention, .SeqMax = 2, .KVUnified = True,
+                                                       .TypeK = mp.TypeK, .TypeV = mp.TypeV}
+            ' guessed words can be taken back: the running state of Qwen3.5/3.8 keeps a few snapshots for that
+            If Not specOff Then cp.RecurrentRollbackSnapshots = CUInt(DraftMax + 1)
             cacheCtx = weights.CreateContext(cp)
             cachedStart = Nothing
+            If Not specOff AndAlso Not CanTakeBack(cacheCtx) Then
+                specOff = True
+                Log?.Invoke("AI: guessing ahead is not possible with this model; writing word by word.")
+            End If
         End If
         Dim ctx = cacheCtx
         Dim h = ctx.NativeHandle
@@ -210,24 +257,75 @@ Public Class LocalAi
                                                                .Grammar = If(String.IsNullOrEmpty(grammar), Nothing, New Grammar(grammar, "root"))}
                 Dim decoder As New StreamingTokenDecoder(ctx)
                 Dim pos = tStart.Length + tRest.Length
-                Dim logitIndex = batch.TokenCount - 1
-                For k = 1 To Math.Max(16, maxTokens)
+                ' Guessing ahead (speculative decoding by prompt lookup): the answers copy a lot from the question
+                ' (card names, rule texts, JSON keys), so after the last few words the next ones are often found in the
+                ' text already. The guesses are checked all together in one step; the AI's own choice is still made
+                ' for every word (with the same randomness and the JSON grammar), and only guesses it agrees with are
+                ' kept — the answer is the same as without guessing, just faster.
+                Dim hist As New List(Of Integer)(tStart.Length + tRest.Length + 4096)
+                Dim grams As New Dictionary(Of Long, Integer)
+                Dim addHist = Sub(t As Integer)
+                                  hist.Add(t)
+                                  Dim j = hist.Count - 1
+                                  If j >= 3 Then grams(Gram(hist(j - 3), hist(j - 2), hist(j - 1))) = j ' the 3 words before position j
+                              End Sub
+                For Each t In tStart : addHist(CInt(t)) : Next
+                For Each t In tRest : addHist(CInt(t)) : Next
+                Dim emitted = 0, done = False
+                Dim emit = Function(t As LLamaToken) As Boolean
+                               ' returns False when the answer is finished
+                               If t.IsEndOfGeneration(weights.NativeHandle) Then Return False
+                               decoder.Add(t)
+                               Dim piece = decoder.Read()
+                               sb.Append(piece)
+                               onToken?.Invoke(piece)
+                               addHist(CInt(t))
+                               emitted += 1
+                               If piece.Contains("<") AndAlso (sb.ToString().Contains("<|im_end|>") OrElse sb.ToString().Contains("<|im_start|>")) Then Return False
+                               Return emitted < Math.Max(16, maxTokens)
+                           End Function
+                Dim tok = pipe.Sample(h, batch.TokenCount - 1)
+                While Not done
                     ct.ThrowIfCancellationRequested()
-                    Dim tok = pipe.Sample(h, logitIndex)
-                    If tok.IsEndOfGeneration(weights.NativeHandle) Then Exit For
-                    decoder.Add(tok)
-                    Dim piece = decoder.Read()
-                    sb.Append(piece)
-                    onToken?.Invoke(piece)
-                    If sb.ToString().Contains("<|im_end|>") OrElse sb.ToString().Contains("<|im_start|>") Then Exit For
+                    If Not emit(tok) Then Exit While
+                    ' guesses: what followed the same 3 words earlier in the text
+                    Dim drafts As New List(Of Integer)
+                    If Not specOff AndAlso hist.Count >= 3 Then
+                        Dim at As Integer
+                        If grams.TryGetValue(Gram(hist(hist.Count - 3), hist(hist.Count - 2), hist(hist.Count - 1)), at) Then
+                            For d = at To Math.Min(hist.Count - 1, at + DraftMax - 1) : drafts.Add(hist(d)) : Next
+                        End If
+                    End If
+                    If pos + 1 + drafts.Count >= ContextTokens Then drafts.Clear()
+                    If pos + 1 >= ContextTokens Then Exit While
                     batch.Clear()
                     batch.Add(tok, CType(pos, LLamaPos), s1, True)
-                    pos += 1
-                    If pos >= ContextTokens Then Exit For
+                    For d = 0 To drafts.Count - 1
+                        batch.Add(CType(drafts(d), LLamaToken), CType(pos + 1 + d, LLamaPos), s1, True)
+                    Next
                     Dim r = ctx.Decode(batch)
                     If r <> DecodeResult.Ok Then Throw New InvalidOperationException("decode " & r.ToString())
-                    logitIndex = 0
-                Next
+                    Dim accepted = 0
+                    For i = 0 To drafts.Count
+                        Dim s2 = pipe.Sample(h, i)
+                        If i < drafts.Count AndAlso CInt(s2) = drafts(i) Then
+                            accepted += 1
+                            If Not emit(s2) Then done = True : Exit For
+                        Else
+                            tok = s2 ' the AI's own next word (the remaining guesses are dropped)
+                            Exit For
+                        End If
+                    Next
+                    GuessedTotal += drafts.Count : GuessedRight += accepted
+                    pos += 1 + accepted
+                    If accepted < drafts.Count Then
+                        ' take the wrong guesses back out of the AI's memory
+                        If Not TakeBack(h, s1, pos) Then
+                            specOff = True
+                            Throw New InvalidOperationException("the guessed words could not be taken back")
+                        End If
+                    End If
+                End While
             End Using
         Finally
             h.MemorySequenceRemove(s1, CType(-1, LLamaPos), CType(-1, LLamaPos))

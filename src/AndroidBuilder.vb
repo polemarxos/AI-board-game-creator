@@ -135,6 +135,7 @@ Public Class AndroidBuilder
         Say("Copying the game files…")
         CopyDir(Path.Combine(rt, "www"), Path.Combine(assetsDir, "www"), "game")
         CopyDir(p.GameDir, Path.Combine(assetsDir, "www", "game"), Nothing)
+        Say(AppImages.Optimize(Path.Combine(assetsDir, "www", "game")))
 
         Dim dex = Path.Combine(rt, "android", "classes.dex")
 

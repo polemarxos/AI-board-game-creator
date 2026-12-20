@@ -130,8 +130,13 @@
         setTimeout(() => {
           if (!this.st || this.st !== st || st.over || !st.pending || st.pending.ans[p]) return;
           if (!(this.seats[p].bot || this.seats[p].auto)) return;
-          const a = B().decide(this.def, st, p, s.bot || 'normal');
-          if (a !== null && a !== undefined) this.answer(p, a, st.pn || 0);
+          // thinking happens in the background (js/botworker.js), so the screen stays smooth
+          const lvl = s.bot || 'normal', pn = st.pn || 0;
+          const done = a => {
+            if (!this.st || this.st !== st || st.over || !st.pending || st.pending.ans[p] || (st.pn || 0) !== pn) return; // the game moved on meanwhile
+            if (a !== null && a !== undefined) this.answer(p, a, pn);
+          };
+          if (G.BotPool && !G.BGS_NO_WORKER) G.BotPool.decide(this.def, st, p, lvl).then(done); else done(B().decide(this.def, st, p, lvl));
         }, (500 + Math.random() * 600) / speed);
       }
     }

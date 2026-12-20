@@ -266,7 +266,7 @@ Public Class AutoBuilder
                             "Is this picture mainly a page of written game rules (paragraphs of text)? If yes, set ""rules"": true and write ALL of its text in ""text"", exactly as printed, " &
                             "in its own language, keeping headings and lists. If it is mainly cards, a board, components or artwork, set ""rules"": false and ""text"": """". " &
                             "Reply {""rules"": true|false, ""text"": ""…""}.",
-                            PageSchema, t.Item1, Token, ct)
+                            PageSchema, ForAi(t.Item1, 1600), Token, ct)
                         Dim j = Json.Obj(Json.Parse(Ai.ExtractJson(ans)))
                         said = Json.GetV(j, "rules") IsNot Nothing AndAlso CBool(Json.GetV(j, "rules"))
                         txt = Regex.Replace(Json.Str(j, "text"), "[\x00-\x08\x0B\x0C\x0E-\x1F]", "").Trim()
@@ -297,6 +297,27 @@ Public Class AutoBuilder
         Dim manual = If(File.Exists(WorkFile("manual.txt")), File.ReadAllText(WorkFile("manual.txt")), "") & sb.ToString()
         If manual.Trim().Length < 100 Then Throw New Exception("No rulebook text was found. Add the rulebook (PDF, Word or text file, or photos of its pages) on step 2.")
         File.WriteAllText(WorkFile("manual.txt"), manual)
+    End Function
+
+    ''' <summary>A copy of the picture no larger than maxSide pixels for the AI to look at (fewer picture pieces to read:
+    ''' much faster, and the AI sees the same). Small pictures are used as they are. Copies go to autobuild\ai-pics.</summary>
+    Private Function ForAi(pic As String, maxSide As Integer) As String
+        Try
+            Dim dir = Path.Combine(Work, "ai-pics")
+            Directory.CreateDirectory(dir)
+            Dim key = Path.GetFileNameWithoutExtension(pic) & "-" & (New FileInfo(pic).Length Xor File.GetLastWriteTimeUtc(pic).Ticks).ToString("x") & "-" & maxSide & ".jpg"
+            Dim small = Path.Combine(dir, key)
+            If File.Exists(small) Then Return small
+            Using b = ImageTools.Load(pic)
+                If Math.Max(b.Width, b.Height) <= maxSide AndAlso Path.GetExtension(pic).ToLowerInvariant() <> ".webp" Then Return pic
+                Using f = ImageTools.Fit(b, maxSide, maxSide)
+                    ImageTools.Save(f, small, 90)
+                End Using
+            End Using
+            Return small
+        Catch
+            Return pic
+        End Try
     End Function
 
     ''' <summary>Pictures the AI found to be rulebook pages (not cards).</summary>
@@ -494,7 +515,7 @@ Public Class AutoBuilder
                     Dim q = "This picture comes from the board game """ & Json.Str(a, "title", P.Name) & """. Known components: " & String.Join("; ", compNames.Take(60)) & "." & vbLf &
                             "What is it? Reply JSON {""name"": the component name (one of the known names if it matches, otherwise a short name), ""kind"": ""card""|""piece""|""tile""|""board""|""token""|""other"", ""text"": ALL the words printed on it, exactly as printed (name, number and its full rule text)}." & vbLf &
                             "Use ""other"" for photos of people, boxes, logos, decorations and rule diagrams."
-                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures of board game parts and answer with JSON.", q, PicSchema, pc.File, Nothing, ct))))
+                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures of board game parts and answer with JSON.", q, PicSchema, ForAi(pc.File, 896), Nothing, ct))))
                     pc.Name = Json.Str(ans, "name") : pc.Kind = Json.Str(ans, "kind", "card").ToLowerInvariant() : pc.Text = Json.Str(ans, "text")
                     If pc.Kind = "other" Then pics.Remove(pc) : File.Delete(pc.File)
                     If k Mod 10 = 0 Then Say("  " & k & " of " & pics.Count + (k - pics.Count))
@@ -530,7 +551,7 @@ Public Class AutoBuilder
                                                                                End Function).OrderByDescending(Function(t) t.Item2).Take(6).ToList()
             For Each c In big
                 Try
-                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures and answer with JSON.", "Does this picture show the main game board of a board game (the whole board, seen from above)? Reply JSON {""board"": true or false}.", "{""type"":""object"",""properties"":{""board"":{""type"":""boolean""}}}", c.Item1, Nothing, ct))))
+                    Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures and answer with JSON.", "Does this picture show the main game board of a board game (the whole board, seen from above)? Reply JSON {""board"": true or false}.", "{""type"":""object"",""properties"":{""board"":{""type"":""boolean""}}}", ForAi(c.Item1, 768), Nothing, ct))))
                     If TypeOf Json.GetV(ans, "board") Is Boolean AndAlso CBool(Json.GetV(ans, "board")) Then
                         Using b = ImageTools.Load(c.Item1), fit = ImageTools.Fit(b, 2000, 2000)
                             ImageTools.Save(fit, Path.Combine(P.ImgDir, "board.jpg"), 88)

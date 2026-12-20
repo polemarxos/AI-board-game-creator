@@ -95,6 +95,20 @@ Public Module Program
                         Dim a2 = ai1.AskAsync(book, "How many cards does a player play? Reply {""play"": number}.", JsonGrammar.AnyObject, Nothing, 60, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
                         Dim t2 = sw.ElapsedMilliseconds
                         Json.Parse(a1) : Json.Parse(a2)
+                        If args.Contains("bench2") Then
+                            ' copying task (like the real build questions): list the cards of the rulebook as JSON
+                            Dim rb = File.ReadAllText(args(Array.IndexOf(args, "bench2") + 1))
+                            For Each tries In {1, 2}
+                                sw.Restart()
+                                Dim n2 = 0
+                                Dim g0 = ai1.GuessedRight, t0 = ai1.GuessedTotal
+                                Dim ans = ai1.AskAsync("You read board game rulebooks. Answer only with JSON." & vbLf & "=== RULEBOOK ===" & vbLf & rb,
+                                                       "List every card of the rulebook with its exact text. Reply {""cards"": [{""name"": ""…"", ""count"": n, ""text"": ""…""}]}.",
+                                                       JsonGrammar.AnyObject, Nothing, 900, Sub(t) n2 += 1, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                                Json.Parse(ans)
+                                Console.WriteLine("Bench2: " & n2 & " pieces in " & sw.ElapsedMilliseconds & " ms · guesses right " & (ai1.GuessedRight - g0) & " of " & (ai1.GuessedTotal - t0))
+                            Next
+                        End If
                         If args.Contains("bench") Then
                             For Each tries In {1, 2}
                                 sw.Restart()
@@ -151,7 +165,9 @@ Public Module Program
                         Console.WriteLine(hi.Level.ToUpperInvariant() & ": " & hi.Text)
                     Next
                 Case "--webfiles"
-                    For Each wf In New WebPublisher(s, GameProject.Load(args(1))).Files() : Console.WriteLine(wf.Item1) : Next
+                        Dim wp As New WebPublisher(s, GameProject.Load(args(1))) With {.Log = Sub(m) Console.WriteLine(m)}
+                    For Each wf In wp.Files() : Console.WriteLine(wf.Item1 & "  " & New FileInfo(wf.Item2).Length) : Next
+                    wp.Cleanup()
                 Case "--findpage"
                     Dim rp As New RulebookPages(GameProject.Load(args(1)))
                     Dim pg = rp.Find(args(2))
