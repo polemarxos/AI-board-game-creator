@@ -24,6 +24,8 @@ Public Class AutoBuilder
     Public Log As Action(Of String) = Sub(m) Debug.WriteLine(m)
     Public StageChanged As Action(Of Integer, String) = Sub(i, st) Debug.WriteLine(i & " " & st)
     Public Token As Action(Of String)
+    ''' <summary>Progress of this run: 0…1 and what is happening now (called often, from any thread).</summary>
+    Public Progress As Action(Of Double, String)
     ''' <summary>Called with the finished rules text; the UI puts it in the editor and applies the theme.</summary>
     Public RulesReady As Action(Of String)
     Public ApkPath As String
@@ -32,6 +34,32 @@ Public Class AutoBuilder
     Public RuleDifferences As New List(Of String)
 
     Private ct As CancellationToken
+
+    ' ---- progress: every stage has a weight (how long it usually takes); only the stages of this run count ----
+    Private Shared ReadOnly StageWeight As Double() = {0.04, 0.08, 0.12, 0.4, 0.26, 0.1}
+    Private runStages As New List(Of Integer)
+    Private curStage As Integer = -1
+
+    Private Sub BeginStages(stages As IEnumerable(Of Integer))
+        runStages = stages.ToList()
+        curStage = -1
+    End Sub
+
+    ''' <summary>Moves the bar: frac = how far the current stage is (0…1).</summary>
+    Private Sub StepTo(frac As Double, what As String)
+        If Progress Is Nothing OrElse curStage < 0 Then Return
+        Dim total = runStages.Sum(Function(i) StageWeight(i))
+        If total <= 0 Then Return
+        Dim before = runStages.Where(Function(i) i < curStage).Sum(Function(i) StageWeight(i))
+        Dim f = (before + StageWeight(curStage) * Math.Max(0, Math.Min(1, frac))) / total
+        Progress(Math.Max(0, Math.Min(1, f)), StageNames(curStage) & If(String.IsNullOrEmpty(what), "", " — " & what))
+    End Sub
+
+    Private Sub StageStart(i As Integer)
+        curStage = i
+        StageChanged(i, "running")
+        StepTo(0, "")
+    End Sub
 
     Public Sub New(settings As AppSettings, project As GameProject)
         S = settings : P = project
@@ -62,11 +90,12 @@ Public Class AutoBuilder
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
         If fromStage <= 0 Then File.Delete(WorkFile("manual.txt"))
+        BeginStages(Enumerable.Range(0, StageNames.Length).Where(Function(k) k >= fromStage AndAlso (k < 5 OrElse MakeApp)))
         For i = 0 To StageNames.Length - 1
             If i < fromStage Then StageChanged(i, "done") : Continue For
             If i = 5 AndAlso Not MakeApp Then StageChanged(i, "skipped") : Continue For
             ct.ThrowIfCancellationRequested()
-            StageChanged(i, "running")
+            StageStart(i)
             Say("━━ " & (i + 1) & ". " & StageNames(i))
             Try
                 Select Case i
@@ -75,8 +104,11 @@ Public Class AutoBuilder
                     Case 2 : Await Pictures()
                     Case 3 : Await WriteRules()
                     Case 4 : Await TestAndFix()
-                    Case 5 : Await Task.Run(Sub() ApkPath = New AndroidBuilder(S, P) With {.Log = Log}.Build(), ct)
+                    Case 5
+                        StepTo(0.05, "building the Android app")
+                        Await Task.Run(Sub() ApkPath = New AndroidBuilder(S, P) With {.Log = Log}.Build(), ct)
                 End Select
+                StepTo(1, "done")
                 StageChanged(i, "done")
             Catch ex As OperationCanceledException
                 StageChanged(i, "stopped") : Throw
@@ -96,8 +128,12 @@ Public Class AutoBuilder
         Dim pt As New PdfTools(S) With {.Log = Sub(m) Debug.WriteLine(m)}
         Dim sb As New StringBuilder()
         Dim pageText As New Dictionary(Of String, Object)
-        For Each f In P.Sources()
+        Dim srcs = P.Sources()
+        Dim nSrc = 0
+        For Each f In srcs
             ct.ThrowIfCancellationRequested()
+            StepTo(nSrc / Math.Max(1, srcs.Count()), "reading " & Path.GetFileName(f))
+            nSrc += 1
             Dim ext = Path.GetExtension(f).ToLowerInvariant()
             Dim baseName = Regex.Replace(Path.GetFileNameWithoutExtension(f), "[^\w\-]+", "_")
             Dim txt = ""
@@ -174,6 +210,7 @@ Public Class AutoBuilder
         Dim sb As New StringBuilder()
         For k = 0 To parts.Count - 1
             Say("  part " & (k + 1) & " of " & parts.Count)
+            StepTo(0.8 * k / parts.Count, "summarising the long rulebook, part " & (k + 1) & " of " & parts.Count)
             Dim ans = Await Ask("You summarise board game rulebooks for a programmer. Keep every rule, exception, number, card and component. No story text.",
                                 "Write all the game rules, components and numbers in this part of the rulebook as short bullet points:" & vbLf & vbLf & parts(k), False)
             sb.AppendLine(ans.Trim()).AppendLine()
@@ -206,6 +243,7 @@ Public Class AutoBuilder
             "board.type: none, grid (squares), hex, or graph (named places joined by lines)." & vbLf &
             "setup, turn, end, winner: short plain sentences. hardParts: rules that will be hard for a computer version." & vbLf & vbLf &
             "=== RULEBOOK ===" & vbLf & rules
+        StepTo(0.1, "the AI reads the rulebook")
         Dim a = Await AskJson("You are a board game expert. Answer only with JSON.", prompt, AnalysisSchema)
         ' older fields used by the rest of the steps
         Dim fam = Json.Str(a, "family", "other")
@@ -308,9 +346,11 @@ Public Class AutoBuilder
         If Engine.CanSee AndAlso pics.Count > 0 Then
             Say("Naming the pictures with " & Engine.Name & "…")
             Dim k = 0
+            Dim nPics = pics.Count
             For Each pc In pics.ToList()
                 ct.ThrowIfCancellationRequested()
                 k += 1
+                StepTo(0.3 + 0.65 * (k - 1) / Math.Max(1, nPics), "naming picture " & k & " of " & nPics)
                 Try
                     Dim q = "This picture comes from the board game """ & Json.Str(a, "title", P.Name) & """. Known components: " & String.Join("; ", compNames.Take(60)) & "." & vbLf &
                             "What is it? Reply JSON {""name"": the component name (one of the known names if it matches, otherwise a short name), ""kind"": ""card""|""piece""|""tile""|""board""|""token""|""other"", ""text"": the main words printed on it}." & vbLf &
@@ -473,6 +513,7 @@ Public Class AutoBuilder
         Dim text As String = Nothing
         Dim fam = Json.Str(a, "family", "other")
         Dim source = ""
+        StepTo(0.03, "the AI writes the rules")
         If IsSimple(a) Then
             Say("This game fits the Game Maker — writing a Game Maker design (more reliable).")
             text = Await WriteDesign(a, rules)
@@ -655,6 +696,7 @@ Public Class AutoBuilder
         Dim baseErr = errorsFor(d).Count
         For i = 0 To todo.Count - 1 Step 4
             Dim batch = todo.Skip(i).Take(4).ToList()
+            StepTo(0.4 + 0.25 * i / todo.Count, "special cards " & (i + 1) & "–" & (i + batch.Count) & " of " & todo.Count)
             Say("Writing the special rules of " & String.Join(", ", batch.Select(Function(c) c.NameEn)) & "…")
             Dim req As New StringBuilder()
             req.AppendLine("This game was made from the rulebook below. Some cards do something special: write each one's effect as ops for ""onPlay"" (me = the player who played it, card = the card).")
@@ -758,6 +800,7 @@ Public Class AutoBuilder
         Dim reportFile = WorkFile("rule-check.txt")
         If File.Exists(reportFile) Then File.Delete(reportFile)
         Say("Checking the rules against the rulebook…")
+        StepTo(0.66, "checking against the rulebook")
         Dim diffs As List(Of String)
         Try
             diffs = Await FindDifferences(DescribeBuilt(text, source), rules)
@@ -771,12 +814,14 @@ Public Class AutoBuilder
         End If
         Say("Found " & diffs.Count & " difference(s) from the rulebook:" & vbLf & String.Join(vbLf, diffs.Select(Function(x) "  • " & x)))
         Say("Fixing them…")
+        StepTo(0.76, "fixing " & diffs.Count & " difference(s)")
         Dim keep = SaveSources()
         Dim fixedText As String = Nothing
         Dim after As List(Of String) = Nothing
         Try
             fixedText = Finish(Await ChangeText("Make the game follow the rulebook exactly. These rules differ from the rulebook:" & vbLf &
                                                 String.Join(vbLf, diffs.Select(Function(x) "- " & x)), a, rules), a)
+            StepTo(0.9, "checking again")
             after = Await FindDifferences(DescribeBuilt(fixedText, source), rules)
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
             Say("  the fix did not work: " & ex.Message)
@@ -941,13 +986,18 @@ Public Class AutoBuilder
         File.AppendAllText(history, Date.Now.ToString("s") & "  " & request & vbLf)
         Dim a = If(File.Exists(WorkFile("analysis.json")), Analysis(), Json.NewObj("title", Json.NewObj("en", P.Name, "el", P.Name)))
         StageChanged(3, "running")
+        BeginStages({3, 4})
+        curStage = 3
+        StepTo(0, "the AI changes the game")
         Dim rules = If(File.Exists(WorkFile("manual.txt")), Await RulesText(), "")
+        StepTo(0.1, "the AI changes the game")
         Dim text = Await ChangeText(request, a, rules)
         ApplyRules(Finish(text, a))
         StageChanged(3, "done")
         File.Delete(WorkFile("tested.txt"))
-        StageChanged(4, "running")
+        StageStart(4)
         Await TestAndFix()
+        StepTo(1, "done")
         StageChanged(4, "done")
     End Function
 
@@ -967,6 +1017,8 @@ Public Class AutoBuilder
         Try
             For round = 0 To FixRounds
                 ct.ThrowIfCancellationRequested()
+                ' most games pass in the first rounds, so the bar moves fast first and slower later
+                StepTo(1 - Math.Pow(0.55, round), If(round = 0, "checking and test games", "fix round " & round & " of " & FixRounds))
                 Dim text = File.ReadAllText(P.GameFile)
                 ' without custom.js an unknown op or function is a real mistake, not just a warning
                 Dim hasCustom = File.Exists(Path.Combine(P.GameDir, "custom.js"))

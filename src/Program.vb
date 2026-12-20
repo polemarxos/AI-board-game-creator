@@ -53,7 +53,8 @@ Public Module Program
                     Dim aiArg = If(args(0) = "--change", If(args.Length > 3, args(3), "settings"), If(args.Length > 2, args(2), "settings"))
                     Dim eng = CliEngine(s, aiArg)
                     Dim ab As New AutoBuilder(s, p) With {.Engine = eng,
-                        .Log = Sub(m) Console.WriteLine(m), .StageChanged = Sub(i, st) Console.WriteLine("[stage " & (i + 1) & " " & st & "]"), .MakeApp = Not args.Contains("noapk")}
+                        .Log = Sub(m) Console.WriteLine(m), .StageChanged = Sub(i, st) Console.WriteLine("[stage " & (i + 1) & " " & st & "]"), .MakeApp = Not args.Contains("noapk"),
+                        .Progress = Sub(f, w) Console.WriteLine("[progress " & CInt(f * 100) & "% " & w & "]")}
                     If args(0) = "--change" Then
                         ab.FixRounds = 3
                         ab.ChangeAsync(args(2), Threading.CancellationToken.None).GetAwaiter().GetResult()
@@ -154,6 +155,7 @@ Public Module Program
                     Directory.CreateDirectory(outDir)
                     AddHandler f.Shown, Sub()
                                             f.OpenProject(args(1))
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_BUSY") = "1" Then f.DemoProgress()
                                             Dim t As New Timer() With {.Interval = 1500}
                                             Dim k = 0
                                             AddHandler t.Tick, Sub()

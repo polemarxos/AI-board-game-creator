@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1
+- **Progress bar** on the Home screen while a game is built or changed: how far it is (%), what it is doing now
+  (e.g. "naming picture 12 of 40", "checking against the rulebook"), how many words the AI has written, the time so far
+  and about how long is left. The Studio's taskbar button shows the same progress, so you can follow it minimised.
+- Fixed: "Continue where it stopped" could be pressed while a build was running.
+
 ## 1.6.0
 - **The rules now follow the rulebook more closely.** After writing the rules, the AI compares the game with the
   rulebook (players, setup, every card, forced plays, round end, rounds to win), fixes what differs, and lists what

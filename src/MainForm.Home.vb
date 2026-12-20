@@ -19,6 +19,14 @@ Partial Public Class MainForm
     Private hBusy As CancellationTokenSource
     Private ReadOnly hTokens As New StringBuilder()
     Private hTimer As System.Windows.Forms.Timer
+    ' progress bar: how far this run is, what it does now, time so far and about how long is left
+    Private hProg As ProgressBar
+    Private hProgText As Label
+    Private hProgRow As Control
+    Private hProgFrac As Double
+    Private hProgWhat As String = ""
+    Private hProgStart As Date
+    Private hTokCount As Integer
 
     Private Shared ReadOnly BookExt As String() = {".pdf", ".docx", ".txt", ".md"}
 
@@ -71,6 +79,10 @@ Partial Public Class MainForm
                                                                                    .Text = "○ " & n, .Margin = New Padding(3, 2, 14, 2)}).ToArray()
         stagesPanel.Controls.AddRange(hStages)
         Dim r3c = Row(stagesPanel)
+        hProg = New ProgressBar() With {.Width = 560, .Height = 22, .Minimum = 0, .Maximum = 1000, .Style = ProgressBarStyle.Continuous, .Margin = New Padding(40, 6, 8, 2)}
+        hProgText = New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 9.5F), .ForeColor = Color.FromArgb(70, 70, 70), .Margin = New Padding(3, 8, 3, 2), .MaximumSize = New Size(560, 0)}
+        hProgRow = Row(hProg, hProgText)
+        hProgRow.Visible = False
         hResult = New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 10.5F, FontStyle.Bold), .MaximumSize = New Size(1000, 0), .Margin = New Padding(40, 4, 3, 4)}
 
         ' --- 4. play and send ---
@@ -99,11 +111,15 @@ Partial Public Class MainForm
                                         If hTokens.Length = 0 Then Return
                                         t = hTokens.ToString() : hTokens.Clear()
                                     End SyncLock
+                                    hTokCount += t.Length
                                     If hOut.TextLength > 60000 Then hOut.Text = hOut.Text.Substring(hOut.TextLength - 20000)
                                     hOut.AppendText(t.Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf))
                                 End Sub
         ' Dock=Top stacks in reverse order of adding
-        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, Row(hResult), r3c, r3b, r3, r2b, r2, r1b, r1, head}
+        Dim progTimer As New System.Windows.Forms.Timer() With {.Interval = 1000}
+        AddHandler progTimer.Tick, Sub() ShowProgress()
+        progTimer.Start()
+        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
             tp.Controls.Add(c)
         Next
         Return tp
@@ -167,7 +183,9 @@ Partial Public Class MainForm
                 Dim apkDone = i = 5 AndAlso Directory.Exists(proj.OutDir) AndAlso Directory.GetFiles(proj.OutDir, "*.apk").Length > 0
                 HomeStage(i, If(i < fm OrElse apkDone, "done", "waiting"))
             Next
-        ElseIf Not has Then
+        ElseIf busy Then
+            hContinue.Enabled = False ' a build is running
+        Else
             hContinue.Enabled = False
             For i = 0 To hStages.Length - 1 : HomeStage(i, "waiting") : Next
         End If
@@ -266,13 +284,55 @@ Partial Public Class MainForm
                        SyncLock hTokens : hTokens.Append(t) : End SyncLock
                    End Sub
         ab.RulesReady = AddressOf ApplyAiRules
+        ab.Progress = Sub(f, what)
+                          hProgFrac = f : hProgWhat = what : hTokCount = 0
+                          If IsHandleCreated Then BeginInvoke(New Action(AddressOf ShowProgress))
+                      End Sub
         Return ab
+    End Function
+
+    ''' <summary>Updates the progress bar, its text and the Windows taskbar button (every second and on every step).</summary>
+    Private Sub ShowProgress()
+        If hProg Is Nothing OrElse hBusy Is Nothing Then Return
+        Dim f = Math.Max(0, Math.Min(1, hProgFrac))
+        hProg.Value = CInt(f * 1000)
+        Dim el = Date.Now - hProgStart
+        Dim sb As New StringBuilder()
+        sb.Append(CInt(Math.Floor(f * 100)) & "% · " & hProgWhat)
+        If hTokCount > 40 Then sb.Append(" (the AI has written " & (hTokCount \ 5).ToString("N0") & " words)")
+        sb.Append(vbCrLf & Clock(el) & " so far")
+        ' a rough estimate, only once there is enough to go on
+        If f >= 0.08 AndAlso el.TotalSeconds >= 30 AndAlso f < 1 Then
+            Dim left = TimeSpan.FromSeconds(el.TotalSeconds / f * (1 - f))
+            sb.Append(" · about " & If(left.TotalMinutes < 1, "1 min", CInt(Math.Ceiling(left.TotalMinutes)) & " min") & " left")
+        End If
+        hProgText.Text = sb.ToString()
+        Taskbar.SetProgress(Me, f)
+    End Sub
+
+#If MONOCHECK Then
+    ''' <summary>Screenshot test: shows the progress bar as in a running build.</summary>
+    Friend Sub DemoProgress()
+        BeginBusy("Building…")
+        hProgStart = Date.Now.AddMinutes(-6)
+        hProgFrac = 0.42 : hProgWhat = "Write the rules — checking against the rulebook" : hTokCount = 2400
+        For i = 0 To 2 : HomeStage(i, "done") : Next
+        HomeStage(3, "running")
+        ShowProgress()
+    End Sub
+#End If
+
+    Private Shared Function Clock(t As TimeSpan) As String
+        Return If(t.TotalHours >= 1, CInt(Math.Floor(t.TotalHours)) & ":" & t.Minutes.ToString("00") & ":" & t.Seconds.ToString("00"), CInt(Math.Floor(t.TotalMinutes)) & ":" & t.Seconds.ToString("00"))
     End Function
 
     Private Sub BeginBusy(what As String)
         hBusy = New CancellationTokenSource()
         hOut.Clear() : hTimer.Start()
         hResult.Text = ""
+        hProgFrac = 0 : hProgWhat = "starting…" : hTokCount = 0 : hProgStart = Date.Now
+        hProgRow.Visible = True
+        ShowProgress()
         SetStatus(what)
         RefreshHome()
     End Sub
@@ -280,6 +340,8 @@ Partial Public Class MainForm
     Private Sub EndBusy()
         hTimer.Stop()
         hBusy = Nothing
+        hProgRow.Visible = False
+        Taskbar.SetProgress(Me, -1)
         RefreshHome()
         RefreshStart()
     End Sub

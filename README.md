@@ -35,7 +35,7 @@ To remove everything, delete the folder. To move it, move the folder.
 | 4 | **▶ Play it on this PC** / **📱 Send to my phone** | Opens the game in your browser / shows a QR code; scan it with the phone on the same Wi-Fi to install |
 | 5 | **Tell the AI what's wrong**, e.g. *"the hero moves with two dice"* | Changes the game and tests it again |
 
-Every step is saved, so **Continue where it stopped** goes on after a stop. In *My games*, **📱 Update phone app**
+A progress bar shows how far the build is, what it is doing, and about how long is left (also on the taskbar button). Every step is saved, so **Continue where it stopped** goes on after a stop. In *My games*, **📱 Update phone app**
 sends the newest version of a game (it gets a higher version number automatically, so phones install it as an update). **Show all steps (advanced)** opens the
 full toolbox: cut cards by hand, the Game Maker card table, the rules editor, automatic tests, build options.
 
