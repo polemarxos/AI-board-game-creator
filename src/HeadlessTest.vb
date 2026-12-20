@@ -33,7 +33,7 @@ Public NotInheritable Class HeadlessTest
     End Function
 
     ''' <summary>Plays `games` games per player count with computer players. Returns the report (JSON text) or Nothing on timeout.</summary>
-    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String)) As String
+    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String), Optional extra As String = "") As String
         Dim browser = FindBrowser()
         If browser Is Nothing Then Throw New Exception("Microsoft Edge or Google Chrome is needed for the automatic test.")
         Dim got As String = Nothing
@@ -44,7 +44,7 @@ Public NotInheritable Class HeadlessTest
                                                             End Sub
         AddHandler server.Report, handler
         Dim profile = Path.Combine(Path.GetTempPath(), "bgs-headless-" & Guid.NewGuid().ToString("N"))
-        Dim url = server.Url & "?autotest=" & games & "&level=" & level & "&t=" & Date.Now.Ticks
+        Dim url = server.Url & "?autotest=" & games & "&level=" & level & extra & "&t=" & Date.Now.Ticks
         Dim args = "--headless=new --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --mute-audio " &
                    "--autoplay-policy=no-user-gesture-required --user-data-dir=" & ToolRunner.Q(profile) & " " & ToolRunner.Q(url)
 #If MONOCHECK Then

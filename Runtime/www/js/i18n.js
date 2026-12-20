@@ -3,6 +3,7 @@
   'use strict';
   const S = {
     en: {
+      in_this_game: 'In this game:', stats: 'My statistics', st_played: 'Games played', st_won: 'Won', st_lost: 'Lost', st_streak: 'Best winning streak', st_fav: 'Cards you play most', st_none: 'No games finished yet.', st_reset: 'Reset', st_last: 'Last played', st_vs: 'vs computer', st_online: 'with people', old_save: 'The game was updated, so the saved game cannot continue.',
       play_solo: 'Play vs computer', host: 'Host a game', find: 'Find games', rejoin: 'Rejoin game', resume_host: 'Resume hosting', continue_solo: 'Continue vs computer',
       rules: 'Rules', settings: 'Settings', back: 'Back', start: 'Start', leave: 'Leave', ok: 'OK', cancel: 'Cancel', pass: 'Pass', confirm: 'Confirm',
       players: 'Players', bots: 'Computer players', level: 'Level', easy: 'Easy', normal: 'Normal', hard: 'Hard', your_name: 'Your name',
@@ -21,6 +22,7 @@
       wifi_unavailable: 'Wi-Fi games need the Android app', tap_hold_zoom: 'Hold a card to zoom'
     },
     el: {
+      in_this_game: 'Σε αυτό το παιχνίδι:', stats: 'Τα στατιστικά μου', st_played: 'Παιχνίδια', st_won: 'Νίκες', st_lost: 'Ήττες', st_streak: 'Μεγαλύτερο σερί νικών', st_fav: 'Κάρτες που παίζεις πιο συχνά', st_none: 'Δεν έχει τελειώσει κανένα παιχνίδι ακόμα.', st_reset: 'Μηδενισμός', st_last: 'Τελευταίο παιχνίδι', st_vs: 'με υπολογιστή', st_online: 'με ανθρώπους', old_save: 'Το παιχνίδι ενημερώθηκε, οπότε το αποθηκευμένο παιχνίδι δεν μπορεί να συνεχιστεί.',
       play_solo: 'Παιχνίδι με υπολογιστή', host: 'Φιλοξενία παιχνιδιού', find: 'Εύρεση παιχνιδιών', rejoin: 'Επιστροφή στο παιχνίδι', resume_host: 'Συνέχεια φιλοξενίας', continue_solo: 'Συνέχεια με υπολογιστή',
       rules: 'Κανόνες', settings: 'Ρυθμίσεις', back: 'Πίσω', start: 'Έναρξη', leave: 'Αποχώρηση', ok: 'OK', cancel: 'Άκυρο', pass: 'Πάσο', confirm: 'Επιβεβαίωση',
       players: 'Παίκτες', bots: 'Παίκτες υπολογιστή', level: 'Επίπεδο', easy: 'Εύκολο', normal: 'Κανονικό', hard: 'Δύσκολο', your_name: 'Το όνομά σου',

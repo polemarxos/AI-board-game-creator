@@ -31,6 +31,8 @@ Public Class AppSettings
     Public Property Advanced As Boolean = False
     Public Property FirstRunDone As Boolean = False
     Public Property CheckUpdates As Boolean = True
+    ' when the rulebook is unclear: True = the Studio asks (when someone is there), False = the AI decides and goes on
+    Public Property AskWhenUnclear As Boolean = True
     Public Property SkipVersion As String = ""
 
     Public Shared Function IsAscii(s As String) As Boolean
@@ -147,6 +149,7 @@ Public Class AppSettings
                 s.Advanced = Bool(d, "advanced", False)
                 s.FirstRunDone = Bool(d, "firstRunDone", False)
                 s.CheckUpdates = Bool(d, "checkUpdates", True)
+                s.AskWhenUnclear = Bool(d, "askWhenUnclear", True)
                 s.SkipVersion = Json.Str(d, "skipVersion")
                 Dim r = Json.Arr(Json.GetV(d, "recent"))
                 If r IsNot Nothing Then s.Recent = r.Select(Function(x) CStr(x)).Where(Function(x) Directory.Exists(x)).ToList()
@@ -168,7 +171,7 @@ Public Class AppSettings
                             "ollamaUrl", OllamaUrl, "ollamaModel", OllamaModel, "ollamaContext", CDbl(OllamaContext),
                             "onlineProvider", OnlineProvider, "onlineUrl", OnlineUrl, "onlineModel", OnlineModel, "onlineKey", OnlineKeyProtected,
                             "lastProject", LastProject, "playtestPort", CDbl(PlaytestPort), "advanced", Advanced, "firstRunDone", FirstRunDone,
-                            "checkUpdates", CheckUpdates, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
+                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
         File.WriteAllText(FilePath, Json.Stringify(d))
     End Sub
 

@@ -32,6 +32,14 @@ Public Class AutoBuilder
     Public Success As Boolean
     ''' <summary>Rules that may still differ from the rulebook after the check (empty = all match or not checked).</summary>
     Public RuleDifferences As New List(Of String)
+    ''' <summary>A rule the rulebook leaves unclear: the question, the answers to choose from and the AI's guess.</summary>
+    Public Class UnclearRule
+        Public Question As String = ""
+        Public Options As New List(Of String)
+        Public Guess As String = ""
+    End Class
+    ''' <summary>Asks the person about unclear rules (returns one answer per question). Nothing = the AI decides.</summary>
+    Public AskUser As Func(Of List(Of UnclearRule), Task(Of List(Of String)))
     ''' <summary>Things the play-test report finds worth a look (see PlayReport).</summary>
     Public PlayWarnings As New List(Of String)
 
@@ -91,6 +99,7 @@ Public Class AutoBuilder
     Public Async Function RunAsync(fromStage As Integer, token As CancellationToken) As Task
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
+        Dim oldManual = If(File.Exists(WorkFile("manual.txt")), File.ReadAllText(WorkFile("manual.txt")), Nothing)
         If fromStage <= 0 Then File.Delete(WorkFile("manual.txt"))
         BeginStages(Enumerable.Range(0, StageNames.Length).Where(Function(k) k >= fromStage AndAlso (k < 5 OrElse MakeApp)))
         For i = 0 To StageNames.Length - 1
@@ -102,7 +111,11 @@ Public Class AutoBuilder
             Try
                 Select Case i
                     Case 0 : Await Task.Run(Sub() ReadManuals(), ct)
-                    Case 1 : Await Understand()
+                    Case 1
+                        ' a different rulebook: the old decisions about unclear rules no longer apply
+                        If oldManual IsNot Nothing AndAlso File.Exists(WorkFile("manual.txt")) AndAlso File.ReadAllText(WorkFile("manual.txt")) <> oldManual Then File.Delete(WorkFile("decisions.txt"))
+                        Await Understand()
+                        Await FindUnclearRules()
                     Case 2 : Await Pictures()
                     Case 3 : Await WriteRules()
                     Case 4 : Await TestAndFix()
@@ -363,7 +376,7 @@ Public Class AutoBuilder
                 StepTo(0.3 + 0.65 * (k - 1) / Math.Max(1, nPics), "naming picture " & k & " of " & nPics)
                 Try
                     Dim q = "This picture comes from the board game """ & Json.Str(a, "title", P.Name) & """. Known components: " & String.Join("; ", compNames.Take(60)) & "." & vbLf &
-                            "What is it? Reply JSON {""name"": the component name (one of the known names if it matches, otherwise a short name), ""kind"": ""card""|""piece""|""tile""|""board""|""token""|""other"", ""text"": the main words printed on it}." & vbLf &
+                            "What is it? Reply JSON {""name"": the component name (one of the known names if it matches, otherwise a short name), ""kind"": ""card""|""piece""|""tile""|""board""|""token""|""other"", ""text"": ALL the words printed on it, exactly as printed (name, number and its full rule text)}." & vbLf &
                             "Use ""other"" for photos of people, boxes, logos, decorations and rule diagrams."
                     Dim ans = Json.Obj(Json.Parse(Ai.ExtractJson(Await Engine.AskAsync("You look at pictures of board game parts and answer with JSON.", q, PicSchema, pc.File, Nothing, ct))))
                     pc.Name = Json.Str(ans, "name") : pc.Kind = Json.Str(ans, "kind", "card").ToLowerInvariant() : pc.Text = Json.Str(ans, "text")
@@ -786,6 +799,7 @@ Public Class AutoBuilder
         q.AppendLine("A phone version of a board game was made from the rulebook below. Compare THE GAME AS BUILT with the RULEBOOK and list every rule that differs.")
         q.AppendLine("Check: number of players; what changes with the number of players (cards, setup, rounds to win); setup; what a turn is; EVERY card (count, number, effect, ""must play"" rules);")
         q.AppendLine("how a round ends and who wins it, ties, how the game is won.")
+        q.AppendLine("When the text printed on the card pictures is given (after the rulebook), also check every card against what is printed on it, and follow the decisions about unclear rules.")
         q.AppendLine("Ignore looks, pictures, Greek names, and things the phone does itself (shuffling, dealing, showing cards). Only list real differences you can point to in the rulebook; never list a rule the game already follows. An empty list means everything matches.")
         q.AppendLine("Reply JSON {""mismatches"": [{""what"": ""the rule (e.g. Countess, setup, rounds to win)"", ""book"": ""what the rulebook says"", ""built"": ""what the game does""}]}.")
         q.AppendLine().AppendLine("=== THE GAME AS BUILT ===").AppendLine(built)
@@ -1069,6 +1083,18 @@ Public Class AutoBuilder
                 Dim fixedText = Finish(Json.Stringify(fixedJson), Analysis())
                 ApplyRules(fixedText)
             Next
+            ' balance check for the play-test report: one thinking player against easy ones (only when the rules work)
+            File.Delete(WorkFile("last-smart.json"))
+            If bestScore = 0 AndAlso File.ReadAllText(P.GameFile) = best Then
+                StepTo(0.9, "a thinking computer player plays a few games")
+                Say("Balance check: a thinking computer player plays against easy ones…")
+                Try
+                    Dim sm = Await Task.Run(Function() HeadlessTest.Run(server, 6, "easy", 300, Log, "&smart=normal"), ct)
+                    If sm IsNot Nothing Then File.WriteAllText(WorkFile("last-smart.json"), sm)
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    Say("  (the balance check could not run: " & ex.Message & ")")
+                End Try
+            End If
         Finally
             server.Stop()
         End Try
@@ -1099,7 +1125,8 @@ Public Class AutoBuilder
         PlayWarnings.Clear()
         Try
             If Not File.Exists(WorkFile("last-test.json")) Then Return
-            Dim rep = PlayReport.Make(File.ReadAllText(WorkFile("last-test.json")), File.ReadAllText(P.GameFile))
+            Dim smartFile = WorkFile("last-smart.json")
+            Dim rep = PlayReport.Make(File.ReadAllText(WorkFile("last-test.json")), File.ReadAllText(P.GameFile), If(File.Exists(smartFile), File.ReadAllText(smartFile), Nothing))
             File.WriteAllText(WorkFile("playtest-report.txt"), rep.Text)
             PlayWarnings.AddRange(rep.Warnings)
             Say("📊 Play-test report: " & If(rep.Warnings.Count = 0, "nothing looks unusual.", rep.Warnings.Count & " thing(s) worth a look:" & vbLf & String.Join(vbLf, rep.Warnings.Select(Function(w) "  • " & w))))
@@ -1116,13 +1143,84 @@ Public Class AutoBuilder
     ' ============================== Ollama helpers ==============================
     Private Const PicSchema As String = "{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""board"",""token"",""other""]},""text"":{""type"":""string""}}}"
 
+    ' ============================== unclear rules ==============================
+    Private Const UnclearSchema As String = "{""type"":""object"",""properties"":{""unclear"":{""type"":""array"",""maxItems"":5,""items"":{""type"":""object"",""properties"":{""question"":{""type"":""string""},""options"":{""type"":""array"",""maxItems"":4,""items"":{""type"":""string""}},""guess"":{""type"":""string""}},""required"":[""question"",""options"",""guess""]}}},""required"":[""unclear""]}"
+
+    ''' <summary>After understanding the game: the AI lists rules the book leaves unclear; the person answers them, or the AI decides.
+    ''' The decisions are kept in autobuild\decisions.txt and every later question sees them.</summary>
+    Private Async Function FindUnclearRules() As Task
+        Dim f = WorkFile("decisions.txt")
+        If File.Exists(f) Then Return ' already decided for this game (delete the file to be asked again)
+        Dim rules = Await RulesText()
+        StepTo(0.6, "looking for unclear rules")
+        Dim q = "Which rules does this rulebook leave unclear or contradictory, so that a computer version must choose? Only real gaps that change how the game plays " &
+                "(for example ties, what happens when a deck runs out, how many cards with 2 players). At most 5; none is fine." & vbLf &
+                "For each: a short question, 2–4 possible answers, and your best guess (one of the answers)." & vbLf &
+                "Reply JSON {""unclear"": [{""question"": ""…"", ""options"": [""…""], ""guess"": ""…""}]}." & vbLf & vbLf &
+                "=== RULEBOOK ===" & vbLf & rules
+        Dim found As New List(Of UnclearRule)
+        Try
+            Dim ans = Await AskJson("You are a careful board game rules expert. Answer only with JSON.", q, UnclearSchema)
+            For Each o In If(Json.Arr(Json.GetV(ans, "unclear")), New List(Of Object))
+                Dim d = Json.Obj(o)
+                If d Is Nothing OrElse Json.Str(d, "question").Trim() = "" Then Continue For
+                Dim u As New UnclearRule With {.Question = Json.Str(d, "question").Trim(), .Guess = Json.Str(d, "guess").Trim()}
+                u.Options = If(Json.Arr(Json.GetV(d, "options")), New List(Of Object)).Select(Function(x) Convert.ToString(x).Trim()).Where(Function(x) x <> "").Distinct().ToList()
+                If u.Guess = "" AndAlso u.Options.Count > 0 Then u.Guess = u.Options(0)
+                If u.Guess <> "" AndAlso Not u.Options.Contains(u.Guess) Then u.Options.Insert(0, u.Guess)
+                If u.Options.Count > 0 Then found.Add(u)
+            Next
+        Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+            Say("  (could not look for unclear rules: " & ex.Message & ")")
+        End Try
+        If found.Count = 0 Then
+            Say("No unclear rules found.")
+            File.WriteAllText(f, "")
+            Return
+        End If
+        Dim answers As List(Of String) = Nothing
+        Dim who = "the AI decided"
+        If AskUser IsNot Nothing AndAlso S.AskWhenUnclear Then
+            Say("The rulebook leaves " & found.Count & " rule(s) unclear — asking you…")
+            answers = Await AskUser(found)
+            If answers IsNot Nothing Then who = "you decided"
+        End If
+        Dim sb As New StringBuilder()
+        For i = 0 To found.Count - 1
+            Dim a = If(answers IsNot Nothing AndAlso i < answers.Count AndAlso answers(i).Trim() <> "", answers(i).Trim(), found(i).Guess)
+            sb.AppendLine(found(i).Question & " → " & a)
+        Next
+        File.WriteAllText(f, sb.ToString())
+        Say("Unclear rules (" & who & "):" & vbLf & String.Join(vbLf, sb.ToString().Trim().Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Select(Function(x) "  • " & x)))
+    End Function
+
+    ''' <summary>Decisions about unclear rules and the text printed on the card pictures: they go with the rulebook.</summary>
+    Private Function BookExtras() As String
+        Dim sb As New StringBuilder()
+        Dim f = WorkFile("decisions.txt")
+        If File.Exists(f) AndAlso File.ReadAllText(f).Trim() <> "" Then
+            sb.AppendLine().AppendLine("=== DECISIONS ABOUT UNCLEAR RULES (follow them) ===").AppendLine(File.ReadAllText(f).Trim())
+        End If
+        Dim pj = WorkFile("pictures.json")
+        If File.Exists(pj) Then
+            Try
+                Dim lines = Json.Arr(Json.Parse(File.ReadAllText(pj))).Select(Function(o) Json.Obj(o)).
+                    Where(Function(d) d IsNot Nothing AndAlso Json.Str(d, "kind", "card") = "card" AndAlso Json.Str(d, "text").Trim().Length > 3).
+                    Select(Function(d) "- " & If(Json.Str(d, "name") <> "", Json.Str(d, "name"), Path.GetFileNameWithoutExtension(Json.Str(d, "file"))) & ": " & Json.Str(d, "text").Trim().Replace(vbLf, " ")).Distinct().ToList()
+                If lines.Count > 0 Then sb.AppendLine().AppendLine("=== TEXT PRINTED ON THE CARDS (read from the card pictures) ===").AppendLine(String.Join(vbLf, lines.Take(120)))
+            Catch
+            End Try
+        End If
+        Return sb.ToString()
+    End Function
+
     Private Async Function Ask(system As String, user As String, jsonMode As Boolean, Optional schema As String = Nothing) As Task(Of String)
         ' The rulebook goes first, the same for every question of the build, so the AI keeps it read between questions
         ' (the built-in AI reuses it; Ollama and the online AIs cache it too) and only reads the new question each time.
         If book.Length > 500 AndAlso user.Contains(book) Then
             Dim u = user.Replace("=== RULEBOOK ===" & vbCrLf & book, "").Replace("=== RULEBOOK ===" & vbLf & book, "").Replace(book, "")
             Dim sys = "You help turn the board game rulebook below into a phone game. Follow the instructions in each message exactly." & vbLf & vbLf &
-                      "=== RULEBOOK ===" & vbLf & book
+                      "=== RULEBOOK ===" & vbLf & book & BookExtras()
             Return Await Engine.AskAsync(sys, system & vbLf & vbLf & u.TrimEnd() & vbLf & "(The rulebook is at the start.)", If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
         End If
         Return Await Engine.AskAsync(system, user, If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)

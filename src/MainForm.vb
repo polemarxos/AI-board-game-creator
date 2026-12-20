@@ -48,6 +48,8 @@ Partial Public Class MainForm
         Dim mFile As New ToolStripMenuItem("&File")
         mFile.DropDownItems.Add("&New game…", Nothing, Sub() NewProject())
         mFile.DropDownItems.Add("&Open game…", Nothing, Sub() OpenProjectDialog())
+        mFile.DropDownItems.Add("&Import a game (.bgsgame)…", Nothing, Sub() ImportGame())
+        mFile.DropDownItems.Add("&Export this game…", Nothing, Sub() If proj IsNot Nothing Then ExportGame(proj.Folder))
         recentMenu = New ToolStripMenuItem("Recent games")
         mFile.DropDownItems.Add(recentMenu)
         Dim saveItem As New ToolStripMenuItem("&Save", Nothing, Sub() SaveAll()) With {.ShortcutKeys = Keys.Control Or Keys.S}

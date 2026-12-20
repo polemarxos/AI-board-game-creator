@@ -97,10 +97,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 #sheet .opts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #sheet .opts .btn { min-width: 40%; }
 #sheet .ccol { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .78em; max-width: calc(var(--hw) + 6px); text-align: center; }
-#overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+#overlay { position: fixed; inset: 0; background: rgba(0,0,0,.86); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
 #overlay .cards { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 #overlay h2 { margin: 0; }
-#zoom { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
+#zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; text-align: center; }
 #zoom .zt { max-width: 92vw; font-size: 1.02em; line-height: 1.4; }
 .hide { display: none !important; }
 #toast { position: fixed; top: calc(var(--st) + 54px); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); padding: 10px 18px; border-radius: 20px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 50; max-width: 90vw; text-align: center; }
@@ -143,3 +143,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .pc.mine { border-color: #fff; box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(0,0,0,.6); }
 .pc.can { box-shadow: 0 0 0 3px #6cf, 0 0 14px #6cf; cursor: pointer; }
 .pc.big { position: relative; width: 140px; height: 140px; font-size: 70px; }
+#zoom .zr { margin-top: 10px; color: var(--accent); }

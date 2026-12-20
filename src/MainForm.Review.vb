@@ -159,7 +159,7 @@ Partial Public Class MainForm
                 Dim fresh = st = "not started" OrElse (st = "finished" AndAlso again)
                 hProgFrac = 0 : hProgWhat = "starting…" : hProgStart = Date.Now
                 Try
-                    results.Add(nm & ": " & Await RunBuild(eng, Not fresh))
+                    results.Add(nm & ": " & Await RunBuild(eng, Not fresh, True))
                 Catch ex As OperationCanceledException
                     results.Add(nm & ": stopped") : stopped = True : Exit For
                 Catch ex As Exception
@@ -193,4 +193,105 @@ Partial Public Class MainForm
             Return "not started"
         End Try
     End Function
+
+    ' ============================== unclear rules ==============================
+    ''' <summary>Shows the AI's questions about unclear rules (called from the build, on any thread).
+    ''' Returns the answers, or Nothing when the person lets the AI decide.</summary>
+    Private Function AskUnclear(qs As List(Of AutoBuilder.UnclearRule)) As Threading.Tasks.Task(Of List(Of String))
+        Dim tcs As New Threading.Tasks.TaskCompletionSource(Of List(Of String))()
+        BeginInvoke(New Action(Sub()
+                                   Try
+                                       tcs.SetResult(ShowUnclearDialog(qs))
+                                   Catch ex As Exception
+                                       tcs.SetResult(Nothing)
+                                   End Try
+                               End Sub))
+        Return tcs.Task
+    End Function
+
+    Private Function ShowUnclearDialog(qs As List(Of AutoBuilder.UnclearRule)) As List(Of String)
+        Taskbar.Notify(Me, "A question about the rules", "The rulebook leaves " & qs.Count & " rule(s) unclear. The build waits for your answer.", True)
+        Using dlg As New Form() With {.Text = "The rulebook is unclear here", .Size = New Size(760, Math.Min(760, 210 + qs.Count * 92)), .StartPosition = FormStartPosition.CenterParent,
+                                      .FormBorderStyle = FormBorderStyle.FixedDialog, .MaximizeBox = False, .MinimizeBox = False}
+            Dim panel As New FlowLayoutPanel() With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .AutoScroll = True, .Padding = New Padding(10)}
+            panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(700, 0), .Font = New Font("Segoe UI", 10),
+                .Text = "The AI found rules the rulebook does not make clear. Choose what the game should do (the AI's guess is already chosen), or type your own answer."})
+            Dim boxes As New List(Of ComboBox)
+            For Each q In qs
+                panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(700, 0), .Font = New Font("Segoe UI", 10, FontStyle.Bold), .Margin = New Padding(3, 12, 3, 2), .Text = q.Question})
+                Dim cb As New ComboBox() With {.Width = 680, .DropDownStyle = ComboBoxStyle.DropDown, .Font = New Font("Segoe UI", 10)}
+                For Each o In q.Options : cb.Items.Add(If(o = q.Guess, o & "   (the AI's guess)", o)) : Next
+                cb.SelectedIndex = Math.Max(0, q.Options.IndexOf(q.Guess))
+                boxes.Add(cb) : panel.Controls.Add(cb)
+            Next
+            Dim always As New CheckBox() With {.Text = "From now on let the AI decide (don't ask)", .AutoSize = True, .Margin = New Padding(3, 14, 3, 3)}
+            panel.Controls.Add(always)
+            Dim ok As New Button() With {.Text = "Use these answers", .Size = New Size(160, 34), .DialogResult = DialogResult.OK}
+            Dim guess As New Button() With {.Text = "Let the AI decide", .Size = New Size(150, 34), .DialogResult = DialogResult.Ignore}
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 48, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            bottom.Controls.Add(ok) : bottom.Controls.Add(guess)
+            dlg.AcceptButton = ok
+            dlg.Controls.Add(panel) : dlg.Controls.Add(bottom)
+            Dim r = dlg.ShowDialog(Me)
+            If always.Checked Then
+                S.AskWhenUnclear = False : S.Save()
+                If hAskUnclear IsNot Nothing Then hAskUnclear.Checked = False
+            End If
+            If r <> DialogResult.OK Then Return Nothing
+            Return boxes.Select(Function(b) b.Text.Replace("   (the AI's guess)", "").Trim()).ToList()
+        End Using
+    End Function
+
+    ' ============================== export / import a game ==============================
+    ''' <summary>One .bgsgame file (a zip) with the game's rulebook, pictures, rules and build steps — to move it to another PC or give it to a friend.</summary>
+    Friend Sub ExportGame(folder As String)
+        Dim p As GameProject
+        Try
+            p = GameProject.Load(folder)
+        Catch ex As Exception
+            MessageBox.Show(Me, ex.Message, "Export") : Return
+        End Try
+        If proj IsNot Nothing AndAlso String.Equals(proj.Folder, folder, StringComparison.OrdinalIgnoreCase) Then SaveAll(False)
+        Dim keyFiles = GameArchive.KeyFiles(folder)
+        Dim withKey = False
+        If keyFiles.Count > 0 Then
+            Dim a = MessageBox.Show(Me, "Include the signing key?" & vbLf & vbLf &
+                                    "Yes — for your own other PC: apps made there update the ones already on phones." & vbLf &
+                                    "No — for a friend: their apps get their own key (keep yours private).", "Export " & p.Name, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)
+            If a = DialogResult.Cancel Then Return
+            withKey = a = DialogResult.Yes
+        End If
+        Using sd As New SaveFileDialog() With {.Filter = "Board Game Studio game (*.bgsgame)|*.bgsgame", .FileName = GameProject.Slug(p.Name) & ".bgsgame",
+                                               .InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)}
+            If sd.ShowDialog(Me) <> DialogResult.OK Then Return
+            Try
+                Dim n = GameArchive.Export(folder, sd.FileName, withKey)
+                Log("📦 Exported " & p.Name & " (" & n & " files" & If(withKey, ", with the signing key", "") & ") → " & sd.FileName)
+                SetStatus("Exported " & Path.GetFileName(sd.FileName))
+            Catch ex As Exception
+                ErrorLog.Problem("export", ex)
+                MessageBox.Show(Me, "The game could not be exported: " & ex.Message, "Export")
+            End Try
+        End Using
+    End Sub
+
+    Friend Sub ImportGame(Optional file As String = Nothing)
+        If hBusy IsNot Nothing Then Return
+        If file Is Nothing Then
+            Using od As New OpenFileDialog() With {.Filter = "Board Game Studio game (*.bgsgame)|*.bgsgame|Zip file (*.zip)|*.zip"}
+                If od.ShowDialog(Me) <> DialogResult.OK Then Return
+                file = od.FileName
+            End Using
+        End If
+        Try
+            Dim dest = GameArchive.Import(file, AppSettings.GamesDir)
+            Log("📦 Imported " & Path.GetFileName(file) & " → " & dest)
+            OpenProject(dest)
+            galleryKey = Nothing
+            RefreshHome()
+        Catch ex As Exception
+            ErrorLog.Problem("import", ex)
+            MessageBox.Show(Me, "The game could not be imported: " & ex.Message, "Import")
+        End Try
+    End Sub
 End Class

@@ -125,6 +125,11 @@ Public Module Program
                     Dim p = GameProject.Load(args(1))
                     Dim b As New AndroidBuilder(s, p) With {.Log = Sub(m) Console.WriteLine(m)}
                     Console.WriteLine("APK: " & b.Build())
+                Case "--export"
+                    ' --export GAMEFOLDER FILE.bgsgame [key]
+                    Console.WriteLine("Exported " & GameArchive.Export(args(1), args(2), args.Contains("key")) & " files")
+                Case "--import"
+                    Console.WriteLine("Imported to " & GameArchive.Import(args(1), AppSettings.GamesDir))
                 Case "--compile"
                     ' Game Maker design (design.json or an example name) -> game.json
                     Dim d = If(File.Exists(args(1)), GameDesign.Load(args(1)), GameDesign.Example(args(1)))
@@ -185,6 +190,7 @@ Public Module Program
                     AddHandler f.Shown, Sub()
                                             f.OpenProject(args(1))
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_BUSY") = "1" Then f.DemoProgress()
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_UNCLEAR") = "1" Then f.DemoUnclear()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_CARDS") = "1" Then
                                                 Dim cr As New CardReview(GameProject.Load(args(1)))
                                                 cr.StartPosition = FormStartPosition.Manual : cr.Location = f.Location : cr.Size = f.Size

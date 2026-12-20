@@ -349,6 +349,22 @@ Public Class GameDesign
             If te <> "" Then cd("text") = T(te, tl)
             Dim fx = If(c.Effect = "custom", If(c.Ops, New List(Of Object)), EffectOps(c, ids(i), ids, pile, perPlayerPile, colours))
             If fx.Count > 0 Then cd("onPlay") = fx
+            ' what the card does in this game (hold a card in the app to see it)
+            Dim ruleEn As String, ruleEl As String
+            If c.Effect = "custom" Then
+                ruleEn = If(c.Ops IsNot Nothing AndAlso c.Ops.Count > 0, If(c.CustomText <> "", c.CustomText, te), "No effect.")
+                ruleEl = If(c.Ops IsNot Nothing AndAlso c.Ops.Count > 0, If(c.TextEl <> "", c.TextEl, ruleEn), "Κανένα αποτέλεσμα.")
+            ElseIf c.Effect = "none" Then
+                ruleEn = "No effect when played." : ruleEl = "Κανένα αποτέλεσμα όταν παίζεται."
+            Else
+                ruleEn = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()) : ruleEl = Effect(c.Effect).TextEl.Replace("{n}", c.N.ToString())
+            End If
+            If c.MustPlayWith.Count > 0 Then
+                ruleEn = ruleEn.TrimEnd() & " You must play it if you also hold: " & String.Join(" or ", c.MustPlayWith) & "."
+                ruleEl = ruleEl.TrimEnd() & " Πρέπει να την παίξεις αν έχεις και: " & String.Join(" ή ", c.MustPlayWith.Select(Function(nm) If(Cards.FirstOrDefault(Function(x) x.NameEn = nm)?.NameEl, nm))) & "."
+            End If
+            If c.Value <> 0 AndAlso Winner = "highCard" Then ruleEn &= " Worth " & c.Value & " at the end of a round." : ruleEl &= " Αξία " & c.Value & " στο τέλος του γύρου."
+            cd("rule") = T(ruleEn.Trim(), ruleEl.Trim())
             cl.Add(cd)
         Next
         g("cards") = cl

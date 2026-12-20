@@ -153,7 +153,7 @@
     }
     save() {
       if (this.st && this.st.over && this.mode === 'solo') { store.set(this.key, null); return; }
-      store.set(this.key, { room: this.room, name: this.name, pass: this.pass, mode: this.mode, gid: this.gid, seats: this.seats, st: this.st,
+      store.set(this.key, { rv: G.BGS_RV, room: this.room, name: this.name, pass: this.pass, mode: this.mode, gid: this.gid, seats: this.seats, st: this.st,
         members: Object.fromEntries(Object.entries(this.members).map(([k, v]) => [k, { name: v.name, token: v.token, online: false, last: 0, kicked: v.kicked }])) });
     }
     rematch() { if (!this.st || !this.st.over) return; this.st = null; this.start(); }

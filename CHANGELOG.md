@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0
+- **The AI asks when the rulebook is unclear.** After understanding the game, the AI lists the rules the book leaves
+  open (ties, empty deck, 2-player changes…) with the possible answers and its guess. You choose — or tick
+  **"Let the AI decide"** (Home screen: *Ask me when the rulebook is unclear*), and the build goes on by itself.
+  Several games in a row always let the AI decide. The decisions are saved (`autobuild\decisions.txt`) and every later
+  step follows them.
+- **The card pictures are read.** The AI now reads all the text printed on each card picture (name, number and rule
+  text). Every step sees it next to the rulebook, and the rulebook check compares each card with what is printed on it.
+- **Smarter test players.** After the tests pass, a thinking computer player plays against easy ones (in a different
+  seat each game). The play-test report shows whether skill matters, and warns when the game looks like pure luck.
+- **Phone app:**
+  - **Hold a card** to see its text and, new, *what it does in this game* (its effect, "must play" rules, its value).
+  - **My statistics:** games played (vs computer / with people), won, lost, best winning streak and the cards you
+    play most — kept on the phone, per game.
+  - **Continue a saved game** now also checks the game wasn't updated in between (an old save no longer breaks a new
+    version; the app says so instead).
+  - The zoom and message screens are darker, so text over the game is easier to read.
+- **Export / import a game:** one `.bgsgame` file with the rulebook, pictures, rules and build steps (File menu,
+  right-click a game, or drop the file on the Home screen). You choose whether the signing key goes with it (yes for
+  your own other PC, no for a friend).
+
 ## 1.7.0
 - **Fix this:** the rules that may differ from the rulebook are listed on the Home screen, each with **Fix this** and
   **Not a problem** (and **Fix all**). After a fix the AI checks the rulebook again and the list is updated.

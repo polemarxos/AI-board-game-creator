@@ -10,12 +10,13 @@
   /* ---------- boot ---------- */
   async function boot() {
     if (G.BGS_AUTOTEST) return;
-    try { def = await (await fetch('game/game.json')).json(); }
+    try { def = await (await fetch('game/game.json', { cache: 'no-store' })).json(); }
     catch (e) { document.body.innerHTML = '<p style="padding:20px">game/game.json could not be loaded: ' + esc(e.message) + '</p>'; return; }
     if (def.script) await new Promise(r => { const s = document.createElement('script'); s.src = 'game/' + def.script; s.onload = r; s.onerror = r; document.head.appendChild(s); });
     I = G.BGS.Engine.info(def);
     I18N.init(def); if (def.strings) for (const l in def.strings) I18N.add(l, def.strings[l]);
     G.Net.setGame(def.id);
+    G.BGS_RV = rulesVersion(def);
     set = Session.store.get('bgs_set') || {};
     if (!set.cid) set.cid = Session.rid(12);
     if (!set.name) set.name = (I18N.lang === 'el' ? 'Παίκτης ' : 'Player ') + Math.floor(Math.random() * 90 + 10);
@@ -35,6 +36,46 @@
     G.onBack = onBack;
   }
   function saveSet() { Session.store.set('bgs_set', set); }
+  // a short fingerprint of the rules: a game saved with other rules (before an update) cannot continue
+  function rulesVersion(d) { const s = JSON.stringify(d); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); }
+  function savedOk(sv, solo) { if (!sv || !sv.st || sv.st.over) return false; if (sv.rv && sv.rv !== G.BGS_RV) { Session.Host.clear(def, solo); toast(T('old_save'), 3500); return false; } return true; }
+
+  /* ---------- statistics (kept on this phone) ---------- */
+  const statKey = () => 'bgs_stats_' + def.id;
+  function stats() { return Session.store.get(statKey()) || { played: 0, won: 0, lost: 0, streak: 0, best: 0, solo: 0, online: 0, cards: {}, last: 0 }; }
+  function recordCard(t) { if (!t) return; const s = stats(); s.cards[t] = (s.cards[t] || 0) + 1; Session.store.set(statKey(), s); }
+  function recordGame(v) {
+    if (!v || v.seat == null || v.seat < 0) return;
+    const s = stats(); const won = (v.winners || []).includes(v.seat);
+    s.played++; if (won) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); } else { s.lost++; s.streak = 0; }
+    if (sess && sess.mode === 'solo') s.solo++; else s.online++;
+    s.last = Date.now(); Session.store.set(statKey(), s);
+  }
+  function showStats() {
+    const s = stats(), o = $('#overlay');
+    queueOverlay(() => {
+      let html = '<h2>📊 ' + esc(T('stats')) + '</h2>';
+      if (!s.played) html += '<div class="dim">' + esc(T('st_none')) + '</div>';
+      else {
+        const pct = Math.round(100 * s.won / s.played);
+        html += '<div style="font-size:1.1em;line-height:1.7">' + esc(T('st_played')) + ': <b>' + s.played + '</b> (' + s.solo + ' ' + esc(T('st_vs')) + ', ' + s.online + ' ' + esc(T('st_online')) + ')<br>' +
+          esc(T('st_won')) + ': <b>' + s.won + '</b> (' + pct + '%) · ' + esc(T('st_lost')) + ': <b>' + s.lost + '</b><br>' +
+          esc(T('st_streak')) + ': <b>' + s.best + '</b><br>' + esc(T('st_last')) + ': ' + esc(new Date(s.last).toLocaleDateString()) + '</div>';
+      }
+      const fav = Object.entries(s.cards).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      if (fav.length) {
+        html += '<h3 style="margin-top:12px">' + esc(T('st_fav')) + '</h3>';
+        o.innerHTML = html; const row = h('div', 'cards'); row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap';
+        fav.forEach(([t, n]) => { if (!I.cards[t]) return; const col = h('div'); col.style.cssText = 'display:flex;flex-direction:column;align-items:center;font-size:.8em'; col.appendChild(cardEl({ t }, 'h')); col.appendChild(h('span', '', '×' + n)); row.appendChild(col); });
+        o.appendChild(row); sizeVars(o);
+      } else o.innerHTML = html;
+      const k = h('div', 'row keep');
+      const r = h('button', 'btn', esc(T('st_reset'))); r.onclick = ev => { ev.stopPropagation(); Session.store.set(statKey(), null); nextOverlay(); };
+      const ok = h('button', 'btn main', esc(T('ok'))); ok.onclick = ev => { ev.stopPropagation(); nextOverlay(); };
+      if (s.played) k.appendChild(r); k.appendChild(ok); o.appendChild(k);
+      return 0;
+    });
+  }
   function show(id) { $$('.screen').forEach(s => s.classList.toggle('on', s.id === id)); closeSheet(); }
   function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t.tm); t.tm = setTimeout(() => t.classList.remove('on'), ms || 1800); }
   function translateStatic() { $$('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); }); $('#gtitle').textContent = tx(def.title); }
@@ -48,12 +89,13 @@
     const add = (k, f, main) => { const b = h('button', 'btn' + (main ? ' main' : ''), esc(T(k))); b.onclick = () => { Audio2.play('click'); f(); }; m.appendChild(b); };
     const cs = Session.Client.saved(def), hs = Session.Host.saved(def, false), ss = Session.Host.saved(def, true);
     if (cs) add('rejoin', () => joinLobby(cs.lobby, null, cs.token), true);
-    if (hs && hs.st && !hs.st.over) add('resume_host', () => startHost({ resume: hs, mode: hs.mode }), !cs);
-    if (ss && ss.st && !ss.st.over) add('continue_solo', () => startHost({ resume: ss, mode: 'solo' }));
+    if (savedOk(hs, false)) add('resume_host', () => startHost({ resume: hs, mode: hs.mode }), !cs);
+    if (savedOk(ss, true)) add('continue_solo', () => startHost({ resume: ss, mode: 'solo' }), !cs && !(hs && hs.st && !hs.st.over));
     add('play_solo', soloSetup, !cs && !hs);
     add('host', hostSetup);
     add('find', findGames);
     add('rules', rules);
+    add('stats', showStats);
     add('settings', settings);
     const L = $('#langs'); L.innerHTML = '';
     I18N.langs.forEach(l => { const b = h('button', l === I18N.lang ? 'on' : '', l.toUpperCase()); b.onclick = () => { I18N.set(l); home(); }; L.appendChild(b); });
@@ -335,6 +377,7 @@
     const ce = cardEl(c, 'big'); z.appendChild(ce);
     z.appendChild(h('h2', '', esc(tx(D.name))));
     if (D.text) z.appendChild(h('div', 'zt', esc(tx(D.text))));
+    if (D.rule && tx(D.rule) !== tx(D.text)) z.appendChild(h('div', 'zt zr', '<b>' + esc(T('in_this_game')) + '</b> ' + esc(tx(D.rule))));
     if (D.count != null && D.count !== 1) z.appendChild(h('div', 'dim', '×' + esc(typeof D.count === 'object' ? (D.count.default || '') : D.count)));
     z.classList.remove('hide'); sizeVars(z);
     setTimeout(() => { z.onpointerdown = ev => { ev.stopPropagation(); swallow = true; closeZoom(); }; }, 50);
@@ -523,11 +566,12 @@
     if (!sess || !view || !view.choice) return;
     Audio2.play('card');
     selected = []; closeSheet();
+    if (view.choice.kind === 'card' && typeof a === 'number' && view.choice.opts[a]) recordCard(view.choice.opts[a].t);
     sess.localAnswer(a, view.pn);
   }
 
   /* ---------- events (sounds, dice, reveals, game over) ---------- */
-  let lastRoll = null;
+  let lastRoll = null, lastRecorded = null;
   function events() {
     const v = view; if (!v) return;
     for (const e of v.ev) {
@@ -543,7 +587,7 @@
         case 'round': if (e.n > 1) toast(T('round', { n: e.n }), 1600); break;
         case 'roundWin': toast(T('round_win') + ': ' + e.w.map(pname).join(', '), 2400); Audio2.play('good'); break;
         case 'sfx': Audio2.play(e.n); break;
-        case 'over': queueOverlay(() => gameOverOverlay()); Audio2.play(v.winners.includes(v.seat) ? 'win' : 'lose'); break;
+        case 'over': { const key = (sess && (sess.room || (sess.lobby && sess.lobby.room))) + ':' + (lobby ? lobby.gid : 0); if (key !== lastRecorded) { lastRecorded = key; recordGame(v); } queueOverlay(() => gameOverOverlay()); } Audio2.play(v.winners.includes(v.seat) ? 'win' : 'lose'); break;
       }
     }
     lastSeq = v.seq;

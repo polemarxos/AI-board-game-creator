@@ -90,6 +90,8 @@ and downloads it from Hugging Face into `models\`:
 - **🃏 Check the cards** shows every card's picture, text and what the game makes it do; Game Maker cards can be
   corrected there, and **Ask the AI…** describes any card to the AI.
 - **📊 Play-test report**: game length, wins per seat, how often each card is played, and what looks unusual.
+- **Unclear rules**: the AI asks you what the game should do where the rulebook is unclear (or decides itself, if you untick *Ask me when the rulebook is unclear*).
+- **Export / import**: a game travels as one `.bgsgame` file (File menu or right-click a game).
 - **Build several games…** builds the ticked games one after another (e.g. overnight); a sound and a Windows
   notification say when it is done.
 
@@ -111,6 +113,7 @@ from the book with a home-PC model — then tell the AI what's wrong, use a bigg
 
 - Play against computer players (easy / normal / hard), online with friends (password lobbies), or on the same Wi-Fi.
 - Voice chat, reconnect (a computer player takes over a dropped player), music, English and Greek.
+- Hold a card to see its text and what it does in this game; *My statistics* keeps your wins, streaks and favourite cards; a game against the computer continues where you left it.
 - Hidden cards stay hidden in multiplayer; computer players never look at cards they could not see.
 - Android 5.0 and newer. The app is signed with a key kept in the game folder (`release.keystore`) — **keep it**:
   updates of the app must be signed with the same key. After the first app the Studio offers to back it up to a USB

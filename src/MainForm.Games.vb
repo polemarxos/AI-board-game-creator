@@ -61,6 +61,10 @@ Partial Public Class MainForm
         Dim plus As New Label() With {.Text = "＋" & vbLf & "New game", .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter,
                                       .Font = New Font("Segoe UI", 13, FontStyle.Bold), .ForeColor = Color.FromArgb(160, 110, 40), .Cursor = Cursors.Hand}
         AddHandler plus.Click, Sub() NewProject()
+        Dim plusMenu As New ContextMenuStrip()
+        plusMenu.Items.Add("New game", Nothing, Sub() NewProject())
+        plusMenu.Items.Add("Import a game (.bgsgame)…", Nothing, Sub() ImportGame())
+        plus.ContextMenuStrip = plusMenu
         nw.Controls.Add(plus)
         hGallery.Controls.Add(nw)
         For Each g In AllGames()
@@ -105,6 +109,7 @@ Partial Public Class MainForm
         Dim menu As New ContextMenuStrip()
         menu.Items.Add("Open", Nothing, Sub() open())
         menu.Items.Add("Open the folder", Nothing, Sub() OpenPath(folder))
+        menu.Items.Add("Export this game…", Nothing, Sub() ExportGame(folder))
         menu.Items.Add("Back up the signing key…", Nothing, Sub()
                                                                 open()
                                                                 BackupKeystore(False)

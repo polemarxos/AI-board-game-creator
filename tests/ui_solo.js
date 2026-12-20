@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   await p.click('#homeMenu .btn >> nth=0'); await p.waitForTimeout(300);
   await p.screenshot({ path: out + '/2-solo.png' });
   await p.click('#soloGo'); await p.waitForTimeout(800);
-  let shots = 0, steps = 0;
+  let shots = 0, steps = 0, zoomText = '';
   for (let i = 0; i < 3000; i++) {
     const st = await p.evaluate(() => { const v = BGS_TEST.view; return v ? { over: v.over, err: v.err, choice: !!v.choice } : null; });
     if (!st) { await p.waitForTimeout(300); continue; }
@@ -24,6 +24,13 @@ const { chromium } = require('playwright');
     if (st.choice) {
       steps++;
       if (steps === 2) await p.screenshot({ path: out + '/3-choice.png' });
+      if (steps === 1) { // hold a card: the zoom shows its text and, if the game has it, what it does in this game
+        const card = await p.$('#game .card[data-t]');
+        if (card) { const bb = await card.boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(700); await p.mouse.up();
+          const zt = await p.evaluate(() => document.querySelector('#zoom').classList.contains('hide') ? null : document.querySelector('#zoom').innerText);
+          console.log('ZOOM', JSON.stringify(zt)); zoomText = zt || ''; await p.screenshot({ path: out + '/3b-zoom.png' });
+          await p.mouse.click(5, 5); await p.waitForTimeout(300); }
+      }
       const sheet = await p.isVisible('#sheet');
       if (sheet) {
         if (steps === 3 || steps === 6) await p.screenshot({ path: out + '/4-sheet' + steps + '.png' });
@@ -40,6 +47,17 @@ const { chromium } = require('playwright');
   await p.screenshot({ path: out + '/5-end.png' });
   const fin = await p.evaluate(() => { const v = BGS_TEST.view; return v && { over: v.over, winners: v.winners, round: v.round, log: v.log.length }; });
   console.log('steps', steps, JSON.stringify(fin), 'errors', JSON.stringify(errs.slice(0, 5)));
+  // statistics on the phone: the finished game is counted and the screen opens from the home menu
+  const stat = await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('bgs_stats_')); return k ? JSON.parse(localStorage.getItem(k)) : null; });
+  console.log('STATS', JSON.stringify(stat));
+  const hasRule = await p.evaluate(() => fetch('game/game.json').then(r => r.json()).then(d => (d.cards || []).some(c => c.rule)));
+  const zoomOk = !hasRule || /In this game/.test(zoomText);
+  for (let k = 0; k < 10 && await p.isVisible('#overlay'); k++) { const okb = await p.$('#overlay .btn.main, #overlay .btn'); if (okb) await okb.click({ timeout: 2000 }).catch(() => { }); await p.waitForTimeout(200); }
+  await p.evaluate(() => BGS_TEST.home()); await p.waitForTimeout(400);
+  const sb = await p.$$('#homeMenu .btn'); let opened = false;
+  for (const x of sb) { if ((await x.innerText()).includes('statistics')) { await x.click(); await p.waitForTimeout(500); opened = await p.isVisible('#overlay'); await p.screenshot({ path: out + '/6-stats.png' }); break; } }
   await b.close();
-  process.exit(fin && fin.over && errs.length === 0 ? 0 : 1);
+  const ok = fin && fin.over && errs.length === 0 && stat && stat.played === 1 && opened && zoomOk;
+  if (!ok) console.log('FAIL', JSON.stringify({ stat, opened, zoomOk }));
+  process.exit(ok ? 0 : 1);
 })();

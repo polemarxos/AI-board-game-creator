@@ -14,7 +14,7 @@ Public NotInheritable Class PlayReport
         Public Warnings As New List(Of String)
     End Class
 
-    Public Shared Function Make(reportJson As String, gameJson As String) As Result
+    Public Shared Function Make(reportJson As String, gameJson As String, Optional smartJson As String = Nothing) As Result
         Dim res As New Result()
         Dim r = Json.Obj(Json.Parse(reportJson))
         Dim g = Json.Obj(Json.Parse(gameJson))
@@ -76,6 +76,34 @@ Public NotInheritable Class PlayReport
             Dim rare = perGame.Where(Function(t) t.Item2 > 0 AndAlso t.Item2 / Math.Max(1, copies(t.Item1)) < avgAll * 0.1).Select(Function(t) names(t.Item1)).ToList()
             If rare.Count > 0 Then res.Warnings.Add("Almost never played: " & String.Join(", ", rare) & " (can be right for cards players keep or avoid).")
         End If
+        ' balance: one thinking player (a different seat each game) against easy ones
+        If Not String.IsNullOrEmpty(smartJson) Then
+            Try
+                Dim sm = Json.Obj(Json.Parse(smartJson))
+                Dim sp = Json.Obj(Json.GetV(sm, "perCount"))
+                If sp IsNot Nothing Then
+                    sb.AppendLine()
+                    sb.AppendLine("Does skill matter? One thinking computer player against easy ones (it sits in a different seat each game):")
+                    Dim sg = 0.0, w = 0.0, fairSum = 0.0
+                    For Each kv In sp
+                        Dim o = Json.Obj(kv.Value)
+                        Dim n = Json.Num(o, "smartGames"), k = Json.Num(o, "smartWins")
+                        Dim np As Integer : Integer.TryParse(kv.Key, np)
+                        If n <= 0 OrElse np < 1 Then Continue For
+                        sb.AppendLine("  " & kv.Key & " players: the thinking player won " & k & " of " & n & " (" & CInt(100 * k / n) & "%; luck alone ≈ " & CInt(100 / np) & "%)")
+                        sg += n : w += k : fairSum += n / np
+                    Next
+                    If sg >= 6 Then
+                        If w <= fairSum * 1.15 Then
+                            res.Warnings.Add("A thinking player won no more often than luck alone (" & w & " of " & sg & " games) — the game may be mostly luck, or a rule that rewards good play is missing.")
+                        ElseIf w >= sg * 0.9 AndAlso sg >= 10 Then
+                            sb.AppendLine("  The thinking player almost always wins: good play matters a lot.")
+                        End If
+                    End If
+                End If
+            Catch
+            End Try
+        End If
         sb.AppendLine()
         If res.Warnings.Count = 0 Then
             sb.AppendLine("Nothing looks unusual.")
@@ -84,7 +112,7 @@ Public NotInheritable Class PlayReport
             For Each w In res.Warnings : sb.AppendLine("  • " & w) : Next
         End If
         sb.AppendLine()
-        sb.AppendLine("The computer players here play randomly (easy), so small differences mean nothing. Use 'Tell the AI what's wrong' to change a rule.")
+        sb.AppendLine("The test players play almost randomly (easy), so small differences mean nothing. Use 'Tell the AI what's wrong' to change a rule.")
         res.Text = sb.ToString()
         Return res
     End Function

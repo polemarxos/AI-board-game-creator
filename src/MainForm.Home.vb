@@ -26,6 +26,7 @@ Partial Public Class MainForm
     Private hDiffPanel As FlowLayoutPanel
     Private hDiffRow As Control
     Private hReport, hCards, hQueue As Button
+    Private hAskUnclear As CheckBox
     Private hProgFrac As Double
     Private hProgWhat As String = ""
     Private hProgStart As Date
@@ -74,10 +75,14 @@ Partial Public Class MainForm
         hToolsState = New Label() With {.AutoSize = True}
         hGetAi = MkBtn("Download the AI", AddressOf HomeGetAi)
         hGetTools = MkBtn("Install tools", Sub() SetupAll())
+        hAskUnclear = New CheckBox() With {.Text = "Ask me when the rulebook is unclear", .AutoSize = True, .Checked = S.AskWhenUnclear, .Margin = New Padding(16, 8, 3, 3)}
+        AddHandler hAskUnclear.CheckedChanged, Sub()
+                                                   S.AskWhenUnclear = hAskUnclear.Checked : S.Save()
+                                               End Sub
         hQueue = New Button() With {.Text = "Build several games…", .Size = New Size(170, 52), .FlatStyle = FlatStyle.System}
         AddHandler hQueue.Click, Sub() HomeQueue()
         Dim r3 = Row(Step1("3"), hBuild, hContinue, hStop, New Label() With {.Width = 16}, hQueue)
-        Dim r3b = Row(New Label() With {.Width = 36}, hAiState, hGetAi, MkBtn("AI settings…", Sub() GoTo1(tabSettings)), New Label() With {.Width = 20}, hToolsState, hGetTools)
+        Dim r3b = Row(New Label() With {.Width = 36}, hAiState, hGetAi, MkBtn("AI settings…", Sub() GoTo1(tabSettings)), New Label() With {.Width = 20}, hToolsState, hGetTools, hAskUnclear)
 
         Dim stagesPanel As New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.LeftToRight, .WrapContents = True, .Margin = New Padding(40, 2, 3, 2), .MaximumSize = New Size(1100, 0)}
         hStages = AutoBuilder.StageNames.Select(Function(n, i) New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 10), .ForeColor = Color.Gray,
@@ -225,7 +230,12 @@ Partial Public Class MainForm
     End Sub
 
     Private Sub AddHomeFiles(files As String())
-        If proj Is Nothing OrElse files Is Nothing Then Return
+        If files Is Nothing Then Return
+        ' a whole game exported from the Studio
+        Dim games = files.Where(Function(x) x.EndsWith(".bgsgame", StringComparison.OrdinalIgnoreCase)).ToList()
+        For Each g In games : ImportGame(g) : Next
+        files = files.Except(games).ToArray()
+        If proj Is Nothing OrElse files.Length = 0 Then Return
         For Each f In files
             Try
                 If Directory.Exists(f) Then
@@ -300,6 +310,7 @@ Partial Public Class MainForm
                        SyncLock hTokens : hTokens.Append(t) : End SyncLock
                    End Sub
         ab.RulesReady = AddressOf ApplyAiRules
+        ab.AskUser = Function(qs) AskUnclear(qs)
         ab.Progress = Sub(f, what)
                           hProgFrac = f : hProgWhat = what : hTokCount = 0
                           If IsHandleCreated Then BeginInvoke(New Action(AddressOf ShowProgress))
@@ -328,6 +339,13 @@ Partial Public Class MainForm
 
 #If MONOCHECK Then
     ''' <summary>Screenshot test: shows the progress bar as in a running build.</summary>
+    Friend Sub DemoUnclear()
+        Dim qs As New List(Of AutoBuilder.UnclearRule) From {
+            New AutoBuilder.UnclearRule With {.Question = "When two players tie with the same highest card at the end of a round, who wins the round?", .Options = New List(Of String) From {"Both win a token", "The one with the higher total of played cards", "Nobody"}, .Guess = "The one with the higher total of played cards"},
+            New AutoBuilder.UnclearRule With {.Question = "If the deck is empty when a Prince is played, what does the player draw?", .Options = New List(Of String) From {"The face-down set-aside card", "Nothing"}, .Guess = "The face-down set-aside card"}}
+        BeginInvoke(New Action(Sub() ShowUnclearDialog(qs)))
+    End Sub
+
     Friend Sub DemoProgress()
         BeginBusy("Building…")
         hProgStart = Date.Now.AddMinutes(-6)
@@ -404,8 +422,9 @@ Partial Public Class MainForm
 
     ''' <summary>Builds the open game (from the start or where it stopped) and shows the result; returns a short summary.
     ''' Errors and "Stop" are thrown to the caller.</summary>
-    Private Async Function RunBuild(eng As AiEngine, continueRun As Boolean) As Threading.Tasks.Task(Of String)
+    Private Async Function RunBuild(eng As AiEngine, continueRun As Boolean, Optional unattended As Boolean = False) As Threading.Tasks.Task(Of String)
         Dim ab = NewBuilder(eng)
+        If unattended Then ab.AskUser = Nothing ' nobody to ask (several games in a row): the AI decides unclear rules
         Dim from = If(continueRun, ab.FirstMissingStage(), 0)
         If continueRun AndAlso from >= 4 Then from = 4 ' continuing after the tests means: more fix rounds
         Log("✨ Build my game — " & proj.Name & " with " & eng.Name)
