@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.10.0
+- **🩺 Health check** (Home): checks a game from end to end — rules, test games with computer players, the play-test
+  report, the rulebook check, pictures, special cards, the phone app, the signing key and publishing — and shows a
+  green / orange / red list. **It also runs by itself when a build is finished** (the summary is in the result).
+- **🌐 Web version:** publishes the game as a website that plays in any browser — **iPhone, iPad and PC too**
+  ("Add to Home Screen" makes it look like an app). It goes to the same place as the app updates: GitHub Pages
+  (branch `gh-pages`, folder per game) or your own server.
+- **🖨 Print-and-play PDF:** every card (each copy) at real size with cut marks, 9 to an A4 page, a back page after
+  every card page (print double-sided, flip on the long edge), the board and the quick rules — in English or Greek.
+- **Table look:** green felt, wood, dark or blue under the cards (Home → *Table*, and players can change it in the
+  app's Settings).
+- **Longer rulebooks:** the AI's memory is now compressed (8-bit) and as large as the free memory allows (up to
+  128k tokens on big graphics cards), so long rulebooks fit whole instead of being summarised. Falls back to the old
+  memory by itself if the PC cannot make it.
+- **Manage models** (Settings → AI): the downloaded AI models with their size, free disk space, and delete the ones
+  you don't use.
+
 ## 1.9.0
 - **📖 Show the rulebook page:** every rulebook difference and every unclear-rule question has a **📖 Page** button
   that opens the rulebook page it comes from (zoom, ◀ ▶ to the other pages).

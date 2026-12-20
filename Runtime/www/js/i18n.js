@@ -3,6 +3,7 @@
   'use strict';
   const S = {
     en: {
+      table: 'Table', tbl_game: 'Game', tbl_felt: 'Felt', tbl_wood: 'Wood', tbl_dark: 'Dark', tbl_blue: 'Blue',
       animations: 'Card animations', on: 'On', off: 'Off',
       upd_new: 'New version {v} — tap to install', upd_hint: 'Open the downloaded file to install the update (allow installs from this source if asked).', upd_check: 'Check for updates', upd_none: 'You have the newest version.', upd_fail: 'Could not check for updates.', upd_off: 'This app does not check for updates.',
       in_this_game: 'In this game:', stats: 'My statistics', st_played: 'Games played', st_won: 'Won', st_lost: 'Lost', st_streak: 'Best winning streak', st_fav: 'Cards you play most', st_none: 'No games finished yet.', st_reset: 'Reset', st_last: 'Last played', st_vs: 'vs computer', st_online: 'with people', old_save: 'The game was updated, so the saved game cannot continue.',
@@ -24,6 +25,7 @@
       wifi_unavailable: 'Wi-Fi games need the Android app', tap_hold_zoom: 'Hold a card to zoom'
     },
     el: {
+      table: 'Τραπέζι', tbl_game: 'Παιχνιδιού', tbl_felt: 'Τσόχα', tbl_wood: 'Ξύλο', tbl_dark: 'Σκούρο', tbl_blue: 'Μπλε',
       animations: 'Κίνηση καρτών', on: 'Ναι', off: 'Όχι',
       upd_new: 'Νέα έκδοση {v} — πάτα για εγκατάσταση', upd_hint: 'Άνοιξε το αρχείο που κατέβηκε για να γίνει η ενημέρωση (επίτρεψε την εγκατάσταση αν ζητηθεί).', upd_check: 'Έλεγχος για ενημερώσεις', upd_none: 'Έχεις την πιο νέα έκδοση.', upd_fail: 'Ο έλεγχος για ενημερώσεις απέτυχε.', upd_off: 'Αυτή η εφαρμογή δεν ελέγχει για ενημερώσεις.',
       in_this_game: 'Σε αυτό το παιχνίδι:', stats: 'Τα στατιστικά μου', st_played: 'Παιχνίδια', st_won: 'Νίκες', st_lost: 'Ήττες', st_streak: 'Μεγαλύτερο σερί νικών', st_fav: 'Κάρτες που παίζεις πιο συχνά', st_none: 'Δεν έχει τελειώσει κανένα παιχνίδι ακόμα.', st_reset: 'Μηδενισμός', st_last: 'Τελευταίο παιχνίδι', st_vs: 'με υπολογιστή', st_online: 'με ανθρώπους', old_save: 'Το παιχνίδι ενημερώθηκε, οπότε το αποθηκευμένο παιχνίδι δεν μπορεί να συνεχιστεί.',

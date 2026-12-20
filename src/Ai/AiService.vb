@@ -350,12 +350,35 @@ Public Class LocalAiEngine
             ' (much faster than splitting by layers, because only a few experts work for each word)
             If layers >= 0 AndAlso free >= 2.5 AndAlso Gguf.ExpertCount(m.ModelPath) > 0 Then layers = -1 : expertsInRam = True
         End If
+        ' AI memory: as much text as the free memory holds (compressed to 8 bits), so long rulebooks fit whole
+        Dim ctxTok = m.ContextTokens, compress = False
+        Try
+            Dim perTok = Gguf.KvBytesPerToken(m.ModelPath, True)
+            Dim trained = Gguf.TrainedContext(m.ModelPath)
+            If perTok > 0 Then
+                Dim freeGB As Double
+                If useGpu AndAlso layers = -1 Then
+                    freeGB = vram - 1.2 - m.MmprojGB - If(expertsInRam, 2.5, m.SizeGB) - 0.6 ' 0.6 GB for the working buffers
+                Else
+                    freeGB = Math.Min(Hardware.RamGB() - m.SizeGB - m.MmprojGB - 6, 8)
+                End If
+                Dim cap = If(trained > 0, Math.Min(trained, 131072), 65536)
+                If Not (useGpu AndAlso layers = -1) Then cap = Math.Min(cap, 65536) ' long texts are slow on the processor
+                Dim fit = CInt(Math.Min(cap, Math.Floor(freeGB * 0.85 * 1073741824.0 / perTok)))
+                fit -= fit Mod 4096
+                ' always compressed (half the memory, very small quality cost); longer than the default when there is room
+                ctxTok = Math.Max(m.ContextTokens, fit) : compress = True
+            End If
+        Catch
+        End Try
         ' if the graphics card runs out of memory, try again with fewer layers on it (the rest runs on the processor)
         Dim tries = If(layers = 0, {0}, {layers, Math.Max(1, Gguf.BlockCount(m.ModelPath) \ 2), 0})
         Dim lastError As Exception = Nothing
         For Each l In tries
             Try
-                ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, l, expertsInRam AndAlso l = layers)
+                Dim big = compress AndAlso l = layers
+                ai = New LocalAi(m.ModelPath, m.MmprojPath, If(big, ctxTok, m.ContextTokens), l, expertsInRam AndAlso l = layers, big, If(big, m.ContextTokens, 0))
+                LocalAi.Log?.Invoke("AI memory: " & ai.ContextTokens.ToString("N0") & " tokens (about " & (ai.ContextTokens * 3 \ 1000) & "k characters of rulebook and questions)" & If(ai.Compressed, ", compressed", "") & ".")
                 If expertsInRam AndAlso l = layers Then LocalAi.Log?.Invoke("The AI's main part runs on the graphics card, its experts in RAM.")
                 If l <> layers Then LocalAi.Log?.Invoke("The AI runs partly on the processor (" & If(l = 0, "all", "some") & " layers), because the graphics card memory is full.")
                 Exit For
@@ -446,7 +469,7 @@ Public Class LocalAiEngine
     End Property
     Public Overrides ReadOnly Property ContextChars As Integer
         Get
-            Return Model.ContextTokens * 3
+            Return If(ai IsNot Nothing, ai.ContextTokens, Model.ContextTokens) * 3
         End Get
     End Property
 
@@ -456,8 +479,8 @@ Public Class LocalAiEngine
         If schemaJson IsNot Nothing Then
             grammar = If(schemaJson.Trim() = "{}" OrElse schemaJson.Trim() = "", JsonGrammar.AnyObject, JsonGrammar.FromSchema(schemaJson))
         End If
-        ' leave room for the answer: a quarter of the context
-        Dim maxTok = Math.Max(512, Model.ContextTokens \ 4 + 4096)
+        ' leave room for the answer (the answers themselves are never longer than ~12k tokens)
+        Dim maxTok = Math.Max(512, Math.Min(12288, ai.ContextTokens \ 4 + 4096))
         Return Task.Run(Function() ai.AskAsync(system, user, grammar, imageFile, maxTok, onToken, ct), ct)
     End Function
 
@@ -613,6 +636,66 @@ Public NotInheritable Class Gguf
     End Sub
     Public Shared Function BlockCount(file As String) As Integer
         Return ReadUInt(file, ".block_count")
+    End Function
+
+    ''' <summary>All number values of the model file's header (arrays give their largest value), plus the architecture name as "arch".</summary>
+    Public Shared Function Numbers(file As String) As Dictionary(Of String, Double)
+        Dim d As New Dictionary(Of String, Double)
+        Try
+            Using fs = IO.File.OpenRead(file), br As New BinaryReader(fs, Encoding.UTF8)
+                If br.ReadUInt32() <> &H46554747UI Then Return d
+                br.ReadUInt32() : br.ReadUInt64()
+                Dim kvs = br.ReadUInt64()
+                For i As ULong = 1 To Math.Min(kvs, 10000UL)
+                    Dim key = Encoding.UTF8.GetString(br.ReadBytes(CInt(br.ReadUInt64())))
+                    Dim t = br.ReadUInt32()
+                    Select Case t
+                        Case 4 : d(key) = br.ReadUInt32()
+                        Case 5 : d(key) = br.ReadInt32()
+                        Case 10 : d(key) = br.ReadUInt64()
+                        Case 11 : d(key) = br.ReadInt64()
+                        Case 8
+                            Dim s = Encoding.UTF8.GetString(br.ReadBytes(CInt(br.ReadUInt64())))
+                            If key = "general.architecture" Then d("arch:" & s) = 1
+                        Case 9
+                            Dim it = br.ReadUInt32(), n = br.ReadUInt64()
+                            If (it = 4 OrElse it = 5) AndAlso n < 100000UL Then
+                                Dim mx = 0.0
+                                For j As ULong = 1 To n : mx = Math.Max(mx, If(it = 4, CDbl(br.ReadUInt32()), CDbl(br.ReadInt32()))) : Next
+                                d(key) = mx
+                            Else
+                                For j As ULong = 1 To n : Skip(br, it) : Next
+                            End If
+                        Case Else : Skip(br, t)
+                    End Select
+                Next
+            End Using
+        Catch
+        End Try
+        Return d
+    End Function
+
+    ''' <summary>Bytes of AI memory (key/value cache) one token of text needs; 0 = unknown.
+    ''' Qwen3.5/3.8 use attention in only every n-th layer (full_attention_interval), so they need far less.</summary>
+    Public Shared Function KvBytesPerToken(file As String, compressed As Boolean) As Double
+        Dim d = Numbers(file)
+        Dim archKey = d.Keys.FirstOrDefault(Function(k) k.StartsWith("arch:"))
+        If archKey Is Nothing Then Return 0
+        Dim a = archKey.Substring(5)
+        Dim g = Function(k As String, def As Double) If(d.ContainsKey(a & "." & k), d(a & "." & k), def)
+        Dim layers = g("block_count", 0), heads = g("attention.head_count", 0), kv = g("attention.head_count_kv", heads)
+        Dim emb = g("embedding_length", 0)
+        Dim kl = g("attention.key_length", If(heads > 0, emb / heads, 0)), vl = g("attention.value_length", kl)
+        Dim every = Math.Max(1, g("full_attention_interval", 1))
+        If layers <= 0 OrElse kv <= 0 OrElse kl <= 0 Then Return 0
+        Return Math.Ceiling(layers / every) * kv * (kl + vl) * If(compressed, 1.0625, 2.0)
+    End Function
+
+    ''' <summary>The longest text the model was trained for (0 = unknown).</summary>
+    Public Shared Function TrainedContext(file As String) As Integer
+        Dim d = Numbers(file)
+        Dim k = d.Keys.FirstOrDefault(Function(x) x.EndsWith(".context_length"))
+        Return If(k Is Nothing, 0, CInt(Math.Min(Integer.MaxValue, d(k))))
     End Function
 
     ''' <summary>Number of experts of a mixture-of-experts model (0 = a normal model).</summary>

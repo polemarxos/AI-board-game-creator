@@ -112,7 +112,7 @@ Public NotInheritable Class AppPublisher
         End Try
     End Function
 
-    Private Shared Function FindScp() As String
+    Friend Shared Function FindScp() As String
         If ToolRunner.IsWindows Then
             Dim sys = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "OpenSSH", "scp.exe")
             If File.Exists(sys) Then Return sys

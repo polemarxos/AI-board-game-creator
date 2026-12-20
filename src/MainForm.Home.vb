@@ -25,8 +25,11 @@ Partial Public Class MainForm
     Private hProgRow As Control
     Private hDiffPanel As FlowLayoutPanel
     Private hDiffRow As Control
-    Private hReport, hCards, hQueue, hPublish As Button
+    Private hReport, hCards, hQueue, hPublish, hHealth, hPrint, hWeb As Button
     Private hAskUnclear As CheckBox
+    Private hTable As ComboBox
+    Private hTableBusy As Boolean
+    Private Shared ReadOnly TableLooks As String() = {"game", "felt", "wood", "dark", "blue"}
     Private hProgFrac As Double
     Private hProgWhat As String = ""
     Private hProgStart As Date
@@ -106,7 +109,17 @@ Partial Public Class MainForm
         AddHandler hReport.Click, Sub() HomeReport()
         hPublish = New Button() With {.Text = "🌍 Publish update", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
         AddHandler hPublish.Click, Sub() HomePublish()
-        Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hCards, hReport, hPublish)
+        hHealth = New Button() With {.Text = "🩺 Health check", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hHealth.Click, Sub() HomeHealth()
+        hPrint = New Button() With {.Text = "🖨 Print-and-play", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hPrint.Click, Sub() HomePrint()
+        hWeb = New Button() With {.Text = "🌐 Web version", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hWeb.Click, Sub() HomeWeb()
+        Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hHealth, hCards, hReport)
+        hTable = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 170, .Margin = New Padding(3, 12, 3, 3)}
+        hTable.Items.AddRange({"Table: the game's colours", "Table: green felt", "Table: wood", "Table: dark", "Table: blue"})
+        AddHandler hTable.SelectedIndexChanged, Sub() TableChanged()
+        Dim r4b = Row(New Label() With {.Width = 36}, hPrint, hWeb, hPublish, New Label() With {.Width = 16}, hTable)
         hDiffPanel = New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(40, 0, 3, 6)}
         hDiffRow = Row(hDiffPanel)
         hDiffRow.Visible = False
@@ -138,7 +151,7 @@ Partial Public Class MainForm
         Dim progTimer As New System.Windows.Forms.Timer() With {.Interval = 1000}
         AddHandler progTimer.Tick, Sub() ShowProgress()
         progTimer.Start()
-        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, hDiffRow, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
+        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4b, r4, hDiffRow, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
             tp.Controls.Add(c)
         Next
         Return tp
@@ -197,6 +210,17 @@ Partial Public Class MainForm
         hQueue.Enabled = Not busy
         hPublish.Visible = S.AppUpdates <> "off"
         hPublish.Enabled = has AndAlso Not busy AndAlso LatestApk() IsNot Nothing
+        Dim ready = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
+        hHealth.Enabled = ready : hPrint.Enabled = ready : hWeb.Enabled = ready : hTable.Enabled = ready
+        If ready Then
+            hTableBusy = True
+            Try
+                Dim th = Json.Obj(Json.GetV(Json.Obj(Json.Parse(File.ReadAllText(proj.GameFile))), "theme"))
+                hTable.SelectedIndex = Math.Max(0, Array.IndexOf(TableLooks, If(th Is Nothing, "game", Json.Str(th, "table", "game"))))
+            Catch
+            End Try
+            hTableBusy = False
+        End If
         hCards.Enabled = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
         hReport.Enabled = has AndAlso Not busy AndAlso File.Exists(Path.Combine(If(proj?.Folder, ""), "autobuild", "playtest-report.txt"))
         If Not busy Then ShowDifferences()
@@ -384,6 +408,24 @@ Partial Public Class MainForm
         RefreshStart()
     End Sub
 
+    ''' <summary>The table under the cards in the app (theme.table in game.json; players can still change it in the app).</summary>
+    Private Sub TableChanged()
+        If hTableBusy OrElse proj Is Nothing OrElse Not File.Exists(proj.GameFile) Then Return
+        Try
+            Dim g = Json.Obj(Json.Parse(File.ReadAllText(proj.GameFile)))
+            Dim th = Json.Obj(Json.GetV(g, "theme"))
+            If th Is Nothing Then th = New Dictionary(Of String, Object) : g("theme") = th
+            Dim look = TableLooks(Math.Max(0, hTable.SelectedIndex))
+            If look = "game" Then th.Remove("table") Else th("table") = look
+            Dim text = Json.Stringify(g)
+            File.WriteAllText(proj.GameFile, text, New UTF8Encoding(False))
+            ApplyAiRules(text)
+            Log("Table look: " & look & " (press ▶ Play it to see it; 📱 Send to my phone puts it in the app).")
+        Catch ex As Exception
+            Log("✖ " & ex.Message)
+        End Try
+    End Sub
+
     Private Async Sub HomeBuild(continueRun As Boolean)
         If proj Is Nothing OrElse hBusy IsNot Nothing Then Return
         If proj.Sources().Count = 0 Then
@@ -443,6 +485,10 @@ Partial Public Class MainForm
                        If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook — see the list below.", "") &
                        If(ab.PlayWarnings.Count > 0, vbCrLf & "📊 The play-test report found " & ab.PlayWarnings.Count & " thing(s) worth a look.", "")
         hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
+        If ab.Health IsNot Nothing Then
+            hResult.Text &= vbCrLf & HealthSummary(ab.Health)
+            If ab.Health.Any(Function(x) x.Level = "bad") Then hResult.ForeColor = Color.DarkOrange
+        End If
         If S.UpdAuto AndAlso S.AppUpdates <> "off" AndAlso Not String.IsNullOrEmpty(ab.ApkPath) Then Await PublishLatest(True)
         Return If(ab.Success, "Built and tested.", "Built; some test problems remain.") &
                If(ab.RuleDifferences.Count > 0, " " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook.", "") &

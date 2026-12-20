@@ -365,11 +365,11 @@ Partial Public Class MainForm
     End Function
 
     ''' <summary>The download link with a QR code: friends install the app from it once; after that the app updates itself.</summary>
-    Private Sub ShowDownloadLink(url As String)
+    Private Sub ShowDownloadLink(url As String, Optional message As String = Nothing)
         Using dlg As New Form() With {.Text = "Published — " & proj.Name, .Size = New Size(560, 600), .StartPosition = FormStartPosition.CenterParent, .FormBorderStyle = FormBorderStyle.FixedDialog,
                                       .MaximizeBox = False, .MinimizeBox = False}
             Dim info As New Label() With {.Dock = DockStyle.Top, .Height = 70, .Padding = New Padding(10), .Font = New Font("Segoe UI", 10),
-                                          .Text = "Phones that already have this game's app will offer the new version. Friends can install it the first time from this link or QR code:"}
+                                          .Text = If(message, "Phones that already have this game's app will offer the new version. Friends can install it the first time from this link or QR code:")}
             Dim pic As New PictureBox() With {.Dock = DockStyle.Fill, .SizeMode = PictureBoxSizeMode.CenterImage}
             Try
                 pic.Image = QrCode.Encode(url).ToBitmap(6)
@@ -390,5 +390,119 @@ Partial Public Class MainForm
             dlg.Controls.Add(pic) : dlg.Controls.Add(link) : dlg.Controls.Add(bottom) : dlg.Controls.Add(info)
             dlg.ShowDialog(Me)
         End Using
+    End Sub
+
+    ' ============================== health check ==============================
+    Private Async Sub HomeHealth()
+        If proj Is Nothing OrElse hBusy IsNot Nothing Then Return
+        SaveAll(False)
+        BeginBusy("Health check of " & proj.Name & "…")
+        hProgWhat = "computer players test the game"
+        Dim ab As New AutoBuilder(S, proj) With {.Log = AddressOf Log}
+        Try
+            Dim items = Await ab.HealthCheckAsync(True, hBusy.Token)
+            EndBusy()
+            ShowHealth(items)
+        Catch ex As OperationCanceledException
+            EndBusy()
+        Catch ex As Exception
+            EndBusy()
+            Log("✖ Health check: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Function HealthSummary(items As List(Of AutoBuilder.HealthItem)) As String
+        Dim bad = items.Where(Function(i) i.Level = "bad").Count(), warn = items.Where(Function(i) i.Level = "warn").Count()
+        Return If(bad = 0 AndAlso warn = 0, "🩺 Health check: everything is fine.", "🩺 Health check: " & If(bad > 0, bad & " problem(s)", "") & If(bad > 0 AndAlso warn > 0, ", ", "") & If(warn > 0, warn & " thing(s) worth a look", "") & " — press 🩺 Health check for details.")
+    End Function
+
+    Private Sub ShowHealth(items As List(Of AutoBuilder.HealthItem))
+        If items Is Nothing Then Return
+        Using dlg As New Form() With {.Text = "Health check — " & proj.Name, .Size = New Size(860, 560), .StartPosition = FormStartPosition.CenterParent, .MinimizeBox = False}
+            Dim lv As New ListView() With {.Dock = DockStyle.Fill, .View = View.Details, .FullRowSelect = True, .HeaderStyle = ColumnHeaderStyle.None, .Font = New Font("Segoe UI", 10)}
+            lv.Columns.Add("", 30) : lv.Columns.Add("", 790)
+            For Each lvl In {"bad", "warn", "ok", "info"}
+                For Each i In items.Where(Function(x) x.Level = lvl)
+                    Dim it As New ListViewItem({Select1(lvl, "✖", "⚠", "✔", "ℹ"), i.Text})
+                    it.ForeColor = Select1(lvl, Color.Firebrick, Color.DarkOrange, Color.SeaGreen, Color.DimGray)
+                    it.ToolTipText = i.Text
+                    lv.Items.Add(it)
+                Next
+            Next
+            lv.ShowItemToolTips = True
+            Dim bad = items.Where(Function(x) x.Level = "bad").Count(), warn = items.Where(Function(x) x.Level = "warn").Count()
+            Dim head As New Label() With {.Dock = DockStyle.Top, .Height = 44, .Padding = New Padding(10, 10, 10, 0), .Font = New Font("Segoe UI", 12, FontStyle.Bold),
+                .Text = If(bad > 0, "✖ " & bad & " problem(s) to fix", If(warn > 0, "⚠ Works — " & warn & " thing(s) worth a look", "✔ Everything is fine")),
+                .ForeColor = If(bad > 0, Color.Firebrick, If(warn > 0, Color.DarkOrange, Color.SeaGreen))}
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 46, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            Dim close As New Button() With {.Text = "Close", .Size = New Size(100, 32), .DialogResult = DialogResult.Cancel}
+            Dim rep As New Button() With {.Text = "📊 Play-test report", .Size = New Size(160, 32)}
+            AddHandler rep.Click, Sub() HomeReport()
+            bottom.Controls.Add(close) : bottom.Controls.Add(rep)
+            dlg.CancelButton = close
+            dlg.Controls.Add(lv) : dlg.Controls.Add(bottom) : dlg.Controls.Add(head)
+            AddHandler dlg.Shown, Sub() lv.Columns(1).Width = lv.ClientSize.Width - 34
+            dlg.ShowDialog(Me)
+        End Using
+        RefreshHome()
+    End Sub
+
+    Private Shared Function Select1(Of T)(lvl As String, bad As T, warn As T, ok As T, info As T) As T
+        Select Case lvl
+            Case "bad" : Return bad
+            Case "warn" : Return warn
+            Case "ok" : Return ok
+        End Select
+        Return info
+    End Function
+
+    ' ============================== print-and-play / web version ==============================
+    Private Async Sub HomePrint()
+        If proj Is Nothing OrElse hBusy IsNot Nothing OrElse Not File.Exists(proj.GameFile) Then Return
+        SaveAll(False)
+        Dim lang = "en"
+        Dim a = MessageBox.Show(Me, "Which language for the cards and rules?" & vbLf & vbLf & "Yes = English     No = Ελληνικά", "Print-and-play", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question)
+        If a = DialogResult.Cancel Then Return
+        If a = DialogResult.No Then lang = "el"
+        Dim pdf = Path.Combine(proj.OutDir, GameProject.Slug(proj.Name) & "-print-and-play-" & lang & ".pdf")
+        Directory.CreateDirectory(proj.OutDir)
+        BeginBusy("Making the print-and-play PDF…")
+        hProgWhat = "drawing the pages"
+        Try
+            Dim n = Await Threading.Tasks.Task.Run(Function() New PrintAndPlay(proj, lang).Make(pdf))
+            Log("🖨 Print-and-play: " & n & " pages → " & pdf)
+            hResult.Text = "🖨 Print-and-play PDF made (" & n & " A4 pages: cards with cut marks, a back page after every card page — print double-sided, flip on the long edge — then the board and the rules)."
+            hResult.ForeColor = Color.SeaGreen
+            OpenPath(pdf)
+        Catch ex As Exception
+            ErrorLog.Problem("print", ex)
+            hResult.Text = "✖ The PDF could not be made: " & ex.Message : hResult.ForeColor = Color.Firebrick
+        Finally
+            EndBusy()
+        End Try
+    End Sub
+
+    Private Async Sub HomeWeb()
+        If proj Is Nothing OrElse hBusy IsNot Nothing OrElse Not File.Exists(proj.GameFile) Then Return
+        Dim pr = New AppPublisher(S, proj).Problem()
+        If pr <> "" Then
+            MessageBox.Show(Me, "The web version goes to the same place as the app updates: your GitHub (GitHub Pages) or your own web server." & vbLf & vbLf & pr, "Web version")
+            GoTo1(tabSettings) : Return
+        End If
+        SaveAll(False)
+        BeginBusy("Publishing the web version of " & proj.Name & "…")
+        hProgWhat = "uploading the web version"
+        Try
+            Dim url = Await New WebPublisher(S, proj) With {.Log = AddressOf Log}.PublishAsync()
+            Log("🌐 Web version: " & url)
+            EndBusy()
+            ShowDownloadLink(url, "The game plays in any browser at this address — iPhone, iPad and PC too. On a phone, 'Add to Home Screen' makes it look like an app. " &
+                                  If(S.AppUpdates = "github", "(GitHub Pages may need a minute or two the first time.)", ""))
+        Catch ex As Exception
+            EndBusy()
+            ErrorLog.Problem("web", ex)
+            Log("✖ Web version: " & ex.Message)
+            MessageBox.Show(Me, "The web version could not be published: " & ex.Message, "Web version", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End Try
     End Sub
 End Class

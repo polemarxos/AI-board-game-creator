@@ -20,6 +20,8 @@ Public Class LocalAi
     Private ReadOnly mp As ModelParams
     Private ReadOnly gate As New SemaphoreSlim(1, 1)
     Public ReadOnly ContextTokens As Integer
+    ''' <summary>True when the AI memory (key/value cache) is compressed to 8 bits.</summary>
+    Public ReadOnly Compressed As Boolean
     Public ReadOnly ModelFile As String
 
     Public Shared Log As Action(Of String)
@@ -35,7 +37,8 @@ Public Class LocalAi
     End Sub
 
     ''' <summary>Loads the model. gpuLayers: -1 = as many as fit (all), 0 = only the processor.</summary>
-    Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer, Optional expertsInRam As Boolean = False)
+    Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer, Optional expertsInRam As Boolean = False,
+                   Optional compressMemory As Boolean = False, Optional fallbackTokens As Integer = 0)
         Me.ModelFile = modelFile
         Me.ContextTokens = contextTokens
         cacheBroken = Environment.GetEnvironmentVariable("BGS_NO_PROMPT_CACHE") = "1" ' escape hatch: read everything each time
@@ -46,7 +49,23 @@ Public Class LocalAi
             .FlashAttention = Nothing}
         ' mixture-of-experts: keep the expert weights in RAM (like llama.cpp --override-tensor "ffn_.*_exps=CPU")
         If expertsInRam Then mp.TensorBufferOverrides.Add(New LLama.Abstractions.TensorBufferOverride("\.ffn_(up|down|gate|gate_up)_exps", "CPU"))
+        ' compressed AI memory (8-bit key/value cache): about half the memory, so twice as much rulebook fits
+        If compressMemory Then
+            mp.TypeK = GGMLType.GGML_TYPE_Q8_0 : mp.TypeV = GGMLType.GGML_TYPE_Q8_0 : mp.FlashAttention = True
+        End If
         weights = LLamaWeights.LoadFromFile(mp)
+        ' make sure the memory for this much text can really be made; otherwise go back to the plain, smaller one
+        Try
+            Using test = weights.CreateContext(mp)
+            End Using
+        Catch ex As Exception When compressMemory OrElse fallbackTokens > 0
+            Log?.Invoke("AI: the large memory could not be made (" & ex.Message & "); using " & If(fallbackTokens > 0, fallbackTokens, contextTokens) & " tokens.")
+            mp.TypeK = Nothing : mp.TypeV = Nothing : mp.FlashAttention = Nothing
+            If fallbackTokens > 0 Then mp.ContextSize = CUInt(fallbackTokens) : Me.ContextTokens = fallbackTokens
+            Using test = weights.CreateContext(mp)
+            End Using
+        End Try
+        Compressed = mp.TypeK IsNot Nothing
         If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then
             Try
                 vision = MtmdWeights.LoadFromFile(mmprojFile, weights, MtmdContextParams.Default())

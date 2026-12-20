@@ -144,3 +144,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .pc.can { box-shadow: 0 0 0 3px #6cf, 0 0 14px #6cf; cursor: pointer; }
 .pc.big { position: relative; width: 140px; height: 140px; font-size: 70px; }
 #zoom .zr { margin-top: 10px; color: var(--accent); }
+/* table looks (Settings → Table, or theme.table in game.json) */
+body.tbl-felt #game { background: repeating-radial-gradient(circle at 30% 20%, rgba(255,255,255,.018) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 40%, #2f7d48 0%, #1f5a35 55%, #123a22 100%); }
+body.tbl-wood #game { background: repeating-linear-gradient(92deg, rgba(0,0,0,.07) 0 2px, transparent 2px 11px, rgba(255,255,255,.04) 11px 12px, transparent 12px 23px), linear-gradient(165deg, #9a6638, #76492a 55%, #5a361d); }
+body.tbl-dark #game { background: radial-gradient(ellipse at 50% 40%, #2c2f3a 0%, #17181f 70%, #0d0e12 100%); }
+body.tbl-blue #game { background: radial-gradient(ellipse at 50% 40%, #2b4f7e 0%, #1b3456 60%, #0f1f36 100%); }
+body[class*="tbl-"] #game .card { box-shadow: 0 4px 10px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.5); }
+body[class*="tbl-"] #game .zone .zt, body[class*="tbl-"] #game .gvars { text-shadow: 0 1px 2px rgba(0,0,0,.7); }

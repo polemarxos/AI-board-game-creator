@@ -91,6 +91,9 @@ and downloads it from Hugging Face into `models\`:
   corrected there, and **Ask the AI…** describes any card to the AI.
 - **📊 Play-test report**: game length, wins per seat, how often each card is played, and what looks unusual.
 - **Unclear rules**: the AI asks you what the game should do where the rulebook is unclear (or decides itself, if you untick *Ask me when the rulebook is unclear*).
+- **🩺 Health check**: one click (and automatically after every build) checks rules, test games, rulebook, pictures, app and publishing.
+- **🖨 Print-and-play** PDF of all cards (with backs and cut marks), the board and the rules.
+- **🌐 Web version**: the game as a website (GitHub Pages or your server) — plays on iPhone and PC browsers too.
 - **📖 Page** next to a difference or an unclear-rule question opens the rulebook page it comes from.
 - **Photos of a rulebook** (or a scanned PDF) are read by the AI — no PDF needed.
 - **Phone app updates** (Settings): publish new versions to your GitHub releases or your own web server; the apps
@@ -117,7 +120,7 @@ from the book with a home-PC model — then tell the AI what's wrong, use a bigg
 
 - Play against computer players (easy / normal / hard), online with friends (password lobbies), or on the same Wi-Fi.
 - Voice chat, reconnect (a computer player takes over a dropped player), music, English and Greek.
-- Cards slide between hand, table and discard (Settings → Card animations).
+- Cards slide between hand, table and discard (Settings → Card animations); choose the table: felt, wood, dark or blue.
 - Hold a card to see its text and what it does in this game; *My statistics* keeps your wins, streaks and favourite cards; a game against the computer continues where you left it.
 - Hidden cards stay hidden in multiplayer; computer players never look at cards they could not see.
 - Android 5.0 and newer. The app is signed with a key kept in the game folder (`release.keystore`) — **keep it**:

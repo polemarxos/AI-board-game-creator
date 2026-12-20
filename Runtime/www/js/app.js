@@ -29,6 +29,7 @@
     if (th.cover) { $('#cover').style.backgroundImage = 'url("game/' + th.cover + '")'; $('#cover').classList.add('has'); }
     document.title = tx(def.title);
     if (th.background) document.body.style.background = 'center/cover url("game/' + th.background + '")';
+    applyTable();
     wire();
     home();
     checkAppUpdate(false);
@@ -37,6 +38,12 @@
     G.onBack = onBack;
   }
   function saveSet() { Session.store.set('bgs_set', set); }
+  // the table under the cards: the game's own colours, felt, wood, dark or blue (the player's choice wins over the game's)
+  function applyTable() {
+    const t = set.table || (def.theme && def.theme.table) || 'game';
+    document.body.className = document.body.className.replace(/\btbl-\w+/g, '').trim();
+    if (t !== 'game') document.body.classList.add('tbl-' + t);
+  }
   // a short fingerprint of the rules: a game saved with other rules (before an update) cannot continue
   function rulesVersion(d) { const s = JSON.stringify(d); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); }
   function savedOk(sv, solo) { if (!sv || !sv.st || sv.st.over) return false; if (sv.rv && sv.rv !== G.BGS_RV) { Session.Host.clear(def, solo); toast(T('old_save'), 3500); return false; } return true; }
@@ -754,6 +761,8 @@
     $('#sVVol').oninput = e => { Voice.vol = +e.target.value; Voice.saveSet(); };
     seg($('#sSpeed'), [[0.6, T('slow')], [1, T('normal')], [2, T('fast')]], set.botSpeed, v => { set.botSpeed = v; saveSet(); });
     seg($('#sVoice'), [['off', T('voice_off')], ['ptt', T('voice_ptt')], ['open', T('voice_open')]], Voice.mode, v => Voice.setMode(v).then(updPtt));
+    seg($('#sTable'), [['game', T('tbl_game')], ['felt', T('tbl_felt')], ['wood', T('tbl_wood')], ['dark', T('tbl_dark')], ['blue', T('tbl_blue')]],
+      set.table || (def.theme && def.theme.table) || 'game', v => { set.table = v; saveSet(); applyTable(); });
     seg($('#sAnim'), [[true, T('on')], [false, T('off')]], set.anim !== false, v => { set.anim = v; saveSet(); });
     if (G.AndroidBridge && G.AndroidBridge.cfgValue && G.AndroidBridge.cfgValue('update') && !$('#sUpd')) {
       const b = h('button', 'btn', esc(T('upd_check'))); b.id = 'sUpd'; b.onclick = () => checkAppUpdate(true);

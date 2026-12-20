@@ -83,7 +83,7 @@ Partial Public Class MainForm
         sProgress = New ProgressBar() With {.Width = 420, .Height = 18, .Visible = False}
         grpLocal.Controls.Add(Row(sProgress))
         grpLocal.Controls.Add(Row(MkBtn("Download the AI", AddressOf DownloadModel, 160), MkBtn("Stop", Sub() setupCts?.Cancel()),
-                                  MkBtn("Delete other models", AddressOf DeleteOtherModels), MkBtn("Test the AI", AddressOf TestAi)))
+                                  MkBtn("Manage models…", AddressOf ManageModels), MkBtn("Test the AI", AddressOf TestAi)))
         grpLocal.Controls.Add(Row(sModelNote))
         grpLocal.Controls.Add(Row(Lbl("Model:"), sModel, Lbl("Runs on:"), sBackend))
 
@@ -115,7 +115,7 @@ Partial Public Class MainForm
         gUp.Controls.Add(Row(sUpdates, MkBtn("Check now", Sub() CheckForUpdate(True)), Lbl("Version " & Updater.CurrentVersion.ToString(3))))
 
         ' ---------- phone app updates ----------
-        gAppUpd = New GroupBox() With {.Text = "Phone app updates (the apps you make check for a newer version and offer to install it)", .Dock = DockStyle.Top, .Padding = New Padding(8)}
+        gAppUpd = New GroupBox() With {.Text = "Publishing — phone app updates and the web version (your GitHub or your own server)", .Dock = DockStyle.Top, .Padding = New Padding(8)}
         sAppUpd = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 330}
         sAppUpd.Items.AddRange({"Off", "GitHub releases (a public repository of yours)", "My own web server (uploaded with scp)"})
         sUpdRepo = New TextBox() With {.Width = 260}
@@ -363,22 +363,6 @@ Partial Public Class MainForm
         End Try
         Return False
     End Function
-
-    Private Sub DeleteOtherModels()
-        Dim keep = If(SelectedModel(), Ai.CurrentLocalModel(S))
-        Dim others = ModelCatalog.Models.Where(Function(m) m.Id <> keep.Id AndAlso Directory.Exists(m.Folder)).ToList()
-        If others.Count = 0 Then MessageBox.Show(Me, "There are no other models to delete.", "Models") : Return
-        If MessageBox.Show(Me, "Delete " & String.Join(", ", others.Select(Function(m) m.Title)) & "?", "Models", MessageBoxButtons.YesNo) <> DialogResult.Yes Then Return
-        Ai.Unload()
-        For Each m In others
-            Try
-                Directory.Delete(m.Folder, True)
-            Catch ex As Exception
-                Log("Could not delete " & m.Folder & ": " & ex.Message)
-            End Try
-        Next
-        RefreshSettingsTab()
-    End Sub
 
     Private Async Sub FillOllamaModels()
         Try

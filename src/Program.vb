@@ -81,7 +81,8 @@ Public Module Program
                     Console.WriteLine("AI runs on: " & LocalAiEngine.ChooseBackend(gpu))
                     Dim mf = args(2)
                     Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(mf)), "mmproj*.gguf").FirstOrDefault()
-                    Using ai1 As New LocalAi(mf, mm, 4096, If(gpu, -1, 0), args.Contains("experts"))
+                    Using ai1 As New LocalAi(mf, mm, If(args.Contains("compress"), 8192, 4096), If(gpu, -1, 0), args.Contains("experts"), args.Contains("compress"), If(args.Contains("compress"), 4096, 0))
+                        Console.WriteLine("Memory: " & ai1.ContextTokens & " tokens" & If(ai1.Compressed, " (compressed)", "") & " · " & Gguf.KvBytesPerToken(mf, True).ToString("0") & " bytes per token")
                         Dim a = ai1.AskAsync("You answer with JSON.", "Name two board games.", JsonGrammar.AnyObject, Nothing, 400, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
                         Console.WriteLine("Answer: " & a)
                         Json.Parse(a)
@@ -140,6 +141,17 @@ Public Module Program
                     For Each i In L : Console.WriteLine(i.ToString()) : Next
                     Return If(L.Any(Function(x) x.IsError), 1, 0)
 #If MONOCHECK Then
+                Case "--print"
+                    ' --print GAMEFOLDER OUT.pdf [el]
+                    Console.WriteLine("Pages: " & New PrintAndPlay(GameProject.Load(args(1)), If(args.Contains("el"), "el", "en")).Make(args(2)))
+                Case "--health"
+                    ' --health GAMEFOLDER [games]
+                    Dim hb As New AutoBuilder(s, GameProject.Load(args(1))) With {.Log = Sub(m) Console.WriteLine(m)}
+                    For Each hi In hb.HealthCheckAsync(args.Contains("games"), Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Console.WriteLine(hi.Level.ToUpperInvariant() & ": " & hi.Text)
+                    Next
+                Case "--webfiles"
+                    For Each wf In New WebPublisher(s, GameProject.Load(args(1))).Files() : Console.WriteLine(wf.Item1) : Next
                 Case "--findpage"
                     Dim rp As New RulebookPages(GameProject.Load(args(1)))
                     Dim pg = rp.Find(args(2))

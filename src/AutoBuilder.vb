@@ -146,7 +146,19 @@ Public Class AutoBuilder
                 Throw New Exception(StageNames(i) & ": " & ex.Message, ex)
             End Try
         Next
+        ' when all is done: the bug and error check of the whole game (no new test games: they just ran)
+        Try
+            Health = Await HealthCheckAsync(False, ct)
+            Dim bad = Health.Where(Function(h) h.Level = "bad").ToList(), warn = Health.Where(Function(h) h.Level = "warn").ToList()
+            Say("🩺 Health check: " & If(bad.Count = 0 AndAlso warn.Count = 0, "everything is fine.", bad.Count & " problem(s), " & warn.Count & " thing(s) worth a look:" & vbLf &
+                String.Join(vbLf, bad.Concat(warn).Select(Function(h) "  " & If(h.Level = "bad", "✖ ", "⚠ ") & h.Text))))
+        Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+            Say("  (the health check could not run: " & ex.Message & ")")
+        End Try
     End Function
+
+    ''' <summary>The health check made at the end of the last build (see HealthCheckAsync).</summary>
+    Public Health As List(Of HealthItem)
 
     Private Sub Say(m As String)
         Log?.Invoke(m)
@@ -1247,6 +1259,155 @@ Public Class AutoBuilder
         File.WriteAllText(P.GameFile, text, New UTF8Encoding(False))
         RulesReady?.Invoke(text)
     End Sub
+
+
+    ' ============================== health check ==============================
+    Public Class HealthItem
+        Public Level As String = "ok" ' ok | warn | bad | info
+        Public Text As String = ""
+        Public Sub New(level As String, text As String)
+            Me.Level = level : Me.Text = text
+        End Sub
+    End Class
+
+    ''' <summary>Checks a game from end to end: rules, test games, play-test report, rulebook check, pictures, app and
+    ''' publishing. runGames = let the computer players play again (otherwise the last test is used). No AI needed.</summary>
+    Public Async Function HealthCheckAsync(runGames As Boolean, token As CancellationToken) As Task(Of List(Of HealthItem))
+        ct = token
+        Dim L As New List(Of HealthItem)
+        If Not File.Exists(P.GameFile) Then
+            L.Add(New HealthItem("bad", "The game has no rules yet — press ✨ Build my game.")) : Return L
+        End If
+        Dim text = File.ReadAllText(P.GameFile)
+        ' 1. rules
+        Dim issues = RulesValidator.Check(text, P.GameDir)
+        Dim errs = issues.Where(Function(i) i.IsError).ToList()
+        Dim hasCustom = File.Exists(Path.Combine(P.GameDir, "custom.js"))
+        Dim unknown = issues.Where(Function(i) Not i.IsError AndAlso i.Text.StartsWith("unknown ")).ToList()
+        If errs.Count > 0 Then
+            L.Add(New HealthItem("bad", errs.Count & " mistake(s) in the rules: " & String.Join(" / ", errs.Take(3).Select(Function(i) i.Text)) & " — 'Continue where it stopped' lets the AI fix them."))
+        ElseIf unknown.Count > 0 AndAlso Not hasCustom Then
+            L.Add(New HealthItem("bad", unknown.Count & " unknown name(s) in the rules: " & String.Join(" / ", unknown.Take(3).Select(Function(i) i.Text))))
+        Else
+            L.Add(New HealthItem("ok", "The rules have no mistakes" & If(issues.Count > 0, " (" & issues.Count & " small note(s))", "") & "."))
+        End If
+        ' 2. test games
+        Dim lastTest = WorkFile("last-test.json")
+        If runGames AndAlso errs.Count = 0 Then
+            Dim rt = Path.Combine(AppSettings.AppDir, "Runtime", "www")
+            Dim server As PlaytestServer = Nothing
+            For port = S.PlaytestPort + 30 To S.PlaytestPort + 60
+                Try
+                    server = New PlaytestServer(rt, P.GameDir, port) : server.Start() : Exit For
+                Catch
+                    server = Nothing
+                End Try
+            Next
+            If server Is Nothing Then
+                L.Add(New HealthItem("warn", "The test games could not start (no free port)."))
+            Else
+                Try
+                    Say("Health check: computer players play " & TestGames & " games for every number of players…")
+                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log), ct)
+                    If rep IsNot Nothing Then File.WriteAllText(lastTest, rep)
+                    Dim pr = HeadlessTest.Problems(rep)
+                    If pr = "" Then
+                        L.Add(New HealthItem("ok", "Computer players finished all test games without problems."))
+                    Else
+                        L.Add(New HealthItem("bad", "Test games found problems: " & String.Join(" / ", pr.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Take(3)) & " — 'Continue where it stopped' runs fix rounds."))
+                    End If
+                    MakePlayReport()
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    L.Add(New HealthItem("warn", "The test games could not run: " & ex.Message))
+                Finally
+                    server.Stop()
+                End Try
+            End If
+        ElseIf File.Exists(lastTest) Then
+            Dim pr = HeadlessTest.Problems(File.ReadAllText(lastTest))
+            If File.GetLastWriteTimeUtc(lastTest) < File.GetLastWriteTimeUtc(P.GameFile) Then
+                L.Add(New HealthItem("warn", "The rules changed after the last test games — run the health check again to test them."))
+            ElseIf pr = "" Then
+                L.Add(New HealthItem("ok", "Computer players finished all test games without problems."))
+            Else
+                L.Add(New HealthItem("bad", "The last test games found problems: " & String.Join(" / ", pr.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Take(3))))
+            End If
+            If PlayWarnings.Count = 0 Then MakePlayReport()
+        Else
+            L.Add(New HealthItem("warn", "The game was not tested by computer players yet."))
+        End If
+        ' 3. play-test report
+        For Each w In PlayWarnings.Take(5) : L.Add(New HealthItem("warn", "Play-test: " & w)) : Next
+        ' 4. rulebook
+        Dim rc = WorkFile("rule-check.txt")
+        If File.Exists(rc) Then
+            Dim diffs = File.ReadAllLines(rc).Where(Function(x) x.Trim() <> "" AndAlso Not x.StartsWith("All rules match")).ToList()
+            If diffs.Count = 0 Then
+                L.Add(New HealthItem("ok", "The rules match the rulebook (checked by the AI)."))
+            Else
+                L.Add(New HealthItem("warn", diffs.Count & " rule(s) may differ from the rulebook — see the list on the Home screen (Fix this / 📖 Page)."))
+            End If
+        Else
+            L.Add(New HealthItem("info", "The rules were not checked against the rulebook (made before 1.6, or by hand)."))
+        End If
+        Dim dec = WorkFile("decisions.txt")
+        If File.Exists(dec) Then
+            Dim n = File.ReadAllLines(dec).Count(Function(x) x.Trim() <> "")
+            If n > 0 Then L.Add(New HealthItem("info", n & " unclear rule(s) were decided (autobuild\decisions.txt)."))
+        End If
+        ' 5. pictures and cards
+        Try
+            Dim g = Json.Obj(Json.Parse(text))
+            Dim missing As New List(Of String)
+            Dim check = Sub(rel As String)
+                            If rel <> "" AndAlso Not File.Exists(Path.Combine(P.GameDir, rel.Replace("/"c, Path.DirectorySeparatorChar))) Then missing.Add(rel)
+                        End Sub
+            For Each o In If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object))
+                check(Json.Str(Json.Obj(o), "image"))
+            Next
+            Dim th = Json.Obj(Json.GetV(g, "theme"))
+            If th IsNot Nothing Then check(Json.Str(th, "cover")) : check(Json.Str(th, "cardBack"))
+            If missing.Count > 0 Then
+                L.Add(New HealthItem("bad", missing.Count & " picture(s) are missing: " & String.Join(", ", missing.Distinct().Take(5)) & " — the app would show empty cards."))
+            Else
+                L.Add(New HealthItem("ok", "All pictures are there."))
+            End If
+        Catch
+        End Try
+        Dim dj = Path.Combine(P.Folder, "design.json")
+        If File.Exists(dj) Then
+            Try
+                Dim d = GameDesign.Load(dj)
+                Dim noRule = d.Cards.Where(Function(c) c.Effect = "custom" AndAlso (c.Ops Is Nothing OrElse c.Ops.Count = 0)).Select(Function(c) c.NameEn).ToList()
+                If noRule.Count > 0 Then L.Add(New HealthItem("warn", "Special rule(s) that could not be written (these cards do nothing): " & String.Join(", ", noRule) & " — 🃏 Check the cards → Ask the AI…"))
+            Catch
+            End Try
+        End If
+        ' 6. app
+        Dim apk = If(Directory.Exists(P.OutDir), Directory.GetFiles(P.OutDir, "*.apk").OrderByDescending(Function(f) File.GetLastWriteTimeUtc(f)).FirstOrDefault(), Nothing)
+        If apk Is Nothing Then
+            L.Add(New HealthItem("info", "No phone app made yet."))
+        ElseIf File.Exists(apk & ".rules") AndAlso File.ReadAllText(apk & ".rules").Trim() <> AndroidBuilder.RulesHash(P) Then
+            L.Add(New HealthItem("warn", "The phone app is older than the rules — press 📱 Send to my phone to make the new one."))
+        Else
+            L.Add(New HealthItem("ok", "The phone app is up to date (version " & P.VersionName & ")."))
+        End If
+        If apk IsNot Nothing AndAlso Not File.Exists(Path.Combine(P.Folder, P.KeystoreFile)) Then L.Add(New HealthItem("warn", "The signing key is missing — phones cannot update the app."))
+        ' 7. publishing
+        If S.AppUpdates <> "off" AndAlso apk IsNot Nothing Then
+            Dim pj = Path.Combine(P.Folder, "published.json")
+            Dim pubCode = If(File.Exists(pj), CInt(Json.Num(Json.Obj(Json.Parse(File.ReadAllText(pj))), "versionCode", 0)), 0)
+            If pubCode = 0 Then
+                L.Add(New HealthItem("info", "The app was never published — 🌍 Publish update."))
+            ElseIf pubCode < P.VersionCode Then
+                L.Add(New HealthItem(If(S.UpdAuto, "info", "warn"), "The newest app (version " & P.VersionName & ") is not published yet" & If(S.UpdAuto, " (it is published automatically after the build).", " — 🌍 Publish update.")))
+            Else
+                L.Add(New HealthItem("ok", "The newest app is published."))
+            End If
+        End If
+        File.WriteAllText(WorkFile("health.txt"), Date.Now.ToString("s") & vbLf & String.Join(vbLf, L.Select(Function(i) i.Level.ToUpperInvariant() & ": " & i.Text)))
+        Return L
+    End Function
 
     ' ============================== Ollama helpers ==============================
     Private Const PicSchema As String = "{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""board"",""token"",""other""]},""text"":{""type"":""string""}}}"
