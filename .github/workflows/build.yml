@@ -113,6 +113,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "built-in AI (processor) failed" }
           & dist/BoardGameStudio/BoardGameStudio.exe --ai-selftest gpu "$env:RUNNER_TEMP\m\model.gguf" | Out-Host
           if ($LASTEXITCODE -ne 0) { throw "built-in AI (graphics card path, falls back to the processor without a GPU) failed" }
+          & dist/BoardGameStudio/BoardGameStudio.exe --ai-selftest gpu "$env:RUNNER_TEMP\m\model.gguf" experts | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "built-in AI with experts kept in RAM failed" }
           & dist/BoardGameStudio/BoardGameStudio.exe --new "$env:RUNNER_TEMP\bgsroot\Games\pig" "Pig" | Out-Host
           Copy-Item Samples/pig-dice.json "$env:RUNNER_TEMP\bgsroot\Games\pig\game\game.json"
           & dist/BoardGameStudio/BoardGameStudio.exe --build "$env:RUNNER_TEMP\bgsroot\Games\pig" | Out-Host

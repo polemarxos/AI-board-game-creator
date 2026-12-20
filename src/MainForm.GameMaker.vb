@@ -259,6 +259,16 @@ Partial Public Class MainForm
             Try
                 Dim old = GameDesign.Load(DesignFile)
                 d.RulesEn = old.RulesEn : d.RulesEl = old.RulesEl
+                ' settings this screen does not show (written from the rulebook) stay as they were
+                d.TokensByPlayers = old.TokensByPlayers : d.FaceUpTwoPlayers = old.FaceUpTwoPlayers
+                d.ExtraPlayerVars = old.ExtraPlayerVars : d.RoundEndOps = old.RoundEndOps
+                For Each c In d.Cards
+                    Dim nm = c.NameEn
+                    Dim oc = old.Cards.FirstOrDefault(Function(x) String.Equals(x.NameEn, nm, StringComparison.OrdinalIgnoreCase))
+                    If oc Is Nothing Then Continue For
+                    c.MustPlayWith = oc.MustPlayWith : c.CountByPlayers = oc.CountByPlayers
+                    If c.Effect = "custom" AndAlso oc.Effect = "custom" Then c.CustomText = oc.CustomText : c.Ops = oc.Ops
+                Next
             Catch
             End Try
         End If

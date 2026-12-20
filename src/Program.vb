@@ -80,7 +80,7 @@ Public Module Program
                     Console.WriteLine("AI runs on: " & LocalAiEngine.ChooseBackend(gpu))
                     Dim mf = args(2)
                     Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(mf)), "mmproj*.gguf").FirstOrDefault()
-                    Using ai1 As New LocalAi(mf, mm, 4096, If(gpu, -1, 0))
+                    Using ai1 As New LocalAi(mf, mm, 4096, If(gpu, -1, 0), args.Contains("experts"))
                         Dim a = ai1.AskAsync("You answer with JSON.", "Name two board games.", JsonGrammar.AnyObject, Nothing, 400, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
                         Console.WriteLine("Answer: " & a)
                         Json.Parse(a)

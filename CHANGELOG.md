@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.0
+- **The rules now follow the rulebook more closely.** After writing the rules, the AI compares the game with the
+  rulebook (players, setup, every card, forced plays, round end, rounds to win), fixes what differs, and lists what
+  may still differ in the log, on the Home screen and in `autobuild\rule-check.txt`.
+- **Game Maker** games can now have:
+  - rounds to win **by number of players** (e.g. 7 with 2 players, 5 with 3, 4 with 4);
+  - cards set aside **face up in 2-player games**;
+  - **"must play"** cards (the Countess rule: you must play it when you also hold the King or a Prince);
+  - card counts by number of players;
+  - **custom** cards: when a card's text is not one of the ready-made effects, the AI writes its rule itself and the
+    Studio checks it, instead of the card silently doing nothing.
+- The AI is told to copy the rulebook exactly instead of simplifying, and sees what every effect does, so it no
+  longer picks an effect that only looks similar.
+- "Tell the AI what's wrong" now also sees the rulebook.
+- The quick rules in the app show the new settings.
+- **Better AI for 8 and 12 GB graphics cards:**
+  - 12 GB cards now get **Qwen3.8 27B (UD-IQ2_S, 9.4 GB)**, the same big model as 16 GB cards, more compressed.
+  - 6–10 GB cards with 32 GB RAM or more now get **Qwen3.5 35B-A3B**: its main part runs on the graphics card and its
+    experts stay in RAM (only a few work for each word), so it is quick and much better than the 9B.
+  - Any mixture-of-experts model that does not fit on the card (also your own GGUF file) now runs this way.
+
 ## 1.5.1
 - Fixed: **WebP pictures** (for example `cards.webp`) could not be opened ("Parameter is not valid"). The Studio now
   reads them with Google's dwebp, which comes with it in `helpers\`.

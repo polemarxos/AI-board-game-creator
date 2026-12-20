@@ -311,8 +311,9 @@ Partial Public Class MainForm
             LoadMaker()
             RefreshCardImages()
             hResult.Text = If(ab.Success, "✔ Done! Computer players finished all the test games without problems.", "Done, but some test problems remain — see the log. Press 'Continue where it stopped' for more fix rounds.") &
-                           If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.")
-            hResult.ForeColor = If(ab.Success, Color.SeaGreen, Color.DarkOrange)
+                           If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.") &
+                           If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook (see the log). Describe them in 'Tell the AI what's wrong' to fix them.", "")
+            hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
             SetStatus("Finished")
             If Not String.IsNullOrEmpty(ab.ApkPath) Then OfferKeystoreBackup()
         Catch ex As OperationCanceledException

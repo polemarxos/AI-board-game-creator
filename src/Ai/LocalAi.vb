@@ -34,7 +34,7 @@ Public Class LocalAi
     End Sub
 
     ''' <summary>Loads the model. gpuLayers: -1 = as many as fit (all), 0 = only the processor.</summary>
-    Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer)
+    Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer, Optional expertsInRam As Boolean = False)
         Me.ModelFile = modelFile
         Me.ContextTokens = contextTokens
         mp = New ModelParams(modelFile) With {
@@ -42,6 +42,8 @@ Public Class LocalAi
             .GpuLayerCount = If(gpuLayers < 0, 999, gpuLayers),
             .BatchSize = 1024, .UBatchSize = 512,
             .FlashAttention = Nothing}
+        ' mixture-of-experts: keep the expert weights in RAM (like llama.cpp --override-tensor "ffn_.*_exps=CPU")
+        If expertsInRam Then mp.TensorBufferOverrides.Add(New LLama.Abstractions.TensorBufferOverride("\.ffn_(up|down|gate|gate_up)_exps", "CPU"))
         weights = LLamaWeights.LoadFromFile(mp)
         If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then
             Try

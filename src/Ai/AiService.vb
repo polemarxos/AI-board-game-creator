@@ -77,7 +77,9 @@ Public NotInheritable Class ModelCatalog
         New ModelInfo With {.Id = "qwen3.5-9b", .Title = "Qwen3.5 9B", .Repo = "unsloth/Qwen3.5-9B-GGUF", .File = "Qwen3.5-9B-Q4_K_M.gguf", .SizeGB = 5.68, .MmprojGB = 0.92,
                             .MinVramGB = 8, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Good all-round choice."},
         New ModelInfo With {.Id = "qwen3.5-35b-a3b", .Title = "Qwen3.5 35B-A3B (lots of RAM)", .Repo = "unsloth/Qwen3.5-35B-A3B-GGUF", .File = "Qwen3.5-35B-A3B-Q4_K_M.gguf", .SizeGB = 22.02, .MmprojGB = 0.9,
-                            .MinVramGB = 0, .MinRamGB = 32, .ContextTokens = 32768, .Note = "Big but quick even without a graphics card (only 3B parts work at a time)."},
+                            .MinVramGB = 0, .MinRamGB = 32, .ContextTokens = 32768, .Note = "Big but quick: only 3B parts work at a time. With a 6–12 GB graphics card its main part runs on the card and the rest in RAM."},
+        New ModelInfo With {.Id = "qwen3.8-27b-iq2", .Title = "Qwen3.8 27B (12 GB graphics card)", .Repo = "unsloth/Qwen3.8-27B-GGUF", .File = "Qwen3.8-27B-UD-IQ2_S.gguf", .SizeGB = 8.42, .MmprojGB = 0.93,
+                            .MinVramGB = 11, .MinRamGB = 16, .ContextTokens = 32768, .Note = "The big Qwen3.8 squeezed to fit a 12 GB card; reads rulebooks better than the 9B."},
         New ModelInfo With {.Id = "qwen3.8-27b-iq3", .Title = "Qwen3.8 27B (16 GB graphics card)", .Repo = "unsloth/Qwen3.8-27B-GGUF", .File = "Qwen3.8-27B-UD-IQ3_S.gguf", .SizeGB = 12.04, .MmprojGB = 0.93,
                             .MinVramGB = 15, .MinRamGB = 16, .ContextTokens = 32768, .Note = "Newest and strong; compressed so it fits a 16 GB card with room for long rulebooks."},
         New ModelInfo With {.Id = "qwen3.8-27b", .Title = "Qwen3.8 27B (best)", .Repo = "unsloth/Qwen3.8-27B-GGUF", .File = "Qwen3.8-27B-UD-Q4_K_M.gguf", .SizeGB = 16.56, .MmprojGB = 0.93,
@@ -95,6 +97,8 @@ Public NotInheritable Class ModelCatalog
     Public Shared Function Recommend(vramGB As Double, ramGB As Double) As ModelInfo
         If vramGB >= 22 Then Return ById("qwen3.8-27b")
         If vramGB >= 15 Then Return ById("qwen3.8-27b-iq3")
+        If vramGB >= 11 Then Return ById("qwen3.8-27b-iq2")
+        If vramGB >= 6 AndAlso ramGB >= 31 Then Return ById("qwen3.5-35b-a3b") ' graphics card + experts in RAM
         If vramGB >= 8 Then Return ById("qwen3.5-9b")
         If ramGB >= 31 Then Return ById("qwen3.5-35b-a3b")
         If vramGB >= 4 OrElse ramGB >= 15 Then Return ById("qwen3.5-4b")
@@ -336,18 +340,23 @@ Public Class LocalAiEngine
             useGpu = False
         End If
         Dim layers = 0
+        Dim expertsInRam = False
         If useGpu Then
             ' all layers when the model fits; otherwise the share that fits (the rest runs on the processor)
             Dim free = vram - 1.2 - m.MmprojGB
             Dim total = Gguf.BlockCount(m.ModelPath)
             layers = If(free >= m.SizeGB, -1, CInt(Math.Floor(If(total > 0, total, 48) * Math.Max(0, free) / m.SizeGB)))
+            ' a mixture-of-experts model that does not fit: everything on the card except the experts, which stay in RAM
+            ' (much faster than splitting by layers, because only a few experts work for each word)
+            If layers >= 0 AndAlso free >= 2.5 AndAlso Gguf.ExpertCount(m.ModelPath) > 0 Then layers = -1 : expertsInRam = True
         End If
         ' if the graphics card runs out of memory, try again with fewer layers on it (the rest runs on the processor)
         Dim tries = If(layers = 0, {0}, {layers, Math.Max(1, Gguf.BlockCount(m.ModelPath) \ 2), 0})
         Dim lastError As Exception = Nothing
         For Each l In tries
             Try
-                ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, l)
+                ai = New LocalAi(m.ModelPath, m.MmprojPath, m.ContextTokens, l, expertsInRam AndAlso l = layers)
+                If expertsInRam AndAlso l = layers Then LocalAi.Log?.Invoke("The AI's main part runs on the graphics card, its experts in RAM.")
                 If l <> layers Then LocalAi.Log?.Invoke("The AI runs partly on the processor (" & If(l = 0, "all", "some") & " layers), because the graphics card memory is full.")
                 Exit For
             Catch ex As Exception
@@ -600,6 +609,15 @@ Public NotInheritable Class Gguf
     Private Sub New()
     End Sub
     Public Shared Function BlockCount(file As String) As Integer
+        Return ReadUInt(file, ".block_count")
+    End Function
+
+    ''' <summary>Number of experts of a mixture-of-experts model (0 = a normal model).</summary>
+    Public Shared Function ExpertCount(file As String) As Integer
+        Return ReadUInt(file, ".expert_count")
+    End Function
+
+    Private Shared Function ReadUInt(file As String, suffix As String) As Integer
         Try
             Using fs = IO.File.OpenRead(file), br As New BinaryReader(fs, Encoding.UTF8)
                 If br.ReadUInt32() <> &H46554747UI Then Return 0 ' "GGUF"
@@ -608,7 +626,7 @@ Public NotInheritable Class Gguf
                 For i As ULong = 1 To Math.Min(kvs, 10000UL)
                     Dim key = Encoding.UTF8.GetString(br.ReadBytes(CInt(br.ReadUInt64())))
                     Dim t = br.ReadUInt32()
-                    If key.EndsWith(".block_count") AndAlso (t = 4 OrElse t = 5) Then Return CInt(br.ReadUInt32())
+                    If key.EndsWith(suffix) AndAlso (t = 4 OrElse t = 5) Then Return CInt(br.ReadUInt32())
                     Skip(br, t)
                 Next
             End Using

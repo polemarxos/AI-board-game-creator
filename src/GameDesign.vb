@@ -15,6 +15,13 @@ Public Class DesignCard
     Public N As Integer = 1
     Public TextEn As String = ""
     Public TextEl As String = ""
+    ''' <summary>Names of cards that force this card to be played when both are in the hand (the Countess rule).</summary>
+    Public MustPlayWith As New List(Of String)
+    ''' <summary>Copies by number of players, e.g. {"5": 2} (others: Count).</summary>
+    Public CountByPlayers As New Dictionary(Of String, Integer)
+    ''' <summary>Effect "custom": what the card must do, in words, and the rules ops the AI wrote for it.</summary>
+    Public CustomText As String = ""
+    Public Ops As List(Of Object)
 End Class
 
 ''' <summary>A ready-made card effect: what the player sees in the Game Maker and the text printed on the card.</summary>
@@ -53,9 +60,17 @@ Public Class GameDesign
     Public RulesEn As String = ""
     Public RulesEl As String = ""
     Public Cards As New List(Of DesignCard)
+    ''' <summary>Rounds to win by number of players, e.g. {"2": 7, "3": 5} (others: TokensToWin).</summary>
+    Public TokensByPlayers As New Dictionary(Of String, Integer)
+    ''' <summary>With exactly 2 players, this many more cards are set aside face up at the start of each round.</summary>
+    Public FaceUpTwoPlayers As Integer = 0
+    ''' <summary>Extra player variables and round-end ops for custom card abilities (written by the AI in the rules format).</summary>
+    Public ExtraPlayerVars As New Dictionary(Of String, Object)
+    Public RoundEndOps As List(Of Object)
 
     Public Shared ReadOnly Effects As EffectInfo() = {
         E("none", "No effect", "", "", False),
+        E("custom", "Something else (the AI writes it from the card text)", "", "", False),
         E("draw", "Draw cards", "Draw {n} card(s).", "Τράβηξε {n} κάρτα/ες.", True),
         E("points", "Gain points", "Gain {n} point(s).", "Κέρδισε {n} πόντο/ους.", True),
         E("othersLose", "Every other player loses points", "Every other player loses {n} point(s).", "Κάθε άλλος παίκτης χάνει {n} πόντο/ους.", True),
@@ -121,10 +136,31 @@ Public Class GameDesign
                 Dim c = Json.Obj(o)
                 g.Cards.Add(New DesignCard With {.NameEn = Json.Str(c, "nameEn"), .NameEl = Json.Str(c, "nameEl"), .Count = CInt(Json.Num(c, "count", 1)),
                     .Value = CInt(Json.Num(c, "value", 0)), .Colour = Json.Str(c, "colour"), .Image = Json.Str(c, "image"), .Effect = Json.Str(c, "effect", "none"),
-                    .N = CInt(Json.Num(c, "n", 1)), .TextEn = Json.Str(c, "textEn"), .TextEl = Json.Str(c, "textEl")})
+                    .N = CInt(Json.Num(c, "n", 1)), .TextEn = Json.Str(c, "textEn"), .TextEl = Json.Str(c, "textEl"),
+                    .CustomText = Json.Str(c, "customText"), .Ops = Json.Arr(Json.GetV(c, "ops")),
+                    .MustPlayWith = If(Json.Arr(Json.GetV(c, "mustPlayWith")), New List(Of Object)).Select(Function(x) CStr(x)).Where(Function(x) x.Trim() <> "").ToList(),
+                    .CountByPlayers = IntMap(Json.Obj(Json.GetV(c, "countByPlayers")))})
             Next
         End If
+        g.TokensByPlayers = IntMap(Json.Obj(Json.GetV(d, "tokensByPlayers")))
+        g.FaceUpTwoPlayers = CInt(Json.Num(d, "faceUpTwoPlayers", 0))
+        g.ExtraPlayerVars = If(Json.Obj(Json.GetV(d, "extraPlayerVars")), New Dictionary(Of String, Object))
+        g.RoundEndOps = Json.Arr(Json.GetV(d, "roundEndOps"))
         Return g
+    End Function
+
+    Private Shared Function IntMap(d As Dictionary(Of String, Object)) As Dictionary(Of String, Integer)
+        Dim r As New Dictionary(Of String, Integer)
+        If d Is Nothing Then Return r
+        For Each kv In d
+            Dim n As Integer
+            If Integer.TryParse(kv.Key, n) AndAlso (TypeOf kv.Value Is Double OrElse TypeOf kv.Value Is Integer) Then r(n.ToString()) = Math.Max(0, CInt(Convert.ToDouble(kv.Value)))
+        Next
+        Return r
+    End Function
+
+    Private Shared Function MapToJson(m As Dictionary(Of String, Integer)) As Dictionary(Of String, Object)
+        Return m.ToDictionary(Function(kv) kv.Key, Function(kv) CObj(CDbl(kv.Value)))
     End Function
 
     Private Shared Function B(d As Dictionary(Of String, Object), k As String, def As Boolean) As Boolean
@@ -139,8 +175,13 @@ Public Class GameDesign
     Public Function ToJson() As Dictionary(Of String, Object)
         Dim cl As New List(Of Object)
         For Each c In Cards
-            cl.Add(Json.NewObj("nameEn", c.NameEn, "nameEl", c.NameEl, "count", CDbl(c.Count), "value", CDbl(c.Value), "colour", c.Colour, "image", c.Image,
-                               "effect", c.Effect, "n", CDbl(c.N), "textEn", c.TextEn, "textEl", c.TextEl))
+            Dim cj = Json.NewObj("nameEn", c.NameEn, "nameEl", c.NameEl, "count", CDbl(c.Count), "value", CDbl(c.Value), "colour", c.Colour, "image", c.Image,
+                               "effect", c.Effect, "n", CDbl(c.N), "textEn", c.TextEn, "textEl", c.TextEl)
+            If c.MustPlayWith.Count > 0 Then cj("mustPlayWith") = c.MustPlayWith.Cast(Of Object).ToList()
+            If c.CountByPlayers.Count > 0 Then cj("countByPlayers") = MapToJson(c.CountByPlayers)
+            If c.CustomText <> "" Then cj("customText") = c.CustomText
+            If c.Ops IsNot Nothing Then cj("ops") = c.Ops
+            cl.Add(cj)
         Next
         Dim d = Json.NewObj("format", "bgs-design-1", "style", Style, "minPlayers", CDbl(MinPlayers), "maxPlayers", CDbl(MaxPlayers), "handSize", CDbl(HandSize),
                             "drawPerTurn", CDbl(DrawPerTurn), "setAside", CDbl(SetAside), "matchBy", MatchBy,
@@ -148,6 +189,10 @@ Public Class GameDesign
                             "winner", Winner, "rounds", Rounds, "tokensToWin", CDbl(TokensToWin),
                             "dice", Json.NewObj("count", CDbl(DiceCount), "sides", CDbl(DiceSides), "bust", CDbl(DiceBust), "goal", CDbl(DiceGoal)),
                             "rulesEn", RulesEn, "rulesEl", RulesEl, "cards", cl)
+        If TokensByPlayers.Count > 0 Then d("tokensByPlayers") = MapToJson(TokensByPlayers)
+        If FaceUpTwoPlayers > 0 Then d("faceUpTwoPlayers") = CDbl(FaceUpTwoPlayers)
+        If ExtraPlayerVars.Count > 0 Then d("extraPlayerVars") = ExtraPlayerVars
+        If RoundEndOps IsNot Nothing AndAlso RoundEndOps.Count > 0 Then d("roundEndOps") = RoundEndOps
         Return d
     End Function
 
@@ -244,11 +289,15 @@ Public Class GameDesign
         If Uses("protect") Then pv("protected") = Json.NewObj("start", False, "label", T("Protected", "Προστατευμένος"), "icon", "🛡", "flag", True)
         If needPoints Then pv("points") = Json.NewObj("start", 0.0, "label", T("Points", "Πόντοι"), "icon", "★")
         If Rounds Then pv("tokens") = Json.NewObj("start", 0.0, "label", T("Rounds won", "Νίκες γύρων"), "icon", "🏆")
+        For Each kv In ExtraPlayerVars
+            If Not pv.ContainsKey(kv.Key) Then pv(kv.Key) = kv.Value
+        Next
         If pv.Count > 0 Then g("playerVars") = pv
         Dim gv As New Dictionary(Of String, Object)
         If usesDir Then gv("dir") = Json.NewObj("start", 1.0, "hidden", True) : gv("skip") = Json.NewObj("start", 0.0, "hidden", True) : gv("again") = Json.NewObj("start", 0.0, "hidden", True)
         If Style = "shed" Then gv("colour") = Json.NewObj("start", "", "label", T("Colour", "Χρώμα"), "show", True)
         If Rounds Then gv("goal") = Json.NewObj("start", CDbl(TokensToWin), "label", T("Rounds to win", "Γύροι για νίκη"), "show", True)
+        If FaceUpTwoPlayers > 0 Then gv("asideUpCount") = Json.NewObj("start", 0.0, "hidden", True)
         If EndPoints > 0 Then gv("target") = Json.NewObj("start", CDbl(EndPoints), "label", T("Points to win", "Πόντοι για νίκη"), "show", True)
         gv("rt") = Json.NewObj("start", 0.0, "hidden", True) ' turn number when the round started (safety limit)
         g("vars") = gv
@@ -265,6 +314,7 @@ Public Class GameDesign
             zones.Add(Json.NewObj("id", "discard", "scope", "shared", "show", "all", "layout", "pile", "label", T("Discard pile", "Στοίβα")))
         End If
         If SetAside > 0 Then zones.Add(Json.NewObj("id", "aside", "scope", "shared", "show", "count", "label", T("Set aside", "Στην άκρη")))
+        If FaceUpTwoPlayers > 0 Then zones.Add(Json.NewObj("id", "asideUp", "scope", "shared", "show", "all", "layout", "row", "label", T("Set aside (face up)", "Στην άκρη (ανοιχτές)")))
         zones.Add(Json.NewObj("id", "hand", "scope", "player", "show", "owner", "layout", "hand", "label", T("Hand", "Χέρι")))
         g("zones") = zones
         g("startZone") = "deck"
@@ -278,13 +328,26 @@ Public Class GameDesign
             If c.Colour.Trim() <> "" Then props("colour") = c.Colour.Trim()
             If c.Effect = "outIfPlayed" Then props("outIfPlayed") = True
             If c.Effect = "wild" Then props("wild") = True
-            Dim cd = Json.NewObj("id", ids(i), "name", T(c.NameEn.Trim(), c.NameEl.Trim()), "count", CDbl(Math.Max(1, c.Count)), "props", props)
+            Dim cnt As Object = CDbl(Math.Max(1, c.Count))
+            If c.CountByPlayers.Count > 0 Then
+                Dim cm = MapToJson(c.CountByPlayers)
+                cm("default") = CDbl(Math.Max(1, c.Count))
+                ' counts for every player number from the smallest listed upwards (the engine matches exact numbers)
+                Dim keys = c.CountByPlayers.Keys.Select(Function(k1) CInt(k1)).OrderBy(Function(k1) k1).ToList()
+                For np = keys(0) To Math.Max(keys(0), MaxPlayers)
+                    Dim npl = np
+                    Dim at = keys.Where(Function(k1) k1 <= npl).Max()
+                    cm(np.ToString()) = CDbl(c.CountByPlayers(at.ToString()))
+                Next
+                cnt = cm
+            End If
+            Dim cd = Json.NewObj("id", ids(i), "name", T(c.NameEn.Trim(), c.NameEl.Trim()), "count", cnt, "props", props)
             If c.Image <> "" Then cd("image") = c.Image
             Dim css = CssColour(c.Colour)
             If c.Image = "" AndAlso css <> "" Then cd("color") = css ' text-only cards get their colour
             Dim te = CardTextEn(c), tl = CardTextEl(c)
             If te <> "" Then cd("text") = T(te, tl)
-            Dim fx = EffectOps(c, ids(i), ids, pile, perPlayerPile, colours)
+            Dim fx = If(c.Effect = "custom", If(c.Ops, New List(Of Object)), EffectOps(c, ids(i), ids, pile, perPlayerPile, colours))
             If fx.Count > 0 Then cd("onPlay") = fx
             cl.Add(cd)
         Next
@@ -294,6 +357,8 @@ Public Class GameDesign
         Dim deal = New List(Of Object)
         deal.Add(Op("shuffle", "zone", "deck"))
         If SetAside > 0 Then deal.Add(Op("move", "from", "deck", "to", "aside", "count", CDbl(SetAside)))
+        If FaceUpTwoPlayers > 0 Then deal.Add(Op("if", "cond", "len(players()) == 2", "then", Ops(Op("move", "from", "deck", "to", "asideUp", "count", CDbl(FaceUpTwoPlayers)))))
+        If Rounds AndAlso TokensByPlayers.Count > 0 Then deal.Add(Op("set", "var", "goal", "value", GoalExpr()))
         If HandSize > 0 Then deal.Add(Op("deal", "from", "deck", "to", "hand", "count", CDbl(HandSize)))
         If Style = "shed" Then
             deal.Add(Op("move", "from", "deck", "to", "discard"))
@@ -308,7 +373,7 @@ Public Class GameDesign
             Case "drawplay"
                 If DrawPerTurn > 0 Then turn.Add(Op("move", "from", "deck", "to", "hand", "count", CDbl(DrawPerTurn)))
                 turn.Add(Op("if", "cond", "count('hand') > 0", "then", Ops(
-                    Op("choose", "kind", "card", "from", "hand", "as", "played", "prompt", T("Play a card", "Παίξε μια κάρτα"),
+                    Op("choose", "kind", "card", "list", ForcedPlayExpr(ids), "as", "played", "prompt", T("Play a card", "Παίξε μια κάρτα"),
                        "bot", "it.outIfPlayed ? -100 : -it.value"),
                     Op("call", "proc", "play", "args", Json.NewObj("played", "played")))))
             Case "refill"
@@ -381,6 +446,7 @@ Public Class GameDesign
                 If(perPlayerPile, Op("move", "from", "played", "fromOf", "p", "to", "deck", "pick", "all"), Nothing))))
             rs.Add(Op("move", "from", "discard", "to", "deck", "pick", "all"))
             If SetAside > 0 Then rs.Add(Op("move", "from", "aside", "to", "deck", "pick", "all"))
+            If FaceUpTwoPlayers > 0 Then rs.Add(Op("move", "from", "asideUp", "to", "deck", "pick", "all"))
             rs.Add(Op("revive"))
             If Uses("protect") Then rs.Add(Op("set", "pvar", "protected", "of", "players()", "value", False))
             If needPoints Then rs.Add(Op("set", "pvar", "points", "of", "players()", "value", 0.0))
@@ -389,13 +455,16 @@ Public Class GameDesign
             rs.Add(Op("set", "var", "rt", "value", "turnNo"))
             rs.Add(Op("log", "text", T("Round {round} begins.", "Ξεκινά ο γύρος {round}.")))
             Dim after = Ops(
-                Op("let", "name", "ws", "value", winExpr),
+                Op("let", "name", "ws", "value", winExpr))
+            If RoundEndOps IsNot Nothing Then after.AddRange(RoundEndOps) ' custom card abilities at the end of a round (may change ws)
+            after.AddRange(Ops(
                 If(needsReveal, revealHands, Nothing),
                 Op("add", "pvar", "tokens", "of", "ws", "value", 1.0),
                 Op("log", "text", T("{p:ws} wins the round!", "{p:ws} κερδίζει τον γύρο!")),
-                Op("nextPlayer", "player", "first(ws) ?? next(me)"))
+                Op("nextPlayer", "player", "first(ws) ?? next(me)")))
             g("round") = Json.NewObj("setup", rs, "end", endExpr, "after", after)
-            g("end") = Json.NewObj("when", "any(players(), p => p.tokens >= goal) || round >= " & (TokensToWin * 12 + 10), "winners", "best(players(), p => p.tokens)")
+            Dim maxGoal = Math.Max(TokensToWin, If(TokensByPlayers.Count > 0, TokensByPlayers.Values.Max(), 0))
+            g("end") = Json.NewObj("when", "any(players(), p => p.tokens >= goal) || round >= " & (maxGoal * 12 + 10), "winners", "best(players(), p => p.tokens)")
             g("bot") = Json.NewObj("horizon", "round", "eval", "me.tokens", "delta", True)
         Else
             g("setup") = deal
@@ -404,6 +473,29 @@ Public Class GameDesign
         End If
         g("rulesText") = T(If(RulesEn.Trim() = "", AutoRulesEn(), RulesEn), If(RulesEl.Trim() = "", AutoRulesEl(), RulesEl))
         Return g
+    End Function
+
+    ''' <summary>The cards a player may play: a card that must be played with certain others (the Countess rule) when they are held together, else the whole hand.</summary>
+    Private Function ForcedPlayExpr(ids As List(Of String)) As String
+        Dim expr = "zone('hand')"
+        For i = Cards.Count - 1 To 0 Step -1
+            Dim c = Cards(i)
+            If c.MustPlayWith.Count = 0 Then Continue For
+            Dim me1 = i
+            Dim others = c.MustPlayWith.Select(Function(nm) Cards.FindIndex(Function(x) String.Equals(x.NameEn.Trim(), nm.Trim(), StringComparison.OrdinalIgnoreCase))).
+                Where(Function(k1) k1 >= 0 AndAlso k1 <> me1).Select(Function(k1) "'" & ids(k1) & "'").ToList()
+            If others.Count = 0 Then Continue For
+            expr = "len(ofType(zone('hand'), '" & ids(i) & "')) > 0 && len(ofType(zone('hand'), [" & String.Join(", ", others) & "])) > 0 ? ofType(zone('hand'), '" & ids(i) & "') : (" & expr & ")"
+        Next
+        Return expr
+    End Function
+
+    Private Function GoalExpr() As String
+        Dim e = TokensToWin.ToString()
+        For Each kv In TokensByPlayers.OrderByDescending(Function(x) CInt(x.Key))
+            e = "len(players()) == " & kv.Key & " ? " & kv.Value & " : (" & e & ")"
+        Next
+        Return e
     End Function
 
     ''' <summary>Colour words (English or Greek) to a soft card colour; empty if unknown.</summary>
@@ -595,6 +687,50 @@ Public Class GameDesign
         Return g
     End Function
 
+    ''' <summary>The game as built, in plain words, to check it against the rulebook.</summary>
+    Public Function Describe() As String
+        Dim sb As New Text.StringBuilder()
+        sb.AppendLine("Players: " & MinPlayers & " to " & MaxPlayers & ".")
+        sb.AppendLine("Setup: everybody starts with " & HandSize & " card(s)." & If(SetAside > 0, " " & SetAside & " card(s) are set aside face down.", " No cards are set aside.") &
+                      If(FaceUpTwoPlayers > 0, " With 2 players " & FaceUpTwoPlayers & " more card(s) are set aside face up.", ""))
+        Select Case Style
+            Case "drawplay" : sb.AppendLine("Turn: draw " & DrawPerTurn & " card(s), then play one card from your hand; its effect happens.")
+            Case "shed" : sb.AppendLine("Turn: play a card that matches the top card (" & MatchBy & "), or draw " & Math.Max(1, DrawPerTurn) & ".")
+            Case "refill" : sb.AppendLine("Turn: play one card, then draw back up to " & HandSize & ".")
+            Case "dice" : sb.AppendLine("Turn: roll " & DiceCount & " dice (" & DiceSides & " sides) as often as you like; a " & DiceBust & " loses the turn total. First to " & DiceGoal & " wins.")
+        End Select
+        Dim ends As New List(Of String)
+        If EndDeckEmpty Then ends.Add("the deck runs out")
+        If EndOneLeft Then ends.Add("only one player is left")
+        If EndEmptyHand Then ends.Add("a player has no cards left")
+        If EndPoints > 0 Then ends.Add("a player has " & EndPoints & " points")
+        sb.AppendLine(If(Rounds, "A round", "The game") & " ends when " & If(ends.Count = 0, "(nothing set)", String.Join(", or ", ends)) & ". Winner: " & Winners.First(Function(w) w(0) = Winner)(1).ToLowerInvariant() & ". Ties: all tied players win.")
+        If Rounds Then sb.AppendLine("The round winner gets a token. Tokens needed to win the game: " & GoalTextEn() & ".")
+        If RoundEndOps IsNot Nothing AndAlso RoundEndOps.Count > 0 Then sb.AppendLine("Some cards also do something at the end of the round.")
+        sb.AppendLine("Cards (" & Cards.Sum(Function(c) c.Count) & " in the deck):")
+        For Each c In Cards
+            Dim cnt = c.Count.ToString()
+            If c.CountByPlayers.Count > 0 Then cnt &= " (" & String.Join(", ", c.CountByPlayers.Select(Function(kv) kv.Value & " from " & kv.Key & " players")) & ")"
+            Dim what As String
+            If c.Effect = "custom" Then
+                what = If(c.Ops IsNot Nothing AndAlso c.Ops.Count > 0, "special: " & If(c.CustomText <> "", c.CustomText, c.TextEn), "NO EFFECT (its special rule could not be written)")
+            ElseIf c.Effect = "none" Then
+                what = "no effect when played"
+            Else
+                what = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString())
+            End If
+            sb.Append("- " & c.NameEn & " ×" & cnt & ", number " & c.Value & ": " & what.TrimEnd("."c) & ".")
+            If c.MustPlayWith.Count > 0 Then sb.Append(" Must be played when you also hold: " & String.Join(" or ", c.MustPlayWith) & ".")
+            sb.AppendLine()
+        Next
+        Return sb.ToString()
+    End Function
+
+    Private Function GoalTextEn() As String
+        If TokensByPlayers.Count = 0 Then Return TokensToWin & " rounds"
+        Return String.Join(", ", TokensByPlayers.OrderBy(Function(kv) CInt(kv.Key)).Select(Function(kv) kv.Value & " with " & kv.Key & " players")) & ", otherwise " & TokensToWin
+    End Function
+
     Private Function AutoRulesEn() As String
         Dim sb As New Text.StringBuilder()
         Select Case Style
@@ -602,12 +738,14 @@ Public Class GameDesign
             Case "refill" : sb.AppendLine("On your turn play one card from your hand (its effect happens), then draw back up to " & HandSize & " cards.")
             Case "shed" : sb.AppendLine("On your turn play a card that matches the top of the discard pile by " & If(MatchBy = "either", "colour or value", MatchBy) & ", or draw a card.")
         End Select
-        sb.AppendLine().AppendLine("Everybody starts with " & HandSize & " card(s)." & If(SetAside > 0, " " & SetAside & " card(s) are set aside face down.", ""))
+        sb.AppendLine().AppendLine("Everybody starts with " & HandSize & " card(s)." & If(SetAside > 0, " " & SetAside & " card(s) are set aside face down.", "") &
+                                   If(FaceUpTwoPlayers > 0, " With 2 players " & FaceUpTwoPlayers & " more card(s) are set aside face up.", ""))
         sb.AppendLine().AppendLine(If(Rounds, "A round", "The game") & " ends when: " & String.Join(", or ", EndTextsEn()) & ".")
-        sb.AppendLine("Winner: " & Winners.First(Function(w) w(0) = Winner)(1).ToLowerInvariant() & "." & If(Rounds, " Win " & TokensToWin & " rounds to win the game.", ""))
+        sb.AppendLine("Winner: " & Winners.First(Function(w) w(0) = Winner)(1).ToLowerInvariant() & "." & If(Rounds, " Win " & GoalTextEn() & " to win the game.", ""))
         sb.AppendLine().AppendLine("Cards:")
         For Each c In Cards
-            sb.AppendLine("• " & c.NameEn & If(c.Value <> 0, " (" & c.Value & ")", "") & " ×" & c.Count & If(CardTextEn(c) <> "", ": " & CardTextEn(c), ""))
+            sb.AppendLine("• " & c.NameEn & If(c.Value <> 0, " (" & c.Value & ")", "") & " ×" & c.Count & If(CardTextEn(c) <> "", ": " & CardTextEn(c), "") &
+                          If(c.MustPlayWith.Count > 0 AndAlso Not CardTextEn(c).ToLowerInvariant().Contains("must"), " You must play it if you also hold: " & String.Join(" or ", c.MustPlayWith) & ".", ""))
         Next
         Return sb.ToString().Trim()
     End Function
@@ -628,17 +766,20 @@ Public Class GameDesign
             Case "refill" : sb.AppendLine("Στη σειρά σου παίξε μια κάρτα από το χέρι σου (γίνεται η επίδρασή της) και μετά τράβηξε ώστε να έχεις " & HandSize & " κάρτες.")
             Case "shed" : sb.AppendLine("Στη σειρά σου παίξε κάρτα που ταιριάζει με την πάνω κάρτα της στοίβας (" & If(MatchBy = "colour", "χρώμα", If(MatchBy = "value", "αξία", "χρώμα ή αξία")) & ") ή τράβηξε μια κάρτα.")
         End Select
-        sb.AppendLine().AppendLine("Όλοι ξεκινούν με " & HandSize & " κάρτα/ες." & If(SetAside > 0, " " & SetAside & " κάρτα/ες μπαίνουν στην άκρη κλειστές.", ""))
+        sb.AppendLine().AppendLine("Όλοι ξεκινούν με " & HandSize & " κάρτα/ες." & If(SetAside > 0, " " & SetAside & " κάρτα/ες μπαίνουν στην άκρη κλειστές.", "") &
+                                   If(FaceUpTwoPlayers > 0, " Με 2 παίκτες άλλες " & FaceUpTwoPlayers & " μπαίνουν στην άκρη ανοιχτές.", ""))
         Dim L As New List(Of String)
         If EndDeckEmpty Then L.Add("τελειώσει η τράπουλα")
         If EndOneLeft Then L.Add("μείνει ένας παίκτης")
         If EndEmptyHand Then L.Add("κάποιος μείνει χωρίς κάρτες")
         If EndPoints > 0 Then L.Add("κάποιος φτάσει τους " & EndPoints & " πόντους")
         sb.AppendLine().AppendLine(If(Rounds, "Ο γύρος", "Το παιχνίδι") & " τελειώνει όταν " & String.Join(" ή ", L) & ".")
-        If Rounds Then sb.AppendLine("Νικά όποιος κερδίσει πρώτος " & TokensToWin & " γύρους.")
+        If Rounds Then sb.AppendLine("Νικά όποιος κερδίσει πρώτος " & If(TokensByPlayers.Count = 0, TokensToWin & " γύρους",
+            String.Join(", ", TokensByPlayers.OrderBy(Function(kv) CInt(kv.Key)).Select(Function(kv) kv.Value & " γύρους με " & kv.Key & " παίκτες")) & ", αλλιώς " & TokensToWin) & ".")
         sb.AppendLine().AppendLine("Κάρτες:")
         For Each c In Cards
-            sb.AppendLine("• " & If(c.NameEl.Trim() <> "", c.NameEl, c.NameEn) & If(c.Value <> 0, " (" & c.Value & ")", "") & " ×" & c.Count & If(CardTextEl(c) <> "", ": " & CardTextEl(c), ""))
+            sb.AppendLine("• " & If(c.NameEl.Trim() <> "", c.NameEl, c.NameEn) & If(c.Value <> 0, " (" & c.Value & ")", "") & " ×" & c.Count & If(CardTextEl(c) <> "", ": " & CardTextEl(c), "") &
+                          If(c.MustPlayWith.Count > 0 AndAlso c.TextEl.Trim() = "", " Πρέπει να παιχτεί αν έχεις και: " & String.Join(" ή ", c.MustPlayWith) & ".", ""))
         Next
         Return sb.ToString().Trim()
     End Function
@@ -657,6 +798,10 @@ Public Class GameDesign
                 AddCard(g, "Guard", "Φρουρός", 5, 1, "guess") : AddCard(g, "Priest", "Ιερέας", 2, 2, "peek") : AddCard(g, "Baron", "Βαρόνος", 2, 3, "compare")
                 AddCard(g, "Handmaid", "Υπηρέτρια", 2, 4, "protect") : AddCard(g, "Prince", "Πρίγκιπας", 2, 5, "discardDraw") : AddCard(g, "King", "Βασιλιάς", 1, 6, "swap")
                 AddCard(g, "Countess", "Κόμισσα", 1, 7, "none") : AddCard(g, "Princess", "Πριγκίπισσα", 1, 8, "outIfPlayed")
+                g.Cards(6).MustPlayWith.AddRange({"King", "Prince"})
+                g.Cards(6).TextEn = "If you have this card and the King or Prince in your hand, you must play this card."
+                g.Cards(6).TextEl = "Αν έχεις αυτή την κάρτα μαζί με τον Βασιλιά ή τον Πρίγκιπα, πρέπει να παίξεις αυτή."
+                g.TokensByPlayers("2") = 7 : g.TokensByPlayers("3") = 5 : g.TokensByPlayers("4") = 4 : g.FaceUpTwoPlayers = 3
             Case "uno"
                 g.Style = "shed" : g.HandSize = 7 : g.DrawPerTurn = 0 : g.MinPlayers = 2 : g.MaxPlayers = 6 : g.MatchBy = "either"
                 g.EndDeckEmpty = False : g.EndOneLeft = False : g.EndEmptyHand = True : g.Winner = "emptyHand"

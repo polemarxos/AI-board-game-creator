@@ -31,7 +31,7 @@ To remove everything, delete the folder. To move it, move the folder.
 |---|---|---|
 | 1 | **＋ New game** in *My games*, give it a name | Makes a folder in `Games\`; every game appears in the gallery with its picture |
 | 2 | **Drop** the rulebook PDF and card sheets / photos | Copies them into the game |
-| 3 | **✨ Build my game** | Reads the manual → understands the game → cuts and names the cards → writes the rules → computer players test them and the AI fixes the problems → makes the app |
+| 3 | **✨ Build my game** | Reads the manual → understands the game → cuts and names the cards → writes the rules → **checks them against the rulebook and fixes what differs** → computer players test them and the AI fixes the problems → makes the app |
 | 4 | **▶ Play it on this PC** / **📱 Send to my phone** | Opens the game in your browser / shows a QR code; scan it with the phone on the same Wi-Fi to install |
 | 5 | **Tell the AI what's wrong**, e.g. *"the hero moves with two dice"* | Changes the game and tests it again |
 
@@ -71,8 +71,10 @@ and downloads it from Hugging Face into `models\`:
 |---|---|---|
 | Weak PC (8 GB RAM, no graphics card) | Qwen3.5 2B | 2.0 GB |
 | 16 GB RAM, or a 4–6 GB graphics card | Qwen3.5 4B | 3.4 GB |
-| 8–12 GB graphics card | Qwen3.5 9B | 6.6 GB |
-| 32 GB RAM or more, small or no graphics card | Qwen3.5 35B-A3B | 22.9 GB |
+| 6–10 GB graphics card and 32 GB RAM or more | Qwen3.5 35B-A3B — main part on the card, experts in RAM | 22.9 GB |
+| 8 GB graphics card, less than 32 GB RAM | Qwen3.5 9B | 6.6 GB |
+| 12 GB graphics card | Qwen3.8 27B (UD-IQ2_S) | 9.4 GB |
+| 32 GB RAM or more, no graphics card | Qwen3.5 35B-A3B | 22.9 GB |
 | 16 GB graphics card | Qwen3.8 27B (UD-IQ3_S) | 13.0 GB |
 | 24 GB graphics card or more | Qwen3.8 27B (UD-Q4_K_M) | 17.5 GB |
 
@@ -81,6 +83,17 @@ and downloads it from Hugging Face into `models\`:
 - You can choose another size, **your own GGUF model file**, or switch to **Ollama** or an **online AI with your own API key** (Anthropic Claude or
   any OpenAI-compatible service) in **Settings → AI**. The online AI is off by default; when on, the rulebook text and
   pictures are sent to that service. The key is stored encrypted for your Windows user.
+
+### Checked against the rulebook
+
+After writing the rules, the AI reads the rulebook again and compares it with the game it made: player counts, what
+changes with the number of players (cards, face-up cards, rounds to win), every card's count, number and effect,
+"you must play this card" rules, how rounds end and how the game is won. Whatever differs is fixed once, and whatever
+still differs is listed in the log, on the Home screen and in `autobuild\rule-check.txt` — copy a line into
+**Tell the AI what's wrong** to fix it.
+
+Cards whose rule is not one of the Game Maker's ready-made effects (for example the extra cards of a premium edition)
+get the effect **custom**: the AI writes their rules itself, and the Studio checks each one before it is used.
 
 **Be realistic:** simple card and dice games usually come out right. Big games come out playable but partly different
 from the book with a home-PC model — then tell the AI what's wrong, use a bigger model, or the online AI.

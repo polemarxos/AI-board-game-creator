@@ -28,6 +28,8 @@ Public Class AutoBuilder
     Public RulesReady As Action(Of String)
     Public ApkPath As String
     Public Success As Boolean
+    ''' <summary>Rules that may still differ from the rulebook after the check (empty = all match or not checked).</summary>
+    Public RuleDifferences As New List(Of String)
 
     Private ct As CancellationToken
 
@@ -487,6 +489,7 @@ Public Class AutoBuilder
             If kv.Item1 <> source AndAlso File.Exists(f) Then File.Copy(f, Path.ChangeExtension(f, ".old.json"), True) : File.Delete(f)
         Next
         text = Finish(text, a)
+        text = Await CheckAgainstBook(text, source, a, rules)
         File.WriteAllText(WorkFile("rules-written.txt"), Date.Now.ToString("s"))
         File.Delete(WorkFile("tested.txt"))
         ApplyRules(text)
@@ -532,17 +535,10 @@ Public Class AutoBuilder
 
     Private Async Function WriteDesign(a As Dictionary(Of String, Object), rules As String) As Task(Of String)
         Dim sb As New StringBuilder()
-        sb.AppendLine("Describe this game for the Game Maker as JSON with these keys (copy the structure of the example exactly):")
-        sb.AppendLine("style: drawplay | shed | refill | dice; minPlayers, maxPlayers; handSize (cards at start); drawPerTurn; setAside (cards removed face down at the start);")
-        sb.AppendLine("matchBy: colour | value | either (for shed); end: {deckEmpty, oneLeft, emptyHand (true/false), points (number, 0 = not used)};")
-        sb.AppendLine("winner: " & String.Join(" | ", GameDesign.Winners.Select(Function(w) w(0) & " (" & w(1) & ")")) & ";")
-        sb.AppendLine("rounds (true/false), tokensToWin; dice: {count, sides, bust, goal} (only for dice);")
-        sb.AppendLine("cards: one entry per KIND of card: {nameEn, nameEl (Greek), count (copies), value (number on the card), colour, image (from the picture list, or """"), effect, n, textEn, textEl}.")
-        sb.AppendLine("effect is one of:")
-        For Each e In GameDesign.Effects
-            sb.AppendLine("  " & e.Id & " — " & e.Title & If(e.UsesN, " (n = how many)", ""))
-        Next
-        sb.AppendLine("Write textEn/textEl only when the card's real text differs from the effect description.")
+        sb.AppendLine("Describe this game for the Game Maker as JSON (copy the structure of the example exactly).")
+        sb.Append(DesignHelp())
+        sb.AppendLine(ReadCarefully)
+        If P.Notes.Trim() <> "" Then sb.AppendLine("Designer notes (follow them): " & P.Notes)
         sb.AppendLine().AppendLine("=== EXAMPLE (Love Letter) ===").AppendLine(Json.Stringify(GameDesign.Example("loveletter").ToJson()))
         sb.AppendLine().AppendLine("=== GAME SUMMARY ===").AppendLine(Json.Stringify(a))
         sb.AppendLine().AppendLine("=== PICTURES ===").AppendLine(PictureList())
@@ -563,6 +559,7 @@ Public Class AutoBuilder
                 sb.AppendLine().AppendLine("Your previous design had these problems — fix them: " & String.Join(" ", pr))
                 Continue For
             End If
+            Await WriteCustomCards(d, rules)
             d.Save(Path.Combine(P.Folder, "design.json"))
             Dim title = Json.Obj(Json.GetV(a, "title"))
             Return Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
@@ -593,6 +590,227 @@ Public Class AutoBuilder
             If Not GameDesign.Effects.Any(Function(e) e.Id = c.Effect) Then c.Effect = "none"
             If c.Count < 1 Then c.Count = 1
             If c.NameEn.Trim() = "" Then c.NameEn = "Card"
+            If c.Effect = "custom" AndAlso c.CustomText.Trim() = "" Then c.CustomText = c.TextEn
+        Next
+        Dim names = d.Cards.Select(Function(c) c.NameEn.Trim().ToLowerInvariant()).ToList()
+        For Each c In d.Cards
+            Dim own = c.NameEn.Trim().ToLowerInvariant()
+            c.MustPlayWith = c.MustPlayWith.Where(Function(n) names.Contains(n.Trim().ToLowerInvariant()) AndAlso n.Trim().ToLowerInvariant() <> own).ToList()
+        Next
+        For Each k In d.TokensByPlayers.Keys.ToList()
+            If d.TokensByPlayers(k) < 1 Then d.TokensByPlayers.Remove(k)
+        Next
+        If d.FaceUpTwoPlayers < 0 OrElse d.MinPlayers > 2 Then d.FaceUpTwoPlayers = 0
+    End Sub
+
+    Private Const ReadCarefully As String =
+        "Read the rulebook carefully and copy it exactly — do not simplify. Check each of these against the book:" & vbLf &
+        "- how many players, and what changes with the number of players (cards removed or added, cards set aside face up, rounds to win);" & vbLf &
+        "- every card: its count, its number and its full text. If the text is not exactly one of the effects, use effect ""custom"" and copy the card text into customText;" & vbLf &
+        "- forced plays (""you must play/discard this card if…"") go in mustPlayWith;" & vbLf &
+        "- how a round ends, who wins it, ties, and how many rounds win the game."
+
+    ''' <summary>What the Game Maker design keys mean (for the AI).</summary>
+    Private Shared Function DesignHelp() As String
+        Dim sb As New StringBuilder()
+        sb.AppendLine("Keys: style: drawplay | shed | refill | dice; minPlayers, maxPlayers; handSize (cards at start); drawPerTurn; setAside (cards removed face down at the start of each round);")
+        sb.AppendLine("faceUpTwoPlayers (with exactly 2 players this many more cards are set aside face up; 0 = not used);")
+        sb.AppendLine("matchBy: colour | value | either (for shed); end: {deckEmpty, oneLeft, emptyHand (true/false), points (number, 0 = not used)};")
+        sb.AppendLine("winner: " & String.Join(" | ", GameDesign.Winners.Select(Function(w) w(0) & " (" & w(1) & ")")) & ";")
+        sb.AppendLine("rounds (true/false), tokensToWin, tokensByPlayers (rounds to win by number of players, e.g. {""2"": 7, ""3"": 5}); dice: {count, sides, bust, goal} (only for dice);")
+        sb.AppendLine("cards: one entry per KIND of card: {nameEn, nameEl (Greek), count (copies), countByPlayers (copies by number of players when it changes, e.g. {""5"": 2}), value (number on the card), colour,")
+        sb.AppendLine("  image (from the picture list, or """"), effect, n, textEn, textEl, mustPlayWith (names of cards that force this card to be played when held together, e.g. [""King"", ""Prince""]), customText}.")
+        sb.AppendLine("effect is one of:")
+        For Each e In GameDesign.Effects
+            sb.AppendLine("  " & e.Id & " — " & e.Title & If(e.UsesN, " (n = how many)", "") & If(e.TextEn <> "", ": " & e.TextEn.Replace("{n}", "n"), ""))
+        Next
+        sb.AppendLine("Use an effect only when it does EXACTLY what the card says. Otherwise use ""custom"" and put the card's full rule in customText (the Studio writes it).")
+        sb.AppendLine("Write textEn/textEl (the card's real text) whenever it differs from the effect description.")
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>Cards with effect "custom": the AI writes their ops in the rules format, checked one by one.</summary>
+    Private Async Function WriteCustomCards(d As GameDesign, rules As String, Optional only As List(Of DesignCard) = Nothing) As Task
+        Dim todo = If(only, d.Cards.Where(Function(c) c.Effect = "custom" AndAlso (c.Ops Is Nothing OrElse c.Ops.Count = 0)).ToList())
+        If todo.Count = 0 Then Return
+        Dim slug = GameProject.Slug(P.Name)
+        Dim tt = Json.NewObj("en", P.Name, "el", P.Name)
+        For Each c In todo : c.Ops = Nothing : Next
+        Dim baseGame = d.Compile(slug, tt, Nothing)
+        Dim gcards = Json.Arr(Json.GetV(baseGame, "cards")).Select(Function(o) Json.Obj(o)).ToList()
+        Dim idOf = Function(c As DesignCard) Json.Str(gcards(d.Cards.IndexOf(c)), "id")
+        ' examples: the ops the Studio made for the other cards
+        Dim examples As New List(Of Object)
+        For Each gc In gcards
+            If gc.ContainsKey("onPlay") AndAlso examples.Count < 4 Then examples.Add(Json.NewObj("id", Json.GetV(gc, "id"), "onPlay", Json.GetV(gc, "onPlay")))
+        Next
+        Dim parts = Json.NewObj("zones", Json.GetV(baseGame, "zones"), "vars", Json.GetV(baseGame, "vars"), "playerVars", Json.GetV(baseGame, "playerVars"),
+                                "procs", Json.GetV(baseGame, "procs"), "round", Json.GetV(baseGame, "round"),
+                                "cardIds", gcards.Select(Function(gc) CObj(Json.Str(gc, "id") & " = " & Json.Str(Json.Obj(Json.GetV(gc, "name")), "en"))).ToList())
+        Dim gameDir = P.GameDir
+        Dim errorsFor = Function(test As GameDesign) As List(Of String)
+                            Dim txt = Json.Stringify(test.Compile(slug, tt, Nothing))
+                            Return RulesValidator.Check(txt, gameDir).Where(Function(i) i.IsError OrElse i.Text.StartsWith("unknown ")).Select(Function(i) i.ToString()).ToList()
+                        End Function
+        Dim baseErr = errorsFor(d).Count
+        For i = 0 To todo.Count - 1 Step 4
+            Dim batch = todo.Skip(i).Take(4).ToList()
+            Say("Writing the special rules of " & String.Join(", ", batch.Select(Function(c) c.NameEn)) & "…")
+            Dim req As New StringBuilder()
+            req.AppendLine("This game was made from the rulebook below. Some cards do something special: write each one's effect as ops for ""onPlay"" (me = the player who played it, card = the card).")
+            req.AppendLine("Follow the card text and the rulebook EXACTLY. Use only the zones, variables and procs below (or add player variables in ""playerVars"").")
+            req.AppendLine("If a card works at the end of the round (not when played), put those ops in ""roundEnd"": they run after the round winners are known (local ""ws"" = list of round winners; you may change it with set local ws).")
+            req.AppendLine("Reply JSON {""cards"": {""<card id>"": [ops]}, ""playerVars"": {}, ""roundEnd"": []}.")
+            req.AppendLine().AppendLine("=== GAME PARTS ===").AppendLine(Json.Stringify(parts, False))
+            req.AppendLine().AppendLine("=== HOW THE OTHER CARDS ARE WRITTEN ===").AppendLine(Json.Stringify(examples, False))
+            req.AppendLine().AppendLine("=== CARDS TO WRITE ===")
+            For Each c In batch
+                req.AppendLine(idOf(c) & " (" & c.NameEn & ", value " & c.Value & "): " & If(c.CustomText.Trim() <> "", c.CustomText, c.TextEn))
+            Next
+            req.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
+            Dim extraNote = ""
+            For attempt = 1 To 2
+                Dim ans As Dictionary(Of String, Object)
+                Try
+                    ans = Await AskJson(RulesPrompt.SystemPrompt(), req.ToString() & extraNote)
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    Say("  " & ex.Message) : Exit For
+                End Try
+                Dim cardsAns = If(Json.Obj(Json.GetV(ans, "cards")), New Dictionary(Of String, Object))
+                Dim pv = Json.Obj(Json.GetV(ans, "playerVars"))
+                Dim re = Json.Arr(Json.GetV(ans, "roundEnd"))
+                ' player vars and round-end ops are kept only when they add no mistakes
+                Dim keepPv = New Dictionary(Of String, Object)(d.ExtraPlayerVars)
+                Dim keepRe = d.RoundEndOps
+                If pv IsNot Nothing Then
+                    For Each kv In pv
+                        If Not d.ExtraPlayerVars.ContainsKey(kv.Key) Then d.ExtraPlayerVars(kv.Key) = kv.Value
+                    Next
+                End If
+                If re IsNot Nothing AndAlso re.Count > 0 Then d.RoundEndOps = If(d.RoundEndOps, New List(Of Object)).Concat(re).ToList()
+                If errorsFor(d).Count > baseErr Then d.ExtraPlayerVars = keepPv : d.RoundEndOps = keepRe
+                Dim bad As New List(Of String)
+                For Each c In batch
+                    If c.Ops IsNot Nothing Then Continue For
+                    Dim ops = Json.Arr(Json.GetV(cardsAns, idOf(c)))
+                    If ops Is Nothing OrElse ops.Count = 0 Then bad.Add(idOf(c) & ": no ops were written") : Continue For
+                    c.Ops = ops
+                    Dim errs = errorsFor(d)
+                    If errs.Count > baseErr Then
+                        bad.Add(idOf(c) & ": " & String.Join(" / ", errs.Take(5)))
+                        c.Ops = Nothing
+                    End If
+                Next
+                If bad.Count = 0 Then Exit For
+                If attempt = 1 Then
+                    Say("  some special rules have mistakes, asking again: " & String.Join(" | ", bad.Take(4)))
+                    extraNote = vbLf & "Your previous answer had these mistakes — fix them: " & String.Join(" | ", bad)
+                Else
+                    Say("  ⚠ could not write: " & String.Join(" | ", bad))
+                End If
+            Next
+        Next
+    End Function
+
+    ' ============================== check against the rulebook ==============================
+    Private Const CheckSchema As String = "{""type"":""object"",""properties"":{""mismatches"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{""what"":{""type"":""string""},""book"":{""type"":""string""},""built"":{""type"":""string""}},""required"":[""what"",""book"",""built""]}}},""required"":[""mismatches""]}"
+
+    ''' <summary>The game as built, in plain words.</summary>
+    Private Function DescribeBuilt(text As String, source As String) As String
+        Dim dj = Path.Combine(P.Folder, "design.json")
+        Dim bp = Path.Combine(P.Folder, "blueprint.json")
+        If source = "design" AndAlso File.Exists(dj) Then Return GameDesign.Load(dj).Describe()
+        If source = "blueprint" AndAlso File.Exists(bp) Then
+            Dim b = Json.Obj(Json.Parse(File.ReadAllText(bp)))
+            Return "Game type '" & Json.Str(b, "kind") & "'. What the settings mean:" & vbLf & Blueprints.Describe(Json.Str(b, "kind")) & vbLf & "Settings used:" & vbLf & Json.Stringify(Json.GetV(b, "settings"))
+        End If
+        Dim t = text
+        If t.Length > 40000 Then t = t.Substring(0, 40000) & " …"
+        Return "The game rules (JSON rules format):" & vbLf & t
+    End Function
+
+    Private Async Function FindDifferences(built As String, rules As String) As Task(Of List(Of String))
+        Dim q As New StringBuilder()
+        q.AppendLine("A phone version of a board game was made from the rulebook below. Compare THE GAME AS BUILT with the RULEBOOK and list every rule that differs.")
+        q.AppendLine("Check: number of players; what changes with the number of players (cards, setup, rounds to win); setup; what a turn is; EVERY card (count, number, effect, ""must play"" rules);")
+        q.AppendLine("how a round ends and who wins it, ties, how the game is won.")
+        q.AppendLine("Ignore looks, pictures, Greek names, and things the phone does itself (shuffling, dealing, showing cards). Only list real differences you can point to in the rulebook; never list a rule the game already follows. An empty list means everything matches.")
+        q.AppendLine("Reply JSON {""mismatches"": [{""what"": ""the rule (e.g. Countess, setup, rounds to win)"", ""book"": ""what the rulebook says"", ""built"": ""what the game does""}]}.")
+        q.AppendLine().AppendLine("=== THE GAME AS BUILT ===").AppendLine(built)
+        q.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
+        Dim ans = Await AskJson("You check board game apps against their rulebooks. Answer only with JSON.", q.ToString(), CheckSchema)
+        Dim L As New List(Of String)
+        For Each o In If(Json.Arr(Json.GetV(ans, "mismatches")), New List(Of Object))
+            Dim m = Json.Obj(o)
+            If m Is Nothing OrElse Json.Str(m, "book").Trim() = "" Then Continue For
+            ' the same words on both sides is not a difference
+            Dim key = Function(x As String) Regex.Replace(x.ToLowerInvariant().Replace("rulebook says", "").Replace("–", " to ").Replace("-", " to "), "[^\p{L}\p{N}]+", "")
+            If key(Json.Str(m, "book")) = key(Json.Str(m, "built")) Then Continue For
+            Dim line = Json.Str(m, "what").Trim() & ": the rulebook says " & Json.Str(m, "book").Trim().TrimEnd("."c) & "; the game: " & Json.Str(m, "built").Trim().TrimEnd("."c) & "."
+            If Not L.Contains(line) Then L.Add(line)
+        Next
+        Return L
+    End Function
+
+    ''' <summary>The AI compares the built game with the rulebook; one fix round for what differs; what is left is reported.</summary>
+    Private Async Function CheckAgainstBook(text As String, source As String, a As Dictionary(Of String, Object), rules As String) As Task(Of String)
+        RuleDifferences.Clear()
+        Dim reportFile = WorkFile("rule-check.txt")
+        If File.Exists(reportFile) Then File.Delete(reportFile)
+        Say("Checking the rules against the rulebook…")
+        Dim diffs As List(Of String)
+        Try
+            diffs = Await FindDifferences(DescribeBuilt(text, source), rules)
+        Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+            Say("  the check could not run: " & ex.Message) : Return text
+        End Try
+        If diffs.Count = 0 Then
+            Say("✔ The rules match the rulebook.")
+            File.WriteAllText(reportFile, "All rules match the rulebook." & vbLf)
+            Return text
+        End If
+        Say("Found " & diffs.Count & " difference(s) from the rulebook:" & vbLf & String.Join(vbLf, diffs.Select(Function(x) "  • " & x)))
+        Say("Fixing them…")
+        Dim keep = SaveSources()
+        Dim fixedText As String = Nothing
+        Dim after As List(Of String) = Nothing
+        Try
+            fixedText = Finish(Await ChangeText("Make the game follow the rulebook exactly. These rules differ from the rulebook:" & vbLf &
+                                                String.Join(vbLf, diffs.Select(Function(x) "- " & x)), a, rules), a)
+            after = Await FindDifferences(DescribeBuilt(fixedText, source), rules)
+        Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+            Say("  the fix did not work: " & ex.Message)
+        End Try
+        If fixedText Is Nothing OrElse after Is Nothing OrElse after.Count > diffs.Count Then
+            RestoreSources(keep)
+            after = diffs
+            fixedText = text
+            Say("  keeping the first version.")
+        End If
+        RuleDifferences.AddRange(after)
+        If after.Count = 0 Then
+            Say("✔ Fixed: the rules now match the rulebook.")
+            File.WriteAllText(reportFile, "All rules match the rulebook (after one fix)." & vbLf)
+        Else
+            Say("⚠ " & after.Count & " rule(s) may still differ from the rulebook:" & vbLf & String.Join(vbLf, after.Select(Function(x) "  • " & x)) & vbLf &
+                "  You can fix them with 'Tell the AI what's wrong'.")
+            File.WriteAllText(reportFile, String.Join(vbLf, after) & vbLf)
+        End If
+        Return fixedText
+    End Function
+
+    Private Function SaveSources() As Dictionary(Of String, String)
+        Dim d As New Dictionary(Of String, String)
+        For Each f In {"design.json", "blueprint.json"}
+            Dim pth = Path.Combine(P.Folder, f)
+            If File.Exists(pth) Then d(pth) = File.ReadAllText(pth)
+        Next
+        Return d
+    End Function
+
+    Private Shared Sub RestoreSources(d As Dictionary(Of String, String))
+        For Each kv In d
+            File.WriteAllText(kv.Key, kv.Value)
         Next
     End Sub
 
@@ -659,6 +877,59 @@ Public Class AutoBuilder
         Return Json.Stringify(g)
     End Function
 
+    ''' <summary>Changes the game source (settings, design or rules) as asked and returns the new rules text (not saved as the game yet).</summary>
+    Private Async Function ChangeText(request As String, a As Dictionary(Of String, Object), rules As String) As Task(Of String)
+        Dim bp = Path.Combine(P.Folder, "blueprint.json")
+        Dim dj = Path.Combine(P.Folder, "design.json")
+        Dim text As String = Nothing
+        If File.Exists(bp) Then
+            Dim b = Json.Obj(Json.Parse(File.ReadAllText(bp)))
+            Dim kind = Json.Str(b, "kind")
+            Say("Changing the settings of the '" & kind & "' game…")
+            Dim q = "Change these game settings as asked. Keep everything else exactly the same. Reply with the complete new settings." & vbLf & vbLf &
+                    "=== WHAT TO CHANGE ===" & vbLf & request & vbLf & vbLf &
+                    "=== WHAT THE SETTINGS MEAN ===" & vbLf & Blueprints.Describe(kind) & vbLf & vbLf &
+                    "=== CURRENT SETTINGS ===" & vbLf & Json.Stringify(Json.GetV(b, "settings"))
+            Dim np = Blueprints.Normalize(kind, Await AskJson("You change board game settings. Answer only with JSON.", q, Blueprints.Schema(kind)))
+            Dim g = Blueprints.Generate(kind, np, GameProject.Slug(P.Name), If(Json.Obj(Json.GetV(a, "title")), Json.NewObj("en", P.Name, "el", P.Name)))
+            File.WriteAllText(bp, Json.Stringify(Json.NewObj("kind", kind, "settings", np)))
+            text = Json.Stringify(g)
+        ElseIf File.Exists(dj) Then
+            Say("Changing the Game Maker design…")
+            Dim cur = GameDesign.Load(dj)
+            Dim q = "Change this Game Maker design as asked. Keep everything else exactly the same. Reply with the complete new design (same keys; keep ""ops"" of cards you do not change)." & vbLf & vbLf &
+                    DesignHelp() & vbLf &
+                    "=== WHAT TO CHANGE ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & Json.Stringify(cur.ToJson()) &
+                    If(rules <> "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules, "")
+            Dim d = GameDesign.FromJson(Await AskJson("You change board game designs. Answer only with JSON.", q))
+            Normalize(d)
+            MatchPictures(d)
+            ' a special card whose rule did not change keeps its ops; changed or new ones are written again
+            Dim redo As New List(Of DesignCard)
+            For Each c In d.Cards.Where(Function(x) x.Effect = "custom")
+                Dim nm = c.NameEn
+                Dim old = cur.Cards.FirstOrDefault(Function(x) x.Effect = "custom" AndAlso String.Equals(x.NameEn, nm, StringComparison.OrdinalIgnoreCase))
+                If old IsNot Nothing AndAlso old.CustomText = c.CustomText AndAlso old.Ops IsNot Nothing Then
+                    c.Ops = old.Ops
+                Else
+                    c.Ops = Nothing : redo.Add(c)
+                End If
+            Next
+            If d.ExtraPlayerVars.Count = 0 Then d.ExtraPlayerVars = cur.ExtraPlayerVars
+            If d.RoundEndOps Is Nothing Then d.RoundEndOps = cur.RoundEndOps
+            If redo.Count > 0 Then Await WriteCustomCards(d, rules, redo)
+            d.Save(dj)
+            Dim title = Json.Obj(Json.GetV(a, "title"))
+            text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
+        Else
+            Say("Changing the rules…")
+            Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Change(File.ReadAllText(P.GameFile), request) &
+                                          If(rules <> "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules, ""))
+            text = Json.Stringify(fixedJson)
+        End If
+        Return text
+    End Function
+
     ' ============================== change in plain words ==============================
     ''' <summary>"Tell the AI what's wrong": changes the game as asked, then tests it again with computer players
     ''' (and lets the AI fix what the tests find). Works on the game-type settings, the Game Maker design, or the rules.</summary>
@@ -669,39 +940,9 @@ Public Class AutoBuilder
         Dim history = Path.Combine(Work, "changes.txt")
         File.AppendAllText(history, Date.Now.ToString("s") & "  " & request & vbLf)
         Dim a = If(File.Exists(WorkFile("analysis.json")), Analysis(), Json.NewObj("title", Json.NewObj("en", P.Name, "el", P.Name)))
-        Dim bp = Path.Combine(P.Folder, "blueprint.json")
-        Dim dj = Path.Combine(P.Folder, "design.json")
-        Dim text As String = Nothing
         StageChanged(3, "running")
-        If File.Exists(bp) Then
-            Dim b = Json.Obj(Json.Parse(File.ReadAllText(bp)))
-            Dim kind = Json.Str(b, "kind")
-            Say("Changing the settings of the '" & kind & "' game…")
-            Dim q = "Change these game settings as the designer asks. Keep everything else exactly the same. Reply with the complete new settings." & vbLf & vbLf &
-                    "=== THE DESIGNER ASKS ===" & vbLf & request & vbLf & vbLf &
-                    "=== WHAT THE SETTINGS MEAN ===" & vbLf & Blueprints.Describe(kind) & vbLf & vbLf &
-                    "=== CURRENT SETTINGS ===" & vbLf & Json.Stringify(Json.GetV(b, "settings"))
-            Dim np = Blueprints.Normalize(kind, Await AskJson("You change board game settings. Answer only with JSON.", q, Blueprints.Schema(kind)))
-            Dim g = Blueprints.Generate(kind, np, GameProject.Slug(P.Name), If(Json.Obj(Json.GetV(a, "title")), Json.NewObj("en", P.Name, "el", P.Name)))
-            File.WriteAllText(bp, Json.Stringify(Json.NewObj("kind", kind, "settings", np)))
-            text = Json.Stringify(g)
-        ElseIf File.Exists(dj) Then
-            Say("Changing the Game Maker design…")
-            Dim cur = GameDesign.Load(dj)
-            Dim q = "Change this Game Maker design as the designer asks. Keep everything else exactly the same. Reply with the complete new design (same keys)." & vbLf &
-                    "Card effects must be one of: " & String.Join(", ", GameDesign.Effects.Select(Function(e) e.Id)) & "." & vbLf & vbLf &
-                    "=== THE DESIGNER ASKS ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & Json.Stringify(cur.ToJson())
-            Dim d = GameDesign.FromJson(Await AskJson("You change board game designs. Answer only with JSON.", q))
-            Normalize(d)
-            MatchPictures(d)
-            d.Save(dj)
-            Dim title = Json.Obj(Json.GetV(a, "title"))
-            text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
-        Else
-            Say("Changing the rules…")
-            Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Change(File.ReadAllText(P.GameFile), request))
-            text = Json.Stringify(fixedJson)
-        End If
+        Dim rules = If(File.Exists(WorkFile("manual.txt")), Await RulesText(), "")
+        Dim text = Await ChangeText(request, a, rules)
         ApplyRules(Finish(text, a))
         StageChanged(3, "done")
         File.Delete(WorkFile("tested.txt"))
