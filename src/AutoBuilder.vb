@@ -32,6 +32,8 @@ Public Class AutoBuilder
     Public Success As Boolean
     ''' <summary>Rules that may still differ from the rulebook after the check (empty = all match or not checked).</summary>
     Public RuleDifferences As New List(Of String)
+    ''' <summary>Things the play-test report finds worth a look (see PlayReport).</summary>
+    Public PlayWarnings As New List(Of String)
 
     Private ct As CancellationToken
 
@@ -192,6 +194,14 @@ Public Class AutoBuilder
 
     ''' <summary>The rules text that fits the model: the whole manual, or a digest made part by part for long manuals.</summary>
     Private Async Function RulesText() As Task(Of String)
+        book = Await RulesTextRaw()
+        Return book
+    End Function
+
+    ''' <summary>The rulebook text of this run; questions that contain it get it moved to the start (see Ask).</summary>
+    Private book As String = ""
+
+    Private Async Function RulesTextRaw() As Task(Of String)
         Dim manual = File.ReadAllText(WorkFile("manual.txt"))
         If manual.Length <= Budget Then Return manual
         Dim dg = WorkFile("digest.txt")
@@ -978,7 +988,7 @@ Public Class AutoBuilder
     ' ============================== change in plain words ==============================
     ''' <summary>"Tell the AI what's wrong": changes the game as asked, then tests it again with computer players
     ''' (and lets the AI fix what the tests find). Works on the game-type settings, the Game Maker design, or the rules.</summary>
-    Public Async Function ChangeAsync(request As String, token As CancellationToken) As Task
+    Public Async Function ChangeAsync(request As String, token As CancellationToken, Optional recheckBook As Boolean = False) As Task
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
         If Not File.Exists(P.GameFile) Then Throw New InvalidOperationException("The game has no rules yet: press 'Build my game' first.")
@@ -992,7 +1002,21 @@ Public Class AutoBuilder
         Dim rules = If(File.Exists(WorkFile("manual.txt")), Await RulesText(), "")
         StepTo(0.1, "the AI changes the game")
         Dim text = Await ChangeText(request, a, rules)
-        ApplyRules(Finish(text, a))
+        text = Finish(text, a)
+        ApplyRules(text)
+        If recheckBook AndAlso rules <> "" Then
+            ' a fix of a rulebook difference: check again, so the list shows what is still different
+            StepTo(0.7, "checking against the rulebook")
+            Try
+                Dim src = If(File.Exists(Path.Combine(P.Folder, "blueprint.json")), "blueprint", If(File.Exists(Path.Combine(P.Folder, "design.json")), "design", ""))
+                Dim left = Await FindDifferences(DescribeBuilt(text, src), rules)
+                RuleDifferences.Clear() : RuleDifferences.AddRange(left)
+                File.WriteAllText(WorkFile("rule-check.txt"), If(left.Count = 0, "All rules match the rulebook." & vbLf, String.Join(vbLf, left) & vbLf))
+                Say(If(left.Count = 0, "✔ The rules now match the rulebook.", "⚠ " & left.Count & " rule(s) may still differ from the rulebook:" & vbLf & String.Join(vbLf, left.Select(Function(x) "  • " & x))))
+            Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                Say("  the check could not run: " & ex.Message)
+            End Try
+        End If
         StageChanged(3, "done")
         File.Delete(WorkFile("tested.txt"))
         StageStart(4)
@@ -1058,7 +1082,31 @@ Public Class AutoBuilder
             If bestScore >= 1000 Then Throw New Exception("The rules still have mistakes, so the app cannot be made yet.")
         End If
         File.WriteAllText(WorkFile("tested.txt"), Date.Now.ToString("s") & " score " & bestScore)
+        MakePlayReport()
     End Function
+
+    ''' <summary>The card review screen saved a changed Game Maker design: make the rules from it (the tests run again on Continue).</summary>
+    Public Sub ApplyDesign(d As GameDesign)
+        Dim a = If(File.Exists(WorkFile("analysis.json")), Analysis(), Json.NewObj("title", Json.NewObj("en", P.Name, "el", P.Name)))
+        d.Save(Path.Combine(P.Folder, "design.json"))
+        Dim title = Json.Obj(Json.GetV(a, "title"))
+        ApplyRules(Finish(Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing)), a))
+        File.Delete(WorkFile("tested.txt"))
+    End Sub
+
+    ''' <summary>Writes autobuild\playtest-report.txt from the last test games.</summary>
+    Private Sub MakePlayReport()
+        PlayWarnings.Clear()
+        Try
+            If Not File.Exists(WorkFile("last-test.json")) Then Return
+            Dim rep = PlayReport.Make(File.ReadAllText(WorkFile("last-test.json")), File.ReadAllText(P.GameFile))
+            File.WriteAllText(WorkFile("playtest-report.txt"), rep.Text)
+            PlayWarnings.AddRange(rep.Warnings)
+            Say("📊 Play-test report: " & If(rep.Warnings.Count = 0, "nothing looks unusual.", rep.Warnings.Count & " thing(s) worth a look:" & vbLf & String.Join(vbLf, rep.Warnings.Select(Function(w) "  • " & w))))
+        Catch ex As Exception
+            Say("  (the play-test report could not be made: " & ex.Message & ")")
+        End Try
+    End Sub
 
     Private Sub ApplyRules(text As String)
         File.WriteAllText(P.GameFile, text, New UTF8Encoding(False))
@@ -1069,6 +1117,14 @@ Public Class AutoBuilder
     Private Const PicSchema As String = "{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""board"",""token"",""other""]},""text"":{""type"":""string""}}}"
 
     Private Async Function Ask(system As String, user As String, jsonMode As Boolean, Optional schema As String = Nothing) As Task(Of String)
+        ' The rulebook goes first, the same for every question of the build, so the AI keeps it read between questions
+        ' (the built-in AI reuses it; Ollama and the online AIs cache it too) and only reads the new question each time.
+        If book.Length > 500 AndAlso user.Contains(book) Then
+            Dim u = user.Replace("=== RULEBOOK ===" & vbCrLf & book, "").Replace("=== RULEBOOK ===" & vbLf & book, "").Replace(book, "")
+            Dim sys = "You help turn the board game rulebook below into a phone game. Follow the instructions in each message exactly." & vbLf & vbLf &
+                      "=== RULEBOOK ===" & vbLf & book
+            Return Await Engine.AskAsync(sys, system & vbLf & vbLf & u.TrimEnd() & vbLf & "(The rulebook is at the start.)", If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
+        End If
         Return Await Engine.AskAsync(system, user, If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
     End Function
 

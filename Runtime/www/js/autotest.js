@@ -44,7 +44,7 @@
           R.games++; report.games++;
           if (st.err) { report.errors.push({ players: np, game: g, error: st.err, at: st.errAt || '' }); }
           else if (!st.over) report.errors.push({ players: np, game: g, error: 'the game did not end after 30000 choices' });
-          else { R.finished++; if (!st.winners.length) R.draws++; st.winners.forEach(w => R.wins[w]++); R.turns += st.turnNo; R.maxTurns = Math.max(R.maxTurns, st.turnNo); }
+          else { R.finished++; if (!st.winners.length) R.draws++; st.winners.forEach(w => R.wins[w]++); R.turns += st.turnNo; R.maxTurns = Math.max(R.maxTurns, st.turnNo); R.plays = R.plays || {}; for (const t in (st.stats || {})) R.plays[t] = (R.plays[t] || 0) + st.stats[t]; }
         } catch (e) { R.games++; report.games++; report.errors.push({ players: np, game: g, error: e.message, at: st && st.lastPath || '' }); }
         if (report.errors.length > 30) break;
         if (g % 10 === 9) await new Promise(r => setTimeout(r, 0));

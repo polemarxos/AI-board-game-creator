@@ -91,12 +91,14 @@ Partial Public Class MainForm
                                       .Text = If(apk Is Nothing, "Open", "📱 Update phone app")}
         Dim folder = g.Folder
         Dim open = Sub()
+                       If hBusy IsNot Nothing Then SetStatus("Wait until the build is finished (or press Stop) to open another game.") : Return
                        If Not isOpen Then OpenProject(folder)
                    End Sub
         For Each c As Control In {CType(p, Control), pic, name, info}
             AddHandler c.Click, Sub() open()
         Next
         AddHandler btn.Click, Sub()
+                                  If hBusy IsNot Nothing Then SetStatus("Wait until the build is finished (or press Stop).") : Return
                                   open()
                                   If apk IsNot Nothing Then HomeSendToPhone()
                               End Sub

@@ -86,6 +86,35 @@ Public Module Program
                         Console.WriteLine("Answer: " & a)
                         Json.Parse(a)
                         Console.WriteLine("Reads pictures: " & ai1.CanSee)
+                        ' the kept start (prompt cache): the second question with the same long start reads only the new part
+                        Dim book = "You answer with JSON." & vbLf & "=== RULEBOOK ===" & vbLf & String.Join(" ", Enumerable.Repeat("Each player draws a card, then plays one card and does what it says.", 40))
+                        Dim sw = Diagnostics.Stopwatch.StartNew()
+                        Dim a1 = ai1.AskAsync(book, "How many cards does a player draw? Reply {""draw"": number}.", JsonGrammar.AnyObject, Nothing, 60, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Dim t1 = sw.ElapsedMilliseconds : sw.Restart()
+                        Dim a2 = ai1.AskAsync(book, "How many cards does a player play? Reply {""play"": number}.", JsonGrammar.AnyObject, Nothing, 60, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Dim t2 = sw.ElapsedMilliseconds
+                        Json.Parse(a1) : Json.Parse(a2)
+                        If args.Contains("bench") Then
+                            For Each tries In {1, 2}
+                                sw.Restart()
+                                Dim n = 0
+                                ai1.AskAsync(book, "Write a long story about this game.", Nothing, Nothing, 300, Sub(t) n += 1, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                                Console.WriteLine("Bench: " & n & " pieces in " & sw.ElapsedMilliseconds & " ms")
+                            Next
+                        End If
+                        Console.WriteLine("Cache: " & a1 & " (" & t1 & " ms) / " & a2 & " (" & t2 & " ms, reused " & ai1.LastReused & " tokens)")
+                        If ai1.LastReused = 0 Then Throw New Exception("the kept start was not reused")
+                        If ai1.CanSee Then
+                            Dim pic = Path.Combine(Path.GetTempPath(), "bgs-selftest.png")
+                            Using b As New Drawing.Bitmap(64, 64)
+                                Using g = Drawing.Graphics.FromImage(b) : g.Clear(Drawing.Color.Red) : End Using
+                                b.Save(pic)
+                            End Using
+                            Dim a3 = ai1.AskAsync("You answer with JSON.", "What colour is this picture? Reply {""colour"": text}.", JsonGrammar.AnyObject, pic, 60, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                            Dim a4 = ai1.AskAsync(book, "How many cards does a player draw? Reply {""draw"": number}.", JsonGrammar.AnyObject, Nothing, 60, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                            Json.Parse(a3) : Json.Parse(a4)
+                            Console.WriteLine("Picture: " & a3 & " · after it: " & a4)
+                        End If
                     End Using
                     Console.WriteLine("AI SELFTEST OK")
                 Case "--tools"
@@ -156,6 +185,11 @@ Public Module Program
                     AddHandler f.Shown, Sub()
                                             f.OpenProject(args(1))
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_BUSY") = "1" Then f.DemoProgress()
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_CARDS") = "1" Then
+                                                Dim cr As New CardReview(GameProject.Load(args(1)))
+                                                cr.StartPosition = FormStartPosition.Manual : cr.Location = f.Location : cr.Size = f.Size
+                                                cr.Show(f)
+                                            End If
                                             Dim t As New Timer() With {.Interval = 1500}
                                             Dim k = 0
                                             AddHandler t.Tick, Sub()

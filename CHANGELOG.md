@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.7.0
+- **Fix this:** the rules that may differ from the rulebook are listed on the Home screen, each with **Fix this** and
+  **Not a problem** (and **Fix all**). After a fix the AI checks the rulebook again and the list is updated.
+- **🃏 Check the cards:** every card's picture next to its text and what the game makes it do. For Game Maker games
+  you can correct copies, number, effect and "must be played with" right there; for every game, **Ask the AI…**
+  on a card starts a "Tell the AI what's wrong" about it.
+- **📊 Play-test report:** after the computer players' test games — how long games last, how often each seat wins,
+  how often each card is played, and what looks unusual (cards never played, a seat that wins far too often, games that
+  never end or end at once).
+- **Faster AI:** the rulebook now comes first in every question, and the built-in AI keeps it read between questions,
+  so it only reads the new part (in a test, a second question took 1.4 s instead of 18 s). Ollama and the online AI
+  (Anthropic prompt caching) benefit too.
+- **Notification when done:** a sound, a Windows notification and a flashing taskbar button when a build or change
+  finishes or stops with a problem.
+- **Build several games:** tick games and they are built one after another (each goes on where it stopped), with a
+  list of results at the end.
+- Fixed: clicking another game in *My games* during a build switched the open game in the middle of the build.
+- Fixed (found by the new play-test report): in a Game Maker game whose cards knock players out, a round could end with
+  every player out and nobody winning when "only one player left" was not ticked. Now the round always ends when one
+  player is left.
+
 ## 1.6.1
 - **Progress bar** on the Home screen while a game is built or changed: how far it is (%), what it is doing now
   (e.g. "naming picture 12 of 40", "checking against the rulebook"), how many words the AI has written, the time so far

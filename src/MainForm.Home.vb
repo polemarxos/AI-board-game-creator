@@ -23,6 +23,9 @@ Partial Public Class MainForm
     Private hProg As ProgressBar
     Private hProgText As Label
     Private hProgRow As Control
+    Private hDiffPanel As FlowLayoutPanel
+    Private hDiffRow As Control
+    Private hReport, hCards, hQueue As Button
     Private hProgFrac As Double
     Private hProgWhat As String = ""
     Private hProgStart As Date
@@ -71,7 +74,9 @@ Partial Public Class MainForm
         hToolsState = New Label() With {.AutoSize = True}
         hGetAi = MkBtn("Download the AI", AddressOf HomeGetAi)
         hGetTools = MkBtn("Install tools", Sub() SetupAll())
-        Dim r3 = Row(Step1("3"), hBuild, hContinue, hStop)
+        hQueue = New Button() With {.Text = "Build several games…", .Size = New Size(170, 52), .FlatStyle = FlatStyle.System}
+        AddHandler hQueue.Click, Sub() HomeQueue()
+        Dim r3 = Row(Step1("3"), hBuild, hContinue, hStop, New Label() With {.Width = 16}, hQueue)
         Dim r3b = Row(New Label() With {.Width = 36}, hAiState, hGetAi, MkBtn("AI settings…", Sub() GoTo1(tabSettings)), New Label() With {.Width = 20}, hToolsState, hGetTools)
 
         Dim stagesPanel As New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.LeftToRight, .WrapContents = True, .Margin = New Padding(40, 2, 3, 2), .MaximumSize = New Size(1100, 0)}
@@ -90,7 +95,14 @@ Partial Public Class MainForm
         hPhone = New Button() With {.Text = "📱 Send to my phone", .Size = New Size(230, 46), .Font = big, .FlatStyle = FlatStyle.System}
         AddHandler hPlay.Click, Sub() PlayInBrowser()
         AddHandler hPhone.Click, Sub() HomeSendToPhone()
-        Dim r4 = Row(Step1("4"), hPlay, hPhone)
+        hCards = New Button() With {.Text = "🃏 Check the cards", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        hReport = New Button() With {.Text = "📊 Play-test report", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hCards.Click, Sub() HomeCards()
+        AddHandler hReport.Click, Sub() HomeReport()
+        Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hCards, hReport)
+        hDiffPanel = New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(40, 0, 3, 6)}
+        hDiffRow = Row(hDiffPanel)
+        hDiffRow.Visible = False
 
         ' --- 5. tell the AI what's wrong ---
         hWish = New TextBox() With {.Width = 640, .Height = 54, .Multiline = True, .Font = New Font("Segoe UI", 10.5F), .ScrollBars = ScrollBars.Vertical}
@@ -119,7 +131,7 @@ Partial Public Class MainForm
         Dim progTimer As New System.Windows.Forms.Timer() With {.Interval = 1000}
         AddHandler progTimer.Tick, Sub() ShowProgress()
         progTimer.Start()
-        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
+        For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4, hDiffRow, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
             tp.Controls.Add(c)
         Next
         Return tp
@@ -175,6 +187,10 @@ Partial Public Class MainForm
         hPlay.Enabled = has AndAlso Not busy AndAlso RulesReady()
         hPhone.Enabled = has AndAlso Not busy AndAlso RulesReady()
         hStop.Enabled = busy
+        hQueue.Enabled = Not busy
+        hCards.Enabled = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
+        hReport.Enabled = has AndAlso Not busy AndAlso File.Exists(Path.Combine(If(proj?.Folder, ""), "autobuild", "playtest-report.txt"))
+        If Not busy Then ShowDifferences()
         If has AndAlso Not busy Then
             Dim ab As New AutoBuilder(S, proj)
             Dim fm = ab.FirstMissingStage()
@@ -363,21 +379,13 @@ Partial Public Class MainForm
         SaveAll(False)
         Dim eng = Await GetEngine()
         If eng Is Nothing Then SetStatus("Ready") : Return
-        Dim ab = NewBuilder(eng)
-        Dim from = If(continueRun, ab.FirstMissingStage(), 0)
-        If continueRun AndAlso from >= 4 Then from = 4 ' continuing after the tests means: more fix rounds
         BeginBusy("Building " & proj.Name & " with " & eng.Name & "…")
-        Log("✨ Build my game — " & proj.Name & " with " & eng.Name)
+        Dim name = proj.Name
         Try
-            Await ab.RunAsync(from, hBusy.Token)
-            LoadMaker()
-            RefreshCardImages()
-            hResult.Text = If(ab.Success, "✔ Done! Computer players finished all the test games without problems.", "Done, but some test problems remain — see the log. Press 'Continue where it stopped' for more fix rounds.") &
-                           If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.") &
-                           If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook (see the log). Describe them in 'Tell the AI what's wrong' to fix them.", "")
-            hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
+            Dim msg = Await RunBuild(eng, continueRun)
             SetStatus("Finished")
-            If Not String.IsNullOrEmpty(ab.ApkPath) Then OfferKeystoreBackup()
+            Taskbar.Notify(Me, name & " is ready", msg, True)
+            If Not String.IsNullOrEmpty(lastApk) Then OfferKeystoreBackup()
         Catch ex As OperationCanceledException
             Log("Stopped. Press 'Continue where it stopped' to go on.")
             hResult.Text = "Stopped." : hResult.ForeColor = Color.Gray
@@ -386,15 +394,45 @@ Partial Public Class MainForm
             Log("✖ " & ex.Message)
             hResult.Text = "✖ " & ex.Message : hResult.ForeColor = Color.Firebrick
             SetStatus("Stopped with a problem")
+            Taskbar.Notify(Me, name & ": the build stopped", ex.Message, False)
         Finally
             EndBusy()
         End Try
     End Sub
 
+    Private lastApk As String
+
+    ''' <summary>Builds the open game (from the start or where it stopped) and shows the result; returns a short summary.
+    ''' Errors and "Stop" are thrown to the caller.</summary>
+    Private Async Function RunBuild(eng As AiEngine, continueRun As Boolean) As Threading.Tasks.Task(Of String)
+        Dim ab = NewBuilder(eng)
+        Dim from = If(continueRun, ab.FirstMissingStage(), 0)
+        If continueRun AndAlso from >= 4 Then from = 4 ' continuing after the tests means: more fix rounds
+        Log("✨ Build my game — " & proj.Name & " with " & eng.Name)
+        lastApk = Nothing
+        Await ab.RunAsync(from, hBusy.Token)
+        lastApk = ab.ApkPath
+        LoadMaker()
+        RefreshCardImages()
+        hResult.Text = If(ab.Success, "✔ Done! Computer players finished all the test games without problems.", "Done, but some test problems remain — see the log. Press 'Continue where it stopped' for more fix rounds.") &
+                       If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.") &
+                       If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook — see the list below.", "") &
+                       If(ab.PlayWarnings.Count > 0, vbCrLf & "📊 The play-test report found " & ab.PlayWarnings.Count & " thing(s) worth a look.", "")
+        hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
+        Return If(ab.Success, "Built and tested.", "Built; some test problems remain.") &
+               If(ab.RuleDifferences.Count > 0, " " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook.", "") &
+               If(Not String.IsNullOrEmpty(ab.ApkPath), " The app is ready.", "")
+    End Function
+
     Private Async Sub HomeChange(sender As Object, e As EventArgs)
-        If proj Is Nothing OrElse hBusy IsNot Nothing Then Return
         Dim wish = hWish.Text.Trim()
         If wish.Length < 4 Then MessageBox.Show(Me, "Write what should be different, in your own words.", "Change it") : Return
+        Await DoChange(wish, False)
+    End Sub
+
+    ''' <summary>"Tell the AI what's wrong" and "Fix this": changes the game, (for a rulebook difference: checks it again,) tests it.</summary>
+    Private Async Function DoChange(wish As String, recheckBook As Boolean) As Threading.Tasks.Task
+        If proj Is Nothing OrElse hBusy IsNot Nothing Then Return
         SaveAll(False)
         Dim eng = Await GetEngine()
         If eng Is Nothing Then SetStatus("Ready") : Return
@@ -403,21 +441,24 @@ Partial Public Class MainForm
         BeginBusy("Changing the game…")
         Log("✏ Change: " & wish)
         Try
-            Await ab.ChangeAsync(wish, hBusy.Token)
+            Await ab.ChangeAsync(wish, hBusy.Token, recheckBook)
             LoadMaker()
-            hWish.Clear()
-            hResult.Text = If(ab.Success, "✔ Changed and tested. Press ▶ Play it to try it.", "Changed, but the tests still find problems — see the log.")
+            If Not recheckBook Then hWish.Clear()
+            hResult.Text = If(ab.Success, "✔ Changed and tested. Press ▶ Play it to try it.", "Changed, but the tests still find problems — see the log.") &
+                           If(recheckBook, If(ab.RuleDifferences.Count = 0, vbCrLf & "✔ The rules now match the rulebook.", vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may still differ — see the list below."), "")
             hResult.ForeColor = If(ab.Success, Color.SeaGreen, Color.DarkOrange)
             SetStatus("Changed")
+            Taskbar.Notify(Me, proj.Name & " changed", If(ab.Success, "Changed and tested.", "Changed; the tests still find problems."), ab.Success)
         Catch ex As OperationCanceledException
             hResult.Text = "Stopped." : hResult.ForeColor = Color.Gray
         Catch ex As Exception
             Log("✖ " & ex.Message)
             hResult.Text = "✖ " & ex.Message : hResult.ForeColor = Color.Firebrick
+            Taskbar.Notify(Me, proj.Name & ": the change stopped", ex.Message, False)
         Finally
             EndBusy()
         End Try
-    End Sub
+    End Function
 
     Private Sub HomeSendToPhone()
         If LatestApk() Is Nothing OrElse AppOlderThanRules() Then

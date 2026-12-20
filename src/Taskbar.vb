@@ -27,6 +27,50 @@ Friend NotInheritable Class Taskbar
     Private Class TaskbarInstance
     End Class
 
+    <StructLayout(LayoutKind.Sequential)>
+    Private Structure FLASHWINFO
+        Public cbSize As UInteger
+        Public hwnd As IntPtr
+        Public dwFlags As UInteger
+        Public uCount As UInteger
+        Public dwTimeout As UInteger
+    End Structure
+    <DllImport("user32.dll")>
+    Private Shared Function FlashWindowEx(ByRef pwfi As FLASHWINFO) As <MarshalAs(UnmanagedType.Bool)> Boolean
+    End Function
+
+    Private Shared tray As NotifyIcon
+
+    ''' <summary>"Done" message: a sound, a Windows notification, and the taskbar button flashes until the window is opened.</summary>
+    Public Shared Sub Notify(f As Form, title As String, text As String, good As Boolean)
+        Try
+            If good Then Media.SystemSounds.Asterisk.Play() Else Media.SystemSounds.Hand.Play()
+        Catch
+        End Try
+        If f Is Nothing OrElse Not f.IsHandleCreated Then Return
+        Try
+            If tray Is Nothing Then tray = New NotifyIcon() With {.Icon = If(f.Icon, Drawing.SystemIcons.Application), .Text = "Board Game Studio"}
+            tray.Visible = True
+            tray.ShowBalloonTip(10000, title, If(text.Length > 250, text.Substring(0, 250) & "…", text), If(good, ToolTipIcon.Info, ToolTipIcon.Warning))
+            Dim t As New Timer() With {.Interval = 15000}
+            AddHandler t.Tick, Sub()
+                                   t.Stop() : t.Dispose()
+                                   If tray IsNot Nothing Then tray.Visible = False
+                               End Sub
+            t.Start()
+        Catch
+        End Try
+        Try
+            If Form.ActiveForm IsNot f AndAlso Environment.OSVersion.Platform = PlatformID.Win32NT Then
+                ' FLASHW_ALL | FLASHW_TIMERNOFG: flash until the window comes to the front
+                Dim fi As New FLASHWINFO With {.hwnd = f.Handle, .dwFlags = 15UI, .uCount = UInteger.MaxValue, .dwTimeout = 0UI}
+                fi.cbSize = CUInt(Marshal.SizeOf(fi))
+                FlashWindowEx(fi)
+            End If
+        Catch
+        End Try
+    End Sub
+
     Private Shared list As ITaskbarList3
     Private Shared failed As Boolean
 

@@ -430,6 +430,12 @@ Public Class GameDesign
         If EndEmptyHand Then ends.Add("any(active(), p => count('hand', p) == 0)")
         If EndPoints > 0 Then ends.Add("any(players(), p => p.points >= target)")
         If ends.Count = 0 Then ends.Add("len(active()) <= 1")
+        ' cards can knock players out: when only one is left the round (or game) is over, whatever else was chosen
+        ' (otherwise a round can end with everybody out and nobody winning)
+        Dim canKnockOut = Cards.Any(Function(c) {"guess", "compare", "outIfPlayed"}.Contains(c.Effect) OrElse
+                                        (c.Effect = "custom" AndAlso c.Ops IsNot Nothing AndAlso Json.Stringify(c.Ops, False).Contains("""eliminate"""))) OrElse
+                          (RoundEndOps IsNot Nothing AndAlso Json.Stringify(RoundEndOps, False).Contains("""eliminate"""))
+        If canKnockOut AndAlso Not ends.Contains("len(active()) <= 1") Then ends.Add("len(active()) <= 1")
         ' safety: nobody can do anything any more, or the game has gone on far too long
         ends.Add("(count('deck') == 0 && all(active(), p => count('hand', p) == 0))")
         ends.Add("len(active()) == 0")

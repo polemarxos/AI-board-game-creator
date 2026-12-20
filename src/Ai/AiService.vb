@@ -561,7 +561,10 @@ Public Class OnlineEngine
             Dim content As New List(Of Object)
             If img IsNot Nothing Then content.Add(Json.NewObj("type", "image", "source", Json.NewObj("type", "base64", "media_type", mime, "data", img)))
             content.Add(Json.NewObj("type", "text", "text", user))
-            Dim body = Json.NewObj("model", ModelName, "max_tokens", 32000.0, "system", sys,
+            ' a long start (the rulebook) is cached by the service, so the next questions are cheaper and faster
+            Dim sysPart As Object = sys
+            If sys.Length > 4000 Then sysPart = New List(Of Object) From {Json.NewObj("type", "text", "text", sys, "cache_control", Json.NewObj("type", "ephemeral"))}
+            Dim body = Json.NewObj("model", ModelName, "max_tokens", 32000.0, "system", sysPart,
                                    "messages", New List(Of Object) From {Json.NewObj("role", "user", "content", content)})
             Dim url = If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://api.anthropic.com") & "/v1/messages"
             Using req As New HttpRequestMessage(HttpMethod.Post, url)

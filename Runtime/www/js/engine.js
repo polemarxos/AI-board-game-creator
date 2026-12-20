@@ -543,6 +543,7 @@
         for (const id of toList(E(op.card)).reverse()) {
           const C = st.cards[id]; if (!C) continue;
           const D = A.I.cards[C.t];
+          if (ev === 'onPlay') { st.stats = st.stats || {}; st.stats[C.t] = (st.stats[C.t] || 0) + 1; } // play-test report: how often each card is played
           if (!D[ev]) continue;
           const vars = { me: op.by !== undefined ? E(op.by) : A.me(c), card: id };
           if (op.args) for (const k in op.args) vars[k] = E(op.args[k]);

@@ -84,6 +84,15 @@ and downloads it from Hugging Face into `models\`:
   any OpenAI-compatible service) in **Settings → AI**. The online AI is off by default; when on, the rulebook text and
   pictures are sent to that service. The key is stored encrypted for your Windows user.
 
+### Check the result
+
+- **Differences from the rulebook** are listed on the Home screen with **Fix this** / **Not a problem** buttons.
+- **🃏 Check the cards** shows every card's picture, text and what the game makes it do; Game Maker cards can be
+  corrected there, and **Ask the AI…** describes any card to the AI.
+- **📊 Play-test report**: game length, wins per seat, how often each card is played, and what looks unusual.
+- **Build several games…** builds the ticked games one after another (e.g. overnight); a sound and a Windows
+  notification say when it is done.
+
 ### Checked against the rulebook
 
 After writing the rules, the AI reads the rulebook again and compares it with the game it made: player counts, what

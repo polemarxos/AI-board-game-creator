@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Text
 Imports System.Threading
 Imports System.Threading.Tasks
+Imports System.Linq
 Imports LLama
 Imports LLama.Common
 Imports LLama.Native
@@ -37,6 +38,7 @@ Public Class LocalAi
     Public Sub New(modelFile As String, mmprojFile As String, contextTokens As Integer, gpuLayers As Integer, Optional expertsInRam As Boolean = False)
         Me.ModelFile = modelFile
         Me.ContextTokens = contextTokens
+        cacheBroken = Environment.GetEnvironmentVariable("BGS_NO_PROMPT_CACHE") = "1" ' escape hatch: read everything each time
         mp = New ModelParams(modelFile) With {
             .ContextSize = CUInt(contextTokens),
             .GpuLayerCount = If(gpuLayers < 0, 999, gpuLayers),
@@ -66,6 +68,20 @@ Public Class LocalAi
                                    onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
         Await gate.WaitAsync(ct)
         Try
+            ' text questions: keep what the AI already read (the system part, e.g. the whole rulebook) between questions
+            If String.IsNullOrEmpty(imageFile) AndAlso Not cacheBroken Then
+                Try
+                    Return Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
+                Catch e As OperationCanceledException
+                    DropCache() : Throw
+                Catch e As Exception
+                    Log?.Invoke("AI: reusing the read text did not work (" & e.Message & "); reading everything each time instead.")
+                    cacheBroken = True
+                    DropCache()
+                End Try
+            Else
+                DropCache() ' free its memory for the picture question
+            End If
             Using context = weights.CreateContext(mp)
                 Dim ex = If(vision IsNot Nothing, New InteractiveExecutor(context, vision), New InteractiveExecutor(context))
                 Dim u = user
@@ -109,7 +125,104 @@ Public Class LocalAi
         End Try
     End Function
 
+    ' ===================== text questions with a kept start (prompt cache) =====================
+    ' Sequence 0 keeps the start of the prompt (system part) the AI has already read. Each question copies it to
+    ' sequence 1, reads only the new part and writes the answer there; sequence 1 is cleared afterwards.
+    ' (A copy is used instead of cutting the memory back, because Qwen3.5/3.8 also keep a running state that cannot be cut.)
+    Private cacheCtx As LLamaContext
+    Private cachedStart As LLamaToken()
+    Private cacheBroken As Boolean
+    ''' <summary>How many tokens of the last question were reused (for tests and the log).</summary>
+    Public LastReused As Integer
+
+    Private Sub DropCache()
+        cacheCtx?.Dispose()
+        cacheCtx = Nothing
+        cachedStart = Nothing
+    End Sub
+
+    Private Function AskCached(system As String, user As String, grammar As String, maxTokens As Integer,
+                               onToken As Action(Of String), ct As CancellationToken) As String
+        If cacheCtx Is Nothing Then
+            Dim cp As New ModelParams(ModelFile) With {.ContextSize = mp.ContextSize, .BatchSize = mp.BatchSize, .UBatchSize = mp.UBatchSize,
+                                                       .FlashAttention = mp.FlashAttention, .SeqMax = 2, .KVUnified = True}
+            cacheCtx = weights.CreateContext(cp)
+            cachedStart = Nothing
+        End If
+        Dim ctx = cacheCtx
+        Dim h = ctx.NativeHandle
+        Dim startText = "<|im_start|>system" & vbLf & system & "<|im_end|>" & vbLf
+        Dim restText = "<|im_start|>user" & vbLf & user & "<|im_end|>" & vbLf &
+                       "<|im_start|>assistant" & vbLf & "<think>" & vbLf & vbLf & "</think>" & vbLf & vbLf
+        Dim tStart = ctx.Tokenize(startText, False, True)
+        Dim tRest = ctx.Tokenize(restText, False, True)
+        If tStart.Length + tRest.Length + 16 > ContextTokens Then Throw New InvalidOperationException("The question is longer than the AI's memory (" & ContextTokens & " tokens).")
+        Dim s0 As LLamaSeqId = CType(0, LLamaSeqId), s1 As LLamaSeqId = CType(1, LLamaSeqId)
+        Dim batch As New LLamaBatch()
+        Dim feed = Sub(toks As LLamaToken(), first As Integer, seq As LLamaSeqId, lastLogits As Boolean)
+                       Dim size = CInt(mp.BatchSize)
+                       For i = 0 To toks.Length - 1 Step size
+                           ct.ThrowIfCancellationRequested()
+                           batch.Clear()
+                           Dim n = Math.Min(size, toks.Length - i)
+                           For j = 0 To n - 1
+                               batch.Add(toks(i + j), CType(first + i + j, LLamaPos), seq, lastLogits AndAlso i + j = toks.Length - 1)
+                           Next
+                           Dim r = ctx.Decode(batch)
+                           If r <> DecodeResult.Ok Then Throw New InvalidOperationException("decode " & r.ToString())
+                       Next
+                   End Sub
+        ' read the start only when it changed
+        If cachedStart Is Nothing OrElse Not cachedStart.SequenceEqual(tStart) Then
+            h.MemoryClear(True)
+            cachedStart = Nothing
+            feed(tStart, 0, s0, False)
+            cachedStart = tStart
+            LastReused = 0
+        Else
+            LastReused = tStart.Length
+        End If
+        h.MemorySequenceRemove(s1, CType(-1, LLamaPos), CType(-1, LLamaPos))
+        h.MemorySequenceCopy(s0, s1, CType(-1, LLamaPos), CType(-1, LLamaPos))
+        Dim sb As New StringBuilder()
+        Try
+            feed(tRest, tStart.Length, s1, True)
+            Using pipe As New DefaultSamplingPipeline() With {.Temperature = 0.3F, .TopP = 0.9F, .TopK = 40, .RepeatPenalty = 1.05F,
+                                                               .Grammar = If(String.IsNullOrEmpty(grammar), Nothing, New Grammar(grammar, "root"))}
+                Dim decoder As New StreamingTokenDecoder(ctx)
+                Dim pos = tStart.Length + tRest.Length
+                Dim logitIndex = batch.TokenCount - 1
+                For k = 1 To Math.Max(16, maxTokens)
+                    ct.ThrowIfCancellationRequested()
+                    Dim tok = pipe.Sample(h, logitIndex)
+                    If tok.IsEndOfGeneration(weights.NativeHandle) Then Exit For
+                    decoder.Add(tok)
+                    Dim piece = decoder.Read()
+                    sb.Append(piece)
+                    onToken?.Invoke(piece)
+                    If sb.ToString().Contains("<|im_end|>") OrElse sb.ToString().Contains("<|im_start|>") Then Exit For
+                    batch.Clear()
+                    batch.Add(tok, CType(pos, LLamaPos), s1, True)
+                    pos += 1
+                    If pos >= ContextTokens Then Exit For
+                    Dim r = ctx.Decode(batch)
+                    If r <> DecodeResult.Ok Then Throw New InvalidOperationException("decode " & r.ToString())
+                    logitIndex = 0
+                Next
+            End Using
+        Finally
+            h.MemorySequenceRemove(s1, CType(-1, LLamaPos), CType(-1, LLamaPos))
+        End Try
+        Dim s = sb.ToString()
+        For Each stopText In {"<|im_end|>", "<|im_start|>"}
+            Dim k = s.IndexOf(stopText, StringComparison.Ordinal)
+            If k >= 0 Then s = s.Substring(0, k)
+        Next
+        Return s.Trim()
+    End Function
+
     Public Sub Dispose() Implements IDisposable.Dispose
+        DropCache()
         vision?.Dispose()
         weights?.Dispose()
     End Sub
