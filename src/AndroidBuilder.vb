@@ -112,7 +112,8 @@ Public Class AndroidBuilder
         Dim rt = Path.Combine(AppSettings.AppDir, "Runtime")
         Dim ports = AndroidBuilder.Ports(gameId)
         Dim fill = Function(s1 As String) s1.Replace("__PKG__", p.PackageId)
-        File.WriteAllText(Path.Combine(assetsDir, "bgs.cfg"), "game=" & gameId & vbLf & "bg=" & bg & vbLf & "udp=" & ports.Item1 & vbLf & "tcp=" & ports.Item2 & vbLf, New UTF8Encoding(False))
+        File.WriteAllText(Path.Combine(assetsDir, "bgs.cfg"), "game=" & gameId & vbLf & "bg=" & bg & vbLf & "udp=" & ports.Item1 & vbLf & "tcp=" & ports.Item2 & vbLf &
+                          "update=" & s.UpdateSourceFor(gameId) & vbLf, New UTF8Encoding(False))
         Dim orient = If({"portrait", "landscape", "sensorLandscape", "sensorPortrait", "fullSensor", "unspecified"}.Contains(p.Orientation), p.Orientation, "portrait")
         Dim manifest = fill(File.ReadAllText(Path.Combine(rt, "android", "AndroidManifest.xml"))).
             Replace("__VCODE__", p.VersionCode.ToString()).Replace("__VNAME__", Xml(p.VersionName)).Replace("__ORIENT__", orient)

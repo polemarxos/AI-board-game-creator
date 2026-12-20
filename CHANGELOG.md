@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.9.0
+- **📖 Show the rulebook page:** every rulebook difference and every unclear-rule question has a **📖 Page** button
+  that opens the rulebook page it comes from (zoom, ◀ ▶ to the other pages).
+- **The AI reads rulebook photos:** photos of rulebook pages (and scanned PDFs) are read by the AI's eyes — better than
+  OCR, and Greek too (needs a model that reads pictures, like the built-in Qwen). You can now build from photos of a
+  rulebook alone; the photos also become the rulebook pages in the app, and they are not mistaken for cards.
+- **Card animations in the phone app:** cards slide between hand, table and discard, and new cards grow in.
+  Settings → Card animations (on/off; off automatically when the phone asks for less motion).
+- **Phone apps update themselves:** Settings → *Phone app updates*: choose **GitHub releases** (a public repository
+  of yours + a token) or **your own web server** (uploaded with scp and your SSH key, e.g. your Oracle server).
+  - **🌍 Publish update** (Home) uploads the newest app; optionally automatically after every build.
+  - The app checks when it starts (every few hours) and in Settings → *Check for updates*, and shows
+    **"New version … — tap to install"**.
+  - After publishing, a link and QR code let friends install the app the first time.
+  - Apps made before this version must be installed once more to know where to look.
+- A rebuilt game whose rules changed now always gets a higher app version, so phones install it as an update.
+
 ## 1.8.0
 - **The AI asks when the rulebook is unclear.** After understanding the game, the AI lists the rules the book leaves
   open (ties, empty deck, 2-player changes…) with the possible answers and its guess. You choose — or tick

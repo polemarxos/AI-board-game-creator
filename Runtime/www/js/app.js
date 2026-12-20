@@ -31,6 +31,7 @@
     if (th.background) document.body.style.background = 'center/cover url("game/' + th.background + '")';
     wire();
     home();
+    checkAppUpdate(false);
     document.addEventListener('pointerdown', () => { Audio2.resume(); if (!Audio2.timer) Audio2.music(th.music || 'calm'); }, { once: true });
     Voice.onSpeak = (seat, on) => { const el = seat < 0 ? null : $('#chip' + seat); if (el) el.classList.toggle('talk', on); if (seat >= 0) Audio2.setDuck(on); };
     G.onBack = onBack;
@@ -39,6 +40,36 @@
   // a short fingerprint of the rules: a game saved with other rules (before an update) cannot continue
   function rulesVersion(d) { const s = JSON.stringify(d); let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36); }
   function savedOk(sv, solo) { if (!sv || !sv.st || sv.st.over) return false; if (sv.rv && sv.rv !== G.BGS_RV) { Session.Host.clear(def, solo); toast(T('old_save'), 3500); return false; } return true; }
+
+  /* ---------- app updates: the game maker's GitHub releases or own server (set in the Studio) ---------- */
+  const httpWait = {};
+  G.BGS_HTTP = (id, status, body) => { const f = httpWait[id]; delete httpWait[id]; if (f) f(status, body); };
+  function httpGet(url) { return new Promise(res => { const id = 'h' + Date.now() + Math.random(); httpWait[id] = (st, b) => res({ st, b }); G.AndroidBridge.httpGet(url, id); setTimeout(() => { if (httpWait[id]) { delete httpWait[id]; res({ st: 0, b: '' }); } }, 30000); }); }
+  async function checkAppUpdate(byHand) {
+    const AB = G.AndroidBridge; if (!AB || !AB.cfgValue || !AB.httpGet) return;
+    const src = AB.cfgValue('update'); if (!src) { if (byHand) toast(T('upd_off')); return; }
+    if (!byHand && set.updChecked && Date.now() - set.updChecked < 4 * 3600e3) return;
+    const mine = AB.appVersion(); let found = null;
+    try {
+      if (src.startsWith('github:')) {
+        const r = await httpGet('https://api.github.com/repos/' + src.slice(7) + '/releases?per_page=50');
+        if (r.st !== 200) throw new Error('http ' + r.st);
+        const pre = def.id + '-v';
+        for (const rel of JSON.parse(r.b)) {
+          if (!rel.tag_name || !rel.tag_name.startsWith(pre) || rel.draft) continue;
+          const code = parseInt(rel.tag_name.slice(pre.length), 10); const a = (rel.assets || []).find(x => /\.apk$/i.test(x.name));
+          if (a && code && (!found || code > found.code)) found = { code, name: (rel.name || '').replace(/^.*?\s(?=[\d.]+$)/, ''), url: a.browser_download_url };
+        }
+      } else {
+        const r = await httpGet(src + (src.includes('?') ? '&' : '?') + 't=' + Date.now());
+        if (r.st !== 200) throw new Error('http ' + r.st);
+        const j = JSON.parse(r.b); if (j.versionCode && j.apk) found = { code: +j.versionCode, name: j.versionName || '', url: j.apk };
+      }
+    } catch (e) { if (byHand) toast(T('upd_fail')); return; }
+    set.updChecked = Date.now(); set.updAvail = found && found.code > mine ? found : null; saveSet();
+    if (set.updAvail) { if ($('#home').classList.contains('on')) home(); toast(T('upd_new', { v: found.name || found.code }), 4000); }
+    else if (byHand) toast(T('upd_none'));
+  }
 
   /* ---------- statistics (kept on this phone) ---------- */
   const statKey = () => 'bgs_stats_' + def.id;
@@ -88,6 +119,8 @@
     const m = $('#homeMenu'); m.innerHTML = '';
     const add = (k, f, main) => { const b = h('button', 'btn' + (main ? ' main' : ''), esc(T(k))); b.onclick = () => { Audio2.play('click'); f(); }; m.appendChild(b); };
     const cs = Session.Client.saved(def), hs = Session.Host.saved(def, false), ss = Session.Host.saved(def, true);
+    const upd = set.updAvail; const AB = G.AndroidBridge;
+    if (upd && AB && AB.appVersion && upd.code > AB.appVersion()) { const b = h('button', 'btn main upd', '⬆ ' + esc(T('upd_new', { v: upd.name || upd.code }))); b.onclick = () => { Audio2.play('click'); AB.openUrl(upd.url); toast(T('upd_hint'), 6000); }; m.appendChild(b); }
     if (cs) add('rejoin', () => joinLobby(cs.lobby, null, cs.token), true);
     if (savedOk(hs, false)) add('resume_host', () => startHost({ resume: hs, mode: hs.mode }), !cs);
     if (savedOk(ss, true)) add('continue_solo', () => startHost({ resume: ss, mode: 'solo' }), !cs && !(hs && hs.st && !hs.st.over));
@@ -414,7 +447,27 @@
   }
 
   /* ---------- game drawing ---------- */
+  /* card animations (FLIP): remember where every visible card was, draw the new view, then slide each card from its old
+     place to the new one; cards that just appeared (drawn from a hidden pile) grow in */
   function drawGame() {
+    const anim = set.anim !== false && !(G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches) && $('#game').classList.contains('on');
+    const before = {};
+    if (anim) $$('#game .card[data-id]').forEach(e => { if (!e.closest('#zoom,#overlay,#sheet')) before[e.dataset.id] = e.getBoundingClientRect(); });
+    drawGameInner();
+    if (!anim || !Object.keys(before).length) return;
+    $$('#game .card[data-id]').forEach(e => {
+      if (e.closest('#zoom,#overlay,#sheet') || !e.animate) return;
+      const r0 = before[e.dataset.id], r1 = e.getBoundingClientRect();
+      try {
+        if (r0) {
+          const dx = r0.left - r1.left, dy = r0.top - r1.top, sc = r1.width ? r0.width / r1.width : 1;
+          if (Math.abs(dx) + Math.abs(dy) > 3 || Math.abs(sc - 1) > 0.05)
+            e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        } else e.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      } catch (x) { }
+    });
+  }
+  function drawGameInner() {
     if (!view) return;
     const v = view, me = v.seat;
     $('#tbTitle').textContent = tx(def.title);
@@ -701,6 +754,11 @@
     $('#sVVol').oninput = e => { Voice.vol = +e.target.value; Voice.saveSet(); };
     seg($('#sSpeed'), [[0.6, T('slow')], [1, T('normal')], [2, T('fast')]], set.botSpeed, v => { set.botSpeed = v; saveSet(); });
     seg($('#sVoice'), [['off', T('voice_off')], ['ptt', T('voice_ptt')], ['open', T('voice_open')]], Voice.mode, v => Voice.setMode(v).then(updPtt));
+    seg($('#sAnim'), [[true, T('on')], [false, T('off')]], set.anim !== false, v => { set.anim = v; saveSet(); });
+    if (G.AndroidBridge && G.AndroidBridge.cfgValue && G.AndroidBridge.cfgValue('update') && !$('#sUpd')) {
+      const b = h('button', 'btn', esc(T('upd_check'))); b.id = 'sUpd'; b.onclick = () => checkAppUpdate(true);
+      $('#sBack').parentNode.insertBefore(b, $('#sBack'));
+    }
     $('#sBack').onclick = () => { const n = $('#sName').value.trim(); if (n) set.name = n.slice(0, 20); saveSet(); if (returnTo) { show(returnTo); if (returnTo === 'game') drawGame(); } else home(); };
   }
 

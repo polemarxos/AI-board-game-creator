@@ -25,7 +25,7 @@ Partial Public Class MainForm
     Private hProgRow As Control
     Private hDiffPanel As FlowLayoutPanel
     Private hDiffRow As Control
-    Private hReport, hCards, hQueue As Button
+    Private hReport, hCards, hQueue, hPublish As Button
     Private hAskUnclear As CheckBox
     Private hProgFrac As Double
     Private hProgWhat As String = ""
@@ -104,7 +104,9 @@ Partial Public Class MainForm
         hReport = New Button() With {.Text = "📊 Play-test report", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
         AddHandler hCards.Click, Sub() HomeCards()
         AddHandler hReport.Click, Sub() HomeReport()
-        Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hCards, hReport)
+        hPublish = New Button() With {.Text = "🌍 Publish update", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hPublish.Click, Sub() HomePublish()
+        Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hCards, hReport, hPublish)
         hDiffPanel = New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(40, 0, 3, 6)}
         hDiffRow = Row(hDiffPanel)
         hDiffRow.Visible = False
@@ -170,7 +172,7 @@ Partial Public Class MainForm
             Dim src = proj.Sources()
             Dim books = src.Where(Function(f) BookExt.Contains(Path.GetExtension(f).ToLowerInvariant())).ToList()
             hFiles.Text = If(src.Count = 0, "No files yet.", "✔ " & String.Join(", ", src.Take(8).Select(Function(f) Path.GetFileName(f))) & If(src.Count > 8, " and " & (src.Count - 8) & " more", "") &
-                          If(books.Count = 0, "   ⚠ add the rulebook too", ""))
+                          If(books.Count = 0, If(src.Count > 0, "   (no rulebook file: the AI will look for rulebook pages among the photos)", "   ⚠ add the rulebook too"), ""))
             hFiles.ForeColor = If(books.Count = 0, Color.DarkOrange, Color.SeaGreen)
         Else
             hFiles.Text = "Make a new game first (＋ New game…)."
@@ -193,6 +195,8 @@ Partial Public Class MainForm
         hPhone.Enabled = has AndAlso Not busy AndAlso RulesReady()
         hStop.Enabled = busy
         hQueue.Enabled = Not busy
+        hPublish.Visible = S.AppUpdates <> "off"
+        hPublish.Enabled = has AndAlso Not busy AndAlso LatestApk() IsNot Nothing
         hCards.Enabled = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
         hReport.Enabled = has AndAlso Not busy AndAlso File.Exists(Path.Combine(If(proj?.Folder, ""), "autobuild", "playtest-report.txt"))
         If Not busy Then ShowDifferences()
@@ -382,8 +386,8 @@ Partial Public Class MainForm
 
     Private Async Sub HomeBuild(continueRun As Boolean)
         If proj Is Nothing OrElse hBusy IsNot Nothing Then Return
-        If Not proj.Sources().Any(Function(f) BookExt.Contains(Path.GetExtension(f).ToLowerInvariant())) Then
-            MessageBox.Show(Me, "Add the rulebook first (PDF, Word or text file): drop it on step 2.", "Build my game") : Return
+        If proj.Sources().Count = 0 Then
+            MessageBox.Show(Me, "Add the rulebook first (PDF, Word or text file, or photos of its pages): drop it on step 2.", "Build my game") : Return
         End If
         If Not ToolsReady() Then
             If MessageBox.Show(Me, "The tools that read PDFs and make the app are not installed yet (about 190 MB, once). Install them now?" & vbLf &
@@ -431,6 +435,7 @@ Partial Public Class MainForm
         lastApk = Nothing
         Await ab.RunAsync(from, hBusy.Token)
         lastApk = ab.ApkPath
+        LoadProjectFieldsVersion() ' the build may have raised the app version
         LoadMaker()
         RefreshCardImages()
         hResult.Text = If(ab.Success, "✔ Done! Computer players finished all the test games without problems.", "Done, but some test problems remain — see the log. Press 'Continue where it stopped' for more fix rounds.") &
@@ -438,6 +443,7 @@ Partial Public Class MainForm
                        If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook — see the list below.", "") &
                        If(ab.PlayWarnings.Count > 0, vbCrLf & "📊 The play-test report found " & ab.PlayWarnings.Count & " thing(s) worth a look.", "")
         hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
+        If S.UpdAuto AndAlso S.AppUpdates <> "off" AndAlso Not String.IsNullOrEmpty(ab.ApkPath) Then Await PublishLatest(True)
         Return If(ab.Success, "Built and tested.", "Built; some test problems remain.") &
                If(ab.RuleDifferences.Count > 0, " " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook.", "") &
                If(Not String.IsNullOrEmpty(ab.ApkPath), " The app is ready.", "")

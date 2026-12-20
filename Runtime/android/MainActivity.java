@@ -218,6 +218,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void lanClientSend(String msg) { lan.clientSend(msg); }
         @JavascriptInterface public void lanLeave() { lan.leave(); }
         @JavascriptInterface public void vibrate(int ms) { try { ((Vibrator) getSystemService(Context.VIBRATOR_SERVICE)).vibrate(ms); } catch (Throwable t) { } }
+        // ---- app updates (from the game maker's GitHub releases or own server) ----
+        @JavascriptInterface public String cfgValue(String k) { return cfg(k, ""); }
+        @JavascriptInterface public int appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable t) { return 0; }
+        }
+        @JavascriptInterface public void openUrl(final String url) {
+            runOnUiThread(new Runnable() { public void run() {
+                try { startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url))); } catch (Throwable t) { }
+            } });
+        }
+        /* GET without the browser's cross-site limits; answers window.BGS_HTTP(id, status, body) */
+        @JavascriptInterface public void httpGet(final String url, final String id) {
+            new Thread(new Runnable() { public void run() {
+                int status = 0; String body = "";
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(10000); c.setReadTimeout(15000);
+                    c.setRequestProperty("User-Agent", "BoardGameStudio-app");
+                    c.setRequestProperty("Accept", "application/json");
+                    status = c.getResponseCode();
+                    InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream();
+                    if (in != null) {
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
+                        while ((n = in.read(buf)) > 0 && bo.size() < 2000000) bo.write(buf, 0, n);
+                        in.close(); body = bo.toString("UTF-8");
+                    }
+                } catch (Throwable t) { body = String.valueOf(t.getMessage()); }
+                final String code = "window.BGS_HTTP&&BGS_HTTP(" + org.json.JSONObject.quote(id) + "," + status + "," + org.json.JSONObject.quote(body) + ")";
+                runOnUiThread(new Runnable() { public void run() { js(code); } });
+            } }).start();
+        }
         @JavascriptInterface public void voiceOn(boolean on) {
             try {
                 AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);

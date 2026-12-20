@@ -140,6 +140,10 @@ Public Module Program
                     For Each i In L : Console.WriteLine(i.ToString()) : Next
                     Return If(L.Any(Function(x) x.IsError), 1, 0)
 #If MONOCHECK Then
+                Case "--findpage"
+                    Dim rp As New RulebookPages(GameProject.Load(args(1)))
+                    Dim pg = rp.Find(args(2))
+                    Console.WriteLine(rp.Pages.Count & " page(s); found: " & If(pg Is Nothing, "(none)", pg.Label & " → " & pg.Image))
                 Case "--qr"
                     Using b = QrCode.Encode(args(1)).ToBitmap(8) : b.Save(args(2)) : End Using
                 Case "--random-designs"

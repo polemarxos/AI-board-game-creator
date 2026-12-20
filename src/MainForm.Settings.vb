@@ -13,6 +13,13 @@ Partial Public Class MainForm
     Private sOllama, sOnlineUrl, sOnlineModel, sKey As TextBox
     Private sCtx As NumericUpDown
     Private sUpdates As CheckBox
+    ' phone app updates
+    Private sAppUpd As ComboBox
+    Private sUpdRepo, sUpdToken, sUpdSsh, sUpdDir, sUpdUrl As TextBox
+    Private sUpdPort As NumericUpDown
+    Private sUpdAuto As CheckBox
+    Private grpUpdGit, grpUpdServer As Control
+    Private gAppUpd As GroupBox
     Private sProgress As ProgressBar
     Private grpLocal, grpOllama, grpOnline As GroupBox
     Private setupCts As CancellationTokenSource
@@ -107,13 +114,44 @@ Partial Public Class MainForm
         sUpdates = New CheckBox() With {.Text = "Check for a new version when the Studio starts", .AutoSize = True, .Margin = New Padding(3, 8, 3, 3)}
         gUp.Controls.Add(Row(sUpdates, MkBtn("Check now", Sub() CheckForUpdate(True)), Lbl("Version " & Updater.CurrentVersion.ToString(3))))
 
-        For Each g In {gUp, gAi, gTools}
+        ' ---------- phone app updates ----------
+        gAppUpd = New GroupBox() With {.Text = "Phone app updates (the apps you make check for a newer version and offer to install it)", .Dock = DockStyle.Top, .Padding = New Padding(8)}
+        sAppUpd = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 330}
+        sAppUpd.Items.AddRange({"Off", "GitHub releases (a public repository of yours)", "My own web server (uploaded with scp)"})
+        sUpdRepo = New TextBox() With {.Width = 260}
+        sUpdToken = New TextBox() With {.Width = 300, .UseSystemPasswordChar = True}
+        sUpdSsh = New TextBox() With {.Width = 220}
+        sUpdPort = New NumericUpDown() With {.Minimum = 1, .Maximum = 65535, .Width = 70, .Value = 22}
+        sUpdDir = New TextBox() With {.Width = 260}
+        sUpdUrl = New TextBox() With {.Width = 360}
+        sUpdAuto = New CheckBox() With {.Text = "Publish automatically every time a new app is made", .AutoSize = True, .Margin = New Padding(3, 8, 3, 3)}
+        Dim git As New FlowLayoutPanel() With {.Dock = DockStyle.Top, .AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False}
+        git.Controls.Add(Row(Lbl("Repository (owner/name):"), sUpdRepo, Lbl("Token:"), sUpdToken))
+        git.Controls.Add(Row(Lbl("Make the repository public (friends download from it). The token needs 'Contents: read and write' for it (GitHub → Settings → Developer settings → Fine-grained tokens). The repository needs at least one commit.")))
+        Dim srv As New FlowLayoutPanel() With {.Dock = DockStyle.Top, .AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False}
+        srv.Controls.Add(Row(Lbl("Login (user@host):"), sUpdSsh, Lbl("Port:"), sUpdPort, Lbl("Folder on the server:"), sUpdDir))
+        srv.Controls.Add(Row(Lbl("The same folder on the web:"), sUpdUrl, Lbl("e.g. https://myserver.com/games")))
+        srv.Controls.Add(Row(Lbl("The Studio uploads with scp using your SSH key (no password prompt) — 'ssh user@host' must work in a terminal. Any web server that serves the folder will do.")))
+        grpUpdGit = git : grpUpdServer = srv
+        AddHandler sAppUpd.SelectedIndexChanged, Sub()
+                                                    grpUpdGit.Visible = sAppUpd.SelectedIndex = 1
+                                                    grpUpdServer.Visible = sAppUpd.SelectedIndex = 2
+                                                    sUpdAuto.Visible = sAppUpd.SelectedIndex > 0
+                                                    SizeGroup(gAppUpd)
+                                                End Sub
+        gAppUpd.Controls.Add(Row(Lbl("Apps made from now on know where to look; apps made before must be installed once more. In-game, players see 'A new version is available'.")))
+        gAppUpd.Controls.Add(Row(sUpdAuto))
+        gAppUpd.Controls.Add(srv)
+        gAppUpd.Controls.Add(git)
+        gAppUpd.Controls.Add(Row(Lbl("Where:"), sAppUpd))
+
+        For Each g In {gAppUpd, gUp, gAi, gTools}
             tp.Controls.Add(g)
         Next
         tp.Controls.Add(Row(MkBtn("Save settings", AddressOf SaveSettingsTab, 150)))
         ' sizes of the group boxes follow their content
         AddHandler tp.Layout, Sub()
-                                  For Each g In {grpLocal, grpOllama, grpOnline, gTools, gAi, gUp}
+                                  For Each g In {grpLocal, grpOllama, grpOnline, gTools, gAi, gUp, gAppUpd}
                                       SizeGroup(g)
                                   Next
                               End Sub
@@ -214,6 +252,10 @@ Partial Public Class MainForm
         sProvider.SelectedIndex = If(S.OnlineProvider = "anthropic", 0, 1)
         sOnlineUrl.Text = S.OnlineUrl : sOnlineModel.Text = S.OnlineModel : sKey.Text = S.OnlineKey
         sUpdates.Checked = S.CheckUpdates
+        sAppUpd.SelectedIndex = Math.Max(0, Array.IndexOf({"off", "github", "server"}, S.AppUpdates))
+        sUpdRepo.Text = S.UpdRepo : sUpdToken.Text = S.UpdToken : sUpdSsh.Text = S.UpdSsh : sUpdPort.Value = Math.Max(1, Math.Min(65535, S.UpdPort))
+        sUpdDir.Text = S.UpdDir : sUpdUrl.Text = S.UpdUrl : sUpdAuto.Checked = S.UpdAuto
+        grpUpdGit.Visible = sAppUpd.SelectedIndex = 1 : grpUpdServer.Visible = sAppUpd.SelectedIndex = 2 : sUpdAuto.Visible = sAppUpd.SelectedIndex > 0
         ShowModelNote()
         ShowAiGroups()
     End Sub
@@ -233,6 +275,9 @@ Partial Public Class MainForm
         S.OnlineProvider = If(sProvider.SelectedIndex = 1, "openai", "anthropic")
         S.OnlineUrl = sOnlineUrl.Text.Trim() : S.OnlineModel = sOnlineModel.Text.Trim() : S.OnlineKey = sKey.Text.Trim()
         S.CheckUpdates = sUpdates.Checked
+        S.AppUpdates = {"off", "github", "server"}(Math.Max(0, sAppUpd.SelectedIndex))
+        S.UpdRepo = sUpdRepo.Text.Trim() : S.UpdToken = sUpdToken.Text.Trim() : S.UpdSsh = sUpdSsh.Text.Trim() : S.UpdPort = CInt(sUpdPort.Value)
+        S.UpdDir = sUpdDir.Text.Trim() : S.UpdUrl = sUpdUrl.Text.Trim() : S.UpdAuto = sUpdAuto.Checked
         S.Save()
         If oldModel <> S.LocalModelId OrElse oldMode <> S.AiMode Then Ai.Unload()
         If oldBackend <> S.LocalBackend Then Log("The new 'Runs on' choice is used after the Studio is restarted.")

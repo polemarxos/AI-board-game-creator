@@ -33,6 +33,15 @@ Public Class AppSettings
     Public Property CheckUpdates As Boolean = True
     ' when the rulebook is unclear: True = the Studio asks (when someone is there), False = the AI decides and goes on
     Public Property AskWhenUnclear As Boolean = True
+    ' phone app updates: off | github (releases of a repository) | server (your own web server, uploaded with scp)
+    Public Property AppUpdates As String = "off"
+    Public Property UpdRepo As String = ""          ' owner/repo
+    Public Property UpdTokenProtected As String = "" ' GitHub token, encrypted for this Windows user
+    Public Property UpdSsh As String = ""           ' user@host
+    Public Property UpdPort As Integer = 22
+    Public Property UpdDir As String = ""           ' folder on the server
+    Public Property UpdUrl As String = ""           ' the same folder on the web, e.g. https://example.com/games
+    Public Property UpdAuto As Boolean = False      ' publish after every new app
     Public Property SkipVersion As String = ""
 
     Public Shared Function IsAscii(s As String) As Boolean
@@ -150,6 +159,9 @@ Public Class AppSettings
                 s.FirstRunDone = Bool(d, "firstRunDone", False)
                 s.CheckUpdates = Bool(d, "checkUpdates", True)
                 s.AskWhenUnclear = Bool(d, "askWhenUnclear", True)
+                s.AppUpdates = Json.Str(d, "appUpdates", "off") : s.UpdRepo = Json.Str(d, "updRepo") : s.UpdTokenProtected = Json.Str(d, "updToken")
+                s.UpdSsh = Json.Str(d, "updSsh") : s.UpdPort = CInt(Json.Num(d, "updPort", 22)) : s.UpdDir = Json.Str(d, "updDir") : s.UpdUrl = Json.Str(d, "updUrl")
+                s.UpdAuto = Bool(d, "updAuto", False)
                 s.SkipVersion = Json.Str(d, "skipVersion")
                 Dim r = Json.Arr(Json.GetV(d, "recent"))
                 If r IsNot Nothing Then s.Recent = r.Select(Function(x) CStr(x)).Where(Function(x) Directory.Exists(x)).ToList()
@@ -171,9 +183,28 @@ Public Class AppSettings
                             "ollamaUrl", OllamaUrl, "ollamaModel", OllamaModel, "ollamaContext", CDbl(OllamaContext),
                             "onlineProvider", OnlineProvider, "onlineUrl", OnlineUrl, "onlineModel", OnlineModel, "onlineKey", OnlineKeyProtected,
                             "lastProject", LastProject, "playtestPort", CDbl(PlaytestPort), "advanced", Advanced, "firstRunDone", FirstRunDone,
-                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
+                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "appUpdates", AppUpdates, "updRepo", UpdRepo, "updToken", UpdTokenProtected,
+                            "updSsh", UpdSsh, "updPort", CDbl(UpdPort), "updDir", UpdDir, "updUrl", UpdUrl, "updAuto", UpdAuto, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
         File.WriteAllText(FilePath, Json.Stringify(d))
     End Sub
+
+    Public Property UpdToken As String
+        Get
+            Return SecretBox.Unprotect(UpdTokenProtected)
+        End Get
+        Set(value As String)
+            UpdTokenProtected = SecretBox.Protect(value)
+        End Set
+    End Property
+
+    ''' <summary>Where the phone apps look for a newer version (written into each app; empty = they don't look).</summary>
+    Public Function UpdateSourceFor(gameId As String) As String
+        Select Case AppUpdates
+            Case "github" : Return If(UpdRepo.Contains("/"), "github:" & UpdRepo.Trim().Trim("/"c), "")
+            Case "server" : Return If(UpdUrl.StartsWith("http"), UpdUrl.Trim().TrimEnd("/"c) & "/" & gameId & ".json", "")
+        End Select
+        Return ""
+    End Function
 
     ''' <summary>The online AI key, decrypted (Windows keeps it locked to this user account).</summary>
     Public Property OnlineKey As String

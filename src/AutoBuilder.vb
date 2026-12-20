@@ -110,7 +110,9 @@ Public Class AutoBuilder
             Say("━━ " & (i + 1) & ". " & StageNames(i))
             Try
                 Select Case i
-                    Case 0 : Await Task.Run(Sub() ReadManuals(), ct)
+                    Case 0
+                        Await Task.Run(Sub() ReadManuals(), ct)
+                        Await ReadWithEyes()
                     Case 1
                         ' a different rulebook: the old decisions about unclear rules no longer apply
                         If oldManual IsNot Nothing AndAlso File.Exists(WorkFile("manual.txt")) AndAlso File.ReadAllText(WorkFile("manual.txt")) <> oldManual Then File.Delete(WorkFile("decisions.txt"))
@@ -120,6 +122,18 @@ Public Class AutoBuilder
                     Case 3 : Await WriteRules()
                     Case 4 : Await TestAndFix()
                     Case 5
+                        ' an app was made before with other rules: this one gets a higher version, so phones install it as an update
+                        If Directory.Exists(P.OutDir) Then
+                            Dim prev = Directory.GetFiles(P.OutDir, "*.apk").OrderByDescending(Function(f) File.GetLastWriteTimeUtc(f)).FirstOrDefault()
+                            If prev IsNot Nothing AndAlso (Not File.Exists(prev & ".rules") OrElse File.ReadAllText(prev & ".rules").Trim() <> AndroidBuilder.RulesHash(P)) Then
+                                P.VersionCode += 1
+                                Dim parts = P.VersionName.Split("."c)
+                                Dim last As Integer
+                                If parts.Length >= 2 AndAlso Integer.TryParse(parts(parts.Length - 1), last) Then parts(parts.Length - 1) = (last + 1).ToString() : P.VersionName = String.Join(".", parts)
+                                P.Save()
+                                Say("New app version " & P.VersionName & " (" & P.VersionCode & ").")
+                            End If
+                        End If
                         StepTo(0.05, "building the Android app")
                         Await Task.Run(Sub() ApkPath = New AndroidBuilder(S, P) With {.Log = Log}.Build(), ct)
                 End Select
@@ -161,7 +175,12 @@ Public Class AutoBuilder
                     Dim pagesDir = Path.Combine(P.ExtractedDir, baseName & "-pages")
                     If Not Directory.Exists(pagesDir) OrElse Directory.GetFiles(pagesDir, "page-*.png").Length = 0 Then pt.RenderPages(f, pagesDir, 150)
                     If txt.Replace("=== page ===", "").Trim().Length < 200 Then
-                        If S.TesseractPath <> "" AndAlso File.Exists(S.TesseractPath) Then
+                        If Engine IsNot Nothing AndAlso Engine.CanSee Then
+                            ' the AI reads the scanned pages itself (better than OCR, also Greek) — see ReadWithEyes
+                            Say("  The PDF has almost no text (scanned) — the AI will read its pages.")
+                            scannedBooks.Add(baseName)
+                            txt = ""
+                        ElseIf S.TesseractPath <> "" AndAlso File.Exists(S.TesseractPath) Then
                             Say("  The PDF has almost no text (scanned) — reading it with OCR…")
                             Dim o As New StringBuilder()
                             For Each pg In Directory.GetFiles(pagesDir, "page-*.png").OrderBy(Function(x) x)
@@ -191,11 +210,95 @@ Public Class AutoBuilder
                 sb.AppendLine("##### " & Path.GetFileName(f)).AppendLine(txt).AppendLine()
             End If
         Next
-        If sb.Length < 100 Then Throw New Exception("No rulebook text was found. Add the rulebook (PDF, DOCX or TXT) in '2 · Rulebook and pictures'.")
         File.WriteAllText(WorkFile("pagetext.json"), Json.Stringify(pageText, False))
         File.WriteAllText(WorkFile("manual.txt"), sb.ToString())
         Say("Rulebook text: " & sb.Length & " characters.")
     End Sub
+
+    ''' <summary>Scanned PDFs whose pages the AI reads (set by ReadManuals).</summary>
+    Private ReadOnly scannedBooks As New List(Of String)
+    Private Shared ReadOnly PictureExts As String() = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif", ".tif", ".tiff"}
+    Private Const PageSchema As String = "{""type"":""object"",""properties"":{""rules"":{""type"":""boolean""},""text"":{""type"":""string""}},""required"":[""rules"",""text""]}"
+
+    ''' <summary>The AI reads rulebook pages from pictures: pages of scanned PDFs, and photos of rulebook pages among the
+    ''' added pictures (card photos are left for the pictures step). Results are kept in autobuild\photo-pages.json.</summary>
+    Private Async Function ReadWithEyes() As Task
+        Dim cacheFile = WorkFile("photo-pages.json")
+        Dim cache = If(File.Exists(cacheFile), Json.Obj(Json.Parse(File.ReadAllText(cacheFile))), New Dictionary(Of String, Object))
+        Dim pageText = If(File.Exists(WorkFile("pagetext.json")), Json.Obj(Json.Parse(File.ReadAllText(WorkFile("pagetext.json")))), New Dictionary(Of String, Object))
+        Dim todo As New List(Of Tuple(Of String, String)) ' picture, scanned book (or "" for a photo)
+        For Each bn In scannedBooks
+            Dim dir = Path.Combine(P.ExtractedDir, bn & "-pages")
+            If Directory.Exists(dir) Then
+                For Each pg In Directory.GetFiles(dir, "page-*.png").OrderBy(Function(x) x) : todo.Add(Tuple.Create(pg, bn)) : Next
+            End If
+        Next
+        For Each f In P.Sources().Where(Function(x) PictureExts.Contains(Path.GetExtension(x).ToLowerInvariant()))
+            todo.Add(Tuple.Create(f, ""))
+        Next
+        Dim sb As New StringBuilder()
+        If todo.Count > 0 AndAlso Engine.CanSee Then
+            Say("The AI looks for rulebook pages among " & todo.Count & " picture(s)…")
+            Dim k = 0
+            For Each t In todo
+                ct.ThrowIfCancellationRequested()
+                k += 1
+                StepTo(0.2 + 0.75 * (k - 1) / todo.Count, "reading picture " & k & " of " & todo.Count)
+                Dim key = Path.GetFileName(t.Item1) & "|" & New FileInfo(t.Item1).Length
+                Dim entry = Json.Obj(Json.GetV(cache, key))
+                If entry Is Nothing Then
+                    Dim txt As String = "", said As Boolean
+                    Try
+                        ' JSON answer (forced by a grammar): free text from a small model can run away
+                        Dim ans = Await Engine.AskAsync("You read pictures of board game rulebooks. Answer only with JSON.",
+                            "Is this picture mainly a page of written game rules (paragraphs of text)? If yes, set ""rules"": true and write ALL of its text in ""text"", exactly as printed, " &
+                            "in its own language, keeping headings and lists. If it is mainly cards, a board, components or artwork, set ""rules"": false and ""text"": """". " &
+                            "Reply {""rules"": true|false, ""text"": ""…""}.",
+                            PageSchema, t.Item1, Token, ct)
+                        Dim j = Json.Obj(Json.Parse(Ai.ExtractJson(ans)))
+                        said = Json.GetV(j, "rules") IsNot Nothing AndAlso CBool(Json.GetV(j, "rules"))
+                        txt = Regex.Replace(Json.Str(j, "text"), "[\x00-\x08\x0B\x0C\x0E-\x1F]", "").Trim()
+                    Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                        Say("  could not read " & Path.GetFileName(t.Item1) & ": " & ex.Message) : Continue For
+                    End Try
+                    ' a rules page has real words on it
+                    Dim isRules = said AndAlso txt.Count(Function(ch) Char.IsLetter(ch)) >= 60
+                    entry = Json.NewObj("rules", isRules, "text", If(isRules, txt, ""), "book", t.Item2)
+                    cache(key) = entry
+                    File.WriteAllText(cacheFile, Json.Stringify(cache, False))
+                End If
+                If Json.GetV(entry, "rules") IsNot Nothing AndAlso CBool(Json.GetV(entry, "rules")) Then
+                    sb.AppendLine("##### " & Path.GetFileName(t.Item1) & " (read from the picture)").AppendLine(Json.Str(entry, "text")).AppendLine()
+                    ' a page full of rules text is not a card sheet (the pictures step skips it)
+                    If t.Item2 <> "" AndAlso pageText.ContainsKey(t.Item2) Then
+                        Dim counts = Json.Arr(pageText(t.Item2))
+                        Dim n = CInt(Regex.Match(Path.GetFileNameWithoutExtension(t.Item1), "\d+").Value)
+                        If counts IsNot Nothing AndAlso n - 1 < counts.Count Then counts(n - 1) = CDbl(Math.Max(1000, Json.Str(entry, "text").Length))
+                    End If
+                End If
+            Next
+            File.WriteAllText(WorkFile("pagetext.json"), Json.Stringify(pageText, False))
+            If sb.Length > 0 Then Say("The AI read " & sb.ToString().Split(New String() {"##### "}, StringSplitOptions.RemoveEmptyEntries).Length & " rulebook page(s) from pictures.")
+        ElseIf scannedBooks.Count > 0 Then
+            Say("  The PDF is scanned and this AI cannot read pictures: choose a model that reads pictures, or install Tesseract OCR (Settings).")
+        End If
+        Dim manual = If(File.Exists(WorkFile("manual.txt")), File.ReadAllText(WorkFile("manual.txt")), "") & sb.ToString()
+        If manual.Trim().Length < 100 Then Throw New Exception("No rulebook text was found. Add the rulebook (PDF, Word or text file, or photos of its pages) on step 2.")
+        File.WriteAllText(WorkFile("manual.txt"), manual)
+    End Function
+
+    ''' <summary>Pictures the AI found to be rulebook pages (not cards).</summary>
+    Private Function RulebookPhotos() As List(Of String)
+        Dim L As New List(Of String)
+        Dim cacheFile = WorkFile("photo-pages.json")
+        If Not File.Exists(cacheFile) Then Return L
+        Dim cache = Json.Obj(Json.Parse(File.ReadAllText(cacheFile)))
+        For Each f In P.Sources().Where(Function(x) PictureExts.Contains(Path.GetExtension(x).ToLowerInvariant()))
+            Dim e = Json.Obj(Json.GetV(cache, Path.GetFileName(f) & "|" & New FileInfo(f).Length))
+            If e IsNot Nothing AndAlso Json.GetV(e, "rules") IsNot Nothing AndAlso CBool(Json.GetV(e, "rules")) Then L.Add(f)
+        Next
+        Return L
+    End Function
 
     ' ============================== 2. understand ==============================
     Private ReadOnly Property Budget As Integer
@@ -312,7 +415,8 @@ Public Class AutoBuilder
         Dim exts = {".png", ".jpg", ".jpeg", ".bmp", ".webp", ".gif", ".tif", ".tiff"}
         Dim pageText = If(File.Exists(WorkFile("pagetext.json")), Json.Obj(Json.Parse(File.ReadAllText(WorkFile("pagetext.json")))), New Dictionary(Of String, Object))
         Dim candidates As New List(Of Tuple(Of String, String)) ' file, kind (photo/page/embedded)
-        For Each f In P.Sources().Where(Function(x) exts.Contains(Path.GetExtension(x).ToLowerInvariant())) : candidates.Add(Tuple.Create(f, "photo")) : Next
+        Dim rulePhotos = RulebookPhotos()
+        For Each f In P.Sources().Where(Function(x) exts.Contains(Path.GetExtension(x).ToLowerInvariant()) AndAlso Not rulePhotos.Contains(x)) : candidates.Add(Tuple.Create(f, "photo")) : Next
         For Each kv In pageText
             Dim counts = Json.Arr(kv.Value)
             Dim dir = Path.Combine(P.ExtractedDir, kv.Key & "-pages")
@@ -429,10 +533,14 @@ Public Class AutoBuilder
 
         ' --- cover and in-app rulebook pages ---
         Dim firstPdf = P.Sources().FirstOrDefault(Function(f) Path.GetExtension(f).ToLowerInvariant() = ".pdf")
-        If firstPdf IsNot Nothing Then
-            Dim bn = Regex.Replace(Path.GetFileNameWithoutExtension(firstPdf), "[^\w\-]+", "_")
-            Dim pagesDir = Path.Combine(P.ExtractedDir, bn & "-pages")
-            Dim pages = If(Directory.Exists(pagesDir), Directory.GetFiles(pagesDir, "page-*.png").OrderBy(Function(x) x).ToList(), New List(Of String))
+        If firstPdf IsNot Nothing OrElse rulePhotos.Count > 0 Then
+            Dim pages As New List(Of String)
+            If firstPdf IsNot Nothing Then
+                Dim bn = Regex.Replace(Path.GetFileNameWithoutExtension(firstPdf), "[^\w\-]+", "_")
+                Dim pagesDir = Path.Combine(P.ExtractedDir, bn & "-pages")
+                If Directory.Exists(pagesDir) Then pages.AddRange(Directory.GetFiles(pagesDir, "page-*.png").OrderBy(Function(x) x))
+            End If
+            pages.AddRange(rulePhotos.OrderBy(Function(x) x)) ' photos of rulebook pages also go into the app's rulebook
             If pages.Count > 0 AndAlso Not File.Exists(Path.Combine(P.ImgDir, "cover.jpg")) Then
                 Using b = ImageTools.Load(pages(0)), fit = ImageTools.Fit(b, 1200, 1600) : ImageTools.Save(fit, Path.Combine(P.ImgDir, "cover.jpg"), 85) : End Using
             End If

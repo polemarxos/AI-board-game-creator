@@ -34,12 +34,23 @@ Partial Public Class MainForm
             Else
                 hDiffPanel.Controls.Add(Row(head))
             End If
+            Dim book As RulebookPages = Nothing
+            Try
+                book = New RulebookPages(proj)
+            Catch
+            End Try
             For Each l In lines.Take(15)
                 Dim line = l
                 Dim fix = MkBtn("Fix this", Sub() FixDifferences(New List(Of String) From {line}))
                 Dim ignore = MkBtn("Not a problem", Sub() IgnoreDifference(line))
-                Dim t As New Label() With {.AutoSize = True, .MaximumSize = New Size(820, 0), .Text = "• " & line, .Margin = New Padding(3, 7, 6, 3)}
-                hDiffPanel.Controls.Add(Row(t, fix, ignore))
+                Dim t As New Label() With {.AutoSize = True, .MaximumSize = New Size(760, 0), .Text = "• " & line, .Margin = New Padding(3, 7, 6, 3)}
+                Dim pg = book?.Find(RulebookPages.BookPart(line))
+                If pg IsNot Nothing Then
+                    Dim bk = book
+                    hDiffPanel.Controls.Add(Row(t, MkBtn("📖 Page", Sub() bk.Show(Me, pg, RulebookPages.BookPart(line))), fix, ignore))
+                Else
+                    hDiffPanel.Controls.Add(Row(t, fix, ignore))
+                End If
             Next
         End If
         hDiffPanel.ResumeLayout()
@@ -183,7 +194,7 @@ Partial Public Class MainForm
     Private Function QueueState(folder As String) As String
         Try
             Dim p = GameProject.Load(folder)
-            If Not p.Sources().Any(Function(f) BookExt.Contains(Path.GetExtension(f).ToLowerInvariant())) Then Return "no rulebook"
+            If p.Sources().Count = 0 Then Return "no rulebook"
             Dim fm = New AutoBuilder(S, p).FirstMissingStage()
             If fm = 0 Then Return "not started"
             Dim appMade = Directory.Exists(p.OutDir) AndAlso Directory.GetFiles(p.OutDir, "*.apk").Length > 0
@@ -217,8 +228,23 @@ Partial Public Class MainForm
             panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(700, 0), .Font = New Font("Segoe UI", 10),
                 .Text = "The AI found rules the rulebook does not make clear. Choose what the game should do (the AI's guess is already chosen), or type your own answer."})
             Dim boxes As New List(Of ComboBox)
+            Dim book As RulebookPages = Nothing
+            Try
+                If proj IsNot Nothing Then book = New RulebookPages(proj)
+            Catch
+            End Try
             For Each q In qs
-                panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(700, 0), .Font = New Font("Segoe UI", 10, FontStyle.Bold), .Margin = New Padding(3, 12, 3, 2), .Text = q.Question})
+                Dim ql As New Label() With {.AutoSize = True, .MaximumSize = New Size(600, 0), .Font = New Font("Segoe UI", 10, FontStyle.Bold), .Margin = New Padding(3, 12, 3, 2), .Text = q.Question}
+                Dim hint = q.Question & " " & String.Join(" ", q.Options)
+                Dim pg = book?.Find(hint)
+                If pg IsNot Nothing Then
+                    Dim bk = book
+                    Dim pb As New Button() With {.Text = "📖 Page", .AutoSize = True, .Margin = New Padding(8, 8, 3, 2)}
+                    AddHandler pb.Click, Sub() bk.Show(dlg, pg, q.Question)
+                    panel.Controls.Add(Row(ql, pb))
+                Else
+                    panel.Controls.Add(ql)
+                End If
                 Dim cb As New ComboBox() With {.Width = 680, .DropDownStyle = ComboBoxStyle.DropDown, .Font = New Font("Segoe UI", 10)}
                 For Each o In q.Options : cb.Items.Add(If(o = q.Guess, o & "   (the AI's guess)", o)) : Next
                 cb.SelectedIndex = Math.Max(0, q.Options.IndexOf(q.Guess))
@@ -293,5 +319,76 @@ Partial Public Class MainForm
             ErrorLog.Problem("import", ex)
             MessageBox.Show(Me, "The game could not be imported: " & ex.Message, "Import")
         End Try
+    End Sub
+
+    ' ============================== publish (phone app updates) ==============================
+    Private Async Sub HomePublish()
+        Await PublishLatest(False)
+    End Sub
+
+    ''' <summary>Uploads the newest app of the open game to GitHub or the own server (Settings → Phone app updates).</summary>
+    Private Async Function PublishLatest(auto As Boolean) As Threading.Tasks.Task
+        If proj Is Nothing Then Return
+        Dim pub As New AppPublisher(S, proj) With {.Log = AddressOf Log}
+        Dim pr = pub.Problem()
+        If pr <> "" Then
+            If Not auto Then MessageBox.Show(Me, pr, "Publish update")
+            Return
+        End If
+        Dim apk = LatestApk()
+        If apk Is Nothing Then
+            If Not auto Then MessageBox.Show(Me, "There is no app yet: build the game first.", "Publish update")
+            Return
+        End If
+        If AppOlderThanRules() AndAlso Not auto Then
+            MessageBox.Show(Me, "The rules changed after this app was made. Press 📱 Send to my phone first (it makes the new app), then publish.", "Publish update") : Return
+        End If
+        Dim ownBusy = hBusy Is Nothing
+        If ownBusy Then BeginBusy("Publishing " & proj.Name & "…")
+        hProgWhat = "uploading the app"
+        Try
+            Dim url = Await pub.PublishAsync(apk, "Version " & proj.VersionName)
+            File.WriteAllText(Path.Combine(proj.Folder, "published.json"), Json.Stringify(Json.NewObj("versionCode", CDbl(proj.VersionCode), "versionName", proj.VersionName, "url", url, "date", Date.Now.ToString("s"))))
+            Log("🌍 Published " & proj.Name & " " & proj.VersionName & " → " & url)
+            If Not auto Then
+                ShowDownloadLink(url)
+            Else
+                hResult.Text &= vbCrLf & "🌍 Published: phones with the app will be offered this version."
+            End If
+        Catch ex As Exception
+            ErrorLog.Problem("publish", ex)
+            Log("✖ Publish: " & ex.Message)
+            If Not auto Then MessageBox.Show(Me, "The app could not be published: " & ex.Message, "Publish update", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Finally
+            If ownBusy Then EndBusy()
+        End Try
+    End Function
+
+    ''' <summary>The download link with a QR code: friends install the app from it once; after that the app updates itself.</summary>
+    Private Sub ShowDownloadLink(url As String)
+        Using dlg As New Form() With {.Text = "Published — " & proj.Name, .Size = New Size(560, 600), .StartPosition = FormStartPosition.CenterParent, .FormBorderStyle = FormBorderStyle.FixedDialog,
+                                      .MaximizeBox = False, .MinimizeBox = False}
+            Dim info As New Label() With {.Dock = DockStyle.Top, .Height = 70, .Padding = New Padding(10), .Font = New Font("Segoe UI", 10),
+                                          .Text = "Phones that already have this game's app will offer the new version. Friends can install it the first time from this link or QR code:"}
+            Dim pic As New PictureBox() With {.Dock = DockStyle.Fill, .SizeMode = PictureBoxSizeMode.CenterImage}
+            Try
+                pic.Image = QrCode.Encode(url).ToBitmap(6)
+            Catch
+            End Try
+            Dim link As New TextBox() With {.Dock = DockStyle.Bottom, .ReadOnly = True, .Text = url, .Font = New Font("Segoe UI", 10)}
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 46, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            Dim close As New Button() With {.Text = "Close", .Size = New Size(100, 32), .DialogResult = DialogResult.Cancel}
+            Dim copy As New Button() With {.Text = "Copy link", .Size = New Size(110, 32)}
+            AddHandler copy.Click, Sub()
+                                       Try
+                                           Clipboard.SetText(url)
+                                       Catch
+                                       End Try
+                                   End Sub
+            bottom.Controls.Add(close) : bottom.Controls.Add(copy)
+            dlg.CancelButton = close
+            dlg.Controls.Add(pic) : dlg.Controls.Add(link) : dlg.Controls.Add(bottom) : dlg.Controls.Add(info)
+            dlg.ShowDialog(Me)
+        End Using
     End Sub
 End Class
