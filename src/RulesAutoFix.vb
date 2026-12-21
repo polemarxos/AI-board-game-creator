@@ -22,7 +22,6 @@ Public NotInheritable Class RulesAutoFix
         Dim names = RulesValidator.NamesOf(g)
         Dim zones = If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object)).Select(Function(z) Json.Str(Json.Obj(z), "id")).Where(Function(z) z <> "").ToList()
         Dim procs = If(Json.Obj(Json.GetV(g, "procs")), New Dictionary(Of String, Object)).Keys.ToList()
-        Dim pvars = If(Json.Obj(Json.GetV(g, "playerVars")), New Dictionary(Of String, Object)).Keys.ToList()
         Dim changed = 0
 
         ' 1. unknown bare names in expressions
@@ -31,11 +30,8 @@ Public NotInheritable Class RulesAutoFix
             If names.Contains(bad) Then Continue For
             ' a player value used without a player: "tokens" → "me.tokens"
             Dim target = Closest(bad, names.Where(Function(x) Not {"true", "false", "null"}.Contains(x)))
+            ' (a player value written without its player is left for the AI: "me." would be wrong inside p => …)
             Dim repl As String = target
-            If target Is Nothing Then
-                Dim pv = Closest(bad, pvars)
-                If pv IsNot Nothing Then repl = "me." & pv
-            End If
             If repl Is Nothing Then Continue For
             Dim n = ReplaceInExpressions(g, bad, repl)
             If n > 0 Then changed += n : done.Add("'" & bad & "' → '" & repl & "' (" & n & " place" & If(n = 1, "", "s") & ")")

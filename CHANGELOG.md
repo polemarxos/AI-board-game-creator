@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.13.0 — checked and tidied
+- **Rules (advanced) → Fix problems / Change… no longer overflow the AI's memory** on big games: they now use the same
+  size-safe way as the automatic build (long rules are changed by small edits).
+- **Safer signing keys:** new games get a random 20-character key password (before it was the game's short name + the
+  year, easy to guess). Games you already have keep their key and password. The *Make the app* page no longer shows the
+  password on screen.
+- **Home screen:** the "may differ from the rulebook" list keeps every item's buttons on the right and no longer cuts
+  off the last items; the *My games* strip fits the window width without an extra scroll bar; the *Table* choice shows
+  its whole text; tooltips explain every main button.
+- **Check the cards:** long card texts wrap instead of being cut, and the text column uses the window's width.
+- **Rulebook and pictures page:** the file list has its intended width (it was squeezed to a narrow strip) and its
+  title is no longer cut.
+- **Make your game / Cut out cards:** the boxes leave room for bigger text, so the last choice ("Dice: push your luck")
+  and its help are no longer cut off.
+- Quick fixes without the AI no longer guess "me.…" for a player value written alone (that can be wrong inside
+  `p => …`); the AI handles that case. A Gemini model typed as "models/…" also works.
+
 ## 1.12.0 — faster and fewer problems
 - **Online AI: Google Gemini** (Settings → AI → Service). A free key from Google AI Studio works (*Get a free Gemini
   key…*). The Studio picks Google's newest stable Flash model by itself, reads pictures, and waits and tries again when

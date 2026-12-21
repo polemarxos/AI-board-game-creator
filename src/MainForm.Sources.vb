@@ -16,14 +16,21 @@ Partial Public Class MainForm
 
     Private Function BuildSourcesTab() As TabPage
         Dim tp As New TabPage("2 · Rulebook and pictures") With {.Padding = New Padding(8)}
-        Dim split As New SplitContainer() With {.Dock = DockStyle.Fill, .SplitterDistance = 340, .FixedPanel = FixedPanel.Panel1}
+        Dim split As New SplitContainer() With {.Dock = DockStyle.Fill, .FixedPanel = FixedPanel.Panel1}
+        ' the list's width can only be set once the page has its real size (before that it is cut to the small default size)
+        Dim sized = False
+        AddHandler split.SizeChanged, Sub()
+                                          If sized OrElse split.Width < 700 Then Return
+                                          sized = True
+                                          Try : split.SplitterDistance = 300 : Catch : End Try
+                                      End Sub
         srcList = New ListBox() With {.Dock = DockStyle.Fill, .IntegralHeight = False, .HorizontalScrollbar = True}
         AddHandler srcList.SelectedIndexChanged, Sub() ShowSource()
         AddHandler srcList.DoubleClick, Sub() If SelSource() IsNot Nothing Then OpenPath(SelSource())
         Dim left As New Panel() With {.Dock = DockStyle.Fill}
         left.Controls.Add(srcList)
         left.Controls.Add(Row(MkBtn("Add files…", AddressOf AddSources), MkBtn("Remove", AddressOf RemoveSource), MkBtn("Folder", Sub() OpenPath(proj.SourcesDir))))
-        left.Controls.Add(New Label() With {.Text = "Rulebooks (PDF, DOCX, TXT), card sheets, photos, ZIP files:", .Dock = DockStyle.Top, .Height = 22})
+        left.Controls.Add(New Label() With {.Text = "Rulebooks (PDF, DOCX, TXT), card sheets, photos, ZIP files:", .Dock = DockStyle.Top, .Height = 40})
         split.Panel1.Controls.Add(left)
 
         srcDpi = New NumericUpDown() With {.Minimum = 72, .Maximum = 600, .Value = 200, .Width = 70}

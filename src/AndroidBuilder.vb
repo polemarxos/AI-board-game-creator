@@ -163,7 +163,7 @@ Public Class AndroidBuilder
         Dim ksReal = If(Path.IsPathRooted(p.KeystoreFile), p.KeystoreFile, Path.Combine(p.Folder, p.KeystoreFile))
         Dim ks = Path.Combine(b, "release.keystore")
         If File.Exists(ksReal) Then File.Copy(ksReal, ks, True)
-        If p.KeyPass = "" Then p.KeyPass = GameProject.Slug(p.Name) & Date.Now.Year.ToString() : p.Save()
+        If p.KeyPass = "" Then p.KeyPass = If(File.Exists(ks), GameProject.Slug(p.Name) & Date.Now.Year.ToString(), GameProject.NewKeyPass()) : p.Save()
         If Not File.Exists(ks) Then
             If t.Keytool = "" Then Throw New Exception("keytool not found in the Java folder.")
             Say("Creating the signing key " & Path.GetFileName(ks) & " — keep it: updates must be signed with the same key.")

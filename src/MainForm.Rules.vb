@@ -293,6 +293,39 @@ Partial Public Class MainForm
         End Try
     End Function
 
+    ''' <summary>Changes the rules in the editor with the AI. Long rules are changed by small edits (the same way as the
+    ''' automatic build), so a big game never overflows the AI's memory. Returns the new rules text, or Nothing.</summary>
+    Private Async Function EditRulesWithAi(task As String, title As String) As Threading.Tasks.Task(Of String)
+        Dim eng = Await GetEngine()
+        If eng Is Nothing Then Return Nothing
+        olCts = New CancellationTokenSource()
+        olOut.Clear()
+        Dim pending As New StringBuilder()
+        Dim tm As New System.Windows.Forms.Timer() With {.Interval = 250}
+        AddHandler tm.Tick, Sub()
+                                Dim s1 As String
+                                SyncLock pending : s1 = pending.ToString() : pending.Clear() : End SyncLock
+                                If s1.Length > 0 Then olOut.AppendText(s1.Replace(vbLf, vbCrLf))
+                            End Sub
+        tm.Start()
+        Log("▶ " & title & " with " & eng.Name)
+        SetStatus(title & "…")
+        Try
+            Dim ab = NewBuilder(eng)
+            ab.Token = Sub(tok)
+                           SyncLock pending : pending.Append(tok) : End SyncLock
+                       End Sub
+            Return Await ab.EditRulesAsync(ed.Text, task, olCts.Token)
+        Catch ex As OperationCanceledException
+            Log("Stopped.") : Return Nothing
+        Catch ex As Exception
+            Log("✖ AI: " & ex.Message) : MessageBox.Show(Me, ex.Message, "AI") : Return Nothing
+        Finally
+            tm.Stop() : tm.Dispose()
+            SetStatus(title & " finished")
+        End Try
+    End Function
+
     Private Async Sub DraftRules()
         Dim rb = RulebookText()
         If rb.Trim() = "" Then MessageBox.Show(Me, "Tick at least one rulebook text (Sources → Extract text first).") : Return
@@ -315,11 +348,15 @@ Partial Public Class MainForm
             Dim errs = ValidateRules().Where(Function(i) i.IsError).ToList()
             If errs.Count = 0 Then Log("✔ The draft passes the rules check. Next: Playtest → Automatic test, then play it yourself.") : Return
             Log("Fix round " & round & ": " & errs.Count & " problem(s)")
-            Dim res = Await AskOllama(RulesPrompt.Fix(ed.Text, String.Join(vbLf, errs.Take(40)), proj.Notes), "Fixing problems (round " & round & ")")
+            Dim res = Await EditRulesWithAi(FixTask(String.Join(vbLf, errs.Take(40))), "Fixing problems (round " & round & ")")
             If res Is Nothing Then Return
             SetEditor(res, True)
         Next
         ValidateRules()
+    End Function
+
+    Private Function FixTask(problems As String) As String
+        Return "This game definition has problems. Fix them." & If(proj.Notes <> "", vbLf & "Designer notes: " & proj.Notes, "") & vbLf & vbLf & "=== PROBLEMS ===" & vbLf & problems
     End Function
 
     Private Async Sub FixRules()
@@ -330,7 +367,7 @@ Partial Public Class MainForm
         If extra <> "" Then problems &= vbLf & "The designer says: " & extra
         If problems.Trim() = "" Then MessageBox.Show(Me, "No problems found to fix. Describe what is wrong with 'Change…'.") : Return
         SaveAll(False)
-        Dim res = Await AskOllama(RulesPrompt.Fix(ed.Text, problems, proj.Notes), "Fixing the rules")
+        Dim res = Await EditRulesWithAi(FixTask(problems), "Fixing the rules")
         If res IsNot Nothing Then SetEditor(res, True) : Await AutoFix()
     End Sub
 
@@ -338,7 +375,7 @@ Partial Public Class MainForm
         Dim req = Ask("Change the rules", "What should change? (e.g. 'Add the 2-player variant from page 7', 'The Baron card should…')", "", True)
         If req.Trim() = "" Then Return
         SaveAll(False)
-        Dim res = Await AskOllama(RulesPrompt.Change(ed.Text, req), "Changing the rules")
+        Dim res = Await EditRulesWithAi("Change this game definition as requested." & vbLf & vbLf & "=== REQUEST ===" & vbLf & req, "Changing the rules")
         If res IsNot Nothing Then SetEditor(res, True) : Await AutoFix()
     End Sub
 

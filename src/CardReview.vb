@@ -53,7 +53,8 @@ Public Class CardReview
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Card", .Width = 150, .ReadOnly = True})
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Copies", .Width = 60, .ReadOnly = design Is Nothing})
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Number", .Width = 64, .ReadOnly = design Is Nothing})
-        grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Card text", .Width = 330, .ReadOnly = design Is Nothing})
+        grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Card text", .Width = 330, .MinimumWidth = 240, .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .ReadOnly = design Is Nothing,
+                                                           .DefaultCellStyle = New DataGridViewCellStyle() With {.WrapMode = DataGridViewTriState.True}})
         If design IsNot Nothing Then
             Dim fx As New DataGridViewComboBoxColumn() With {.HeaderText = "What the game makes it do", .Width = 300, .FlatStyle = FlatStyle.Flat}
             For Each e In GameDesign.Effects : fx.Items.Add(EffectLabel(e)) : Next

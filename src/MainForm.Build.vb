@@ -29,7 +29,7 @@ Partial Public Class MainForm
         Dim sb As New System.Text.StringBuilder()
         sb.AppendLine("App:      " & proj.Name & "   (" & proj.PackageId & ", version " & proj.VersionName & " / code " & proj.VersionCode & ")")
         sb.AppendLine("Key:      " & Path.Combine(proj.Folder, proj.KeystoreFile) & If(File.Exists(Path.Combine(proj.Folder, proj.KeystoreFile)), "  (exists)", "  (created on the first build)") &
-                      "  alias " & proj.KeyAlias & ", password " & proj.KeyPass)
+                      "  alias " & proj.KeyAlias & ", password in project.json (keep it with the key)")
         sb.AppendLine()
         sb.AppendLine("Java:         " & If(t.Java = "", "✖ missing", t.Java))
         sb.AppendLine("keytool:      " & If(t.Keytool = "", "✖ missing", t.Keytool))

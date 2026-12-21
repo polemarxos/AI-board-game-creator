@@ -245,6 +245,22 @@ Public Module Program
                                                                            Using g = Drawing.Graphics.FromImage(bmp) : g.CopyFromScreen(f.Location, Drawing.Point.Empty, f.Size) : End Using
                                                                            bmp.Save(Path.Combine(outDir, "tab" & (k - 1) & ".png"))
                                                                        End Using
+                                                                       ' long pages: also pictures further down (tabN-1.png, tabN-2.png…)
+                                                                       Dim sc = AllControls(tc.SelectedTab).Concat({CType(tc.SelectedTab, Control)}).OfType(Of ScrollableControl)().Where(Function(c) c.AutoScroll AndAlso c.VerticalScroll.Visible).OrderByDescending(Function(c) c.Height).FirstOrDefault()
+                                                                       If sc IsNot Nothing Then
+                                                                           For part = 1 To 4
+                                                                               Dim before = sc.VerticalScroll.Value
+                                                                               sc.AutoScrollPosition = New Drawing.Point(0, before + sc.ClientSize.Height - 60)
+                                                                               Application.DoEvents()
+                                                                               If sc.VerticalScroll.Value = before Then Exit For
+                                                                               f.Refresh() : Application.DoEvents()
+                                                                               Using bmp As New Drawing.Bitmap(f.Width, f.Height)
+                                                                                   Using g = Drawing.Graphics.FromImage(bmp) : g.CopyFromScreen(f.Location, Drawing.Point.Empty, f.Size) : End Using
+                                                                                   bmp.Save(Path.Combine(outDir, "tab" & (k - 1) & "-" & part & ".png"))
+                                                                               End Using
+                                                                           Next
+                                                                           sc.AutoScrollPosition = Drawing.Point.Empty
+                                                                       End If
                                                                    End If
                                                                    If k >= tc.TabCount Then t.Stop() : f.Close() : Return
                                                                    tc.SelectedIndex = k
@@ -265,6 +281,13 @@ Public Module Program
     End Function
 
     ''' <summary>settings = the AI chosen in Settings; ollama:MODEL; gguf:PATH (a model file; mmproj-*.gguf next to it is used for pictures).</summary>
+    Private Iterator Function AllControls(c As Control) As IEnumerable(Of Control)
+        For Each x As Control In c.Controls
+            Yield x
+            For Each y In AllControls(x) : Yield y : Next
+        Next
+    End Function
+
     Private Function CliEngine(s As AppSettings, arg As String) As AiEngine
         If arg.StartsWith("ollama:") Then
             s.AiMode = "ollama" : s.OllamaModel = arg.Substring(7)

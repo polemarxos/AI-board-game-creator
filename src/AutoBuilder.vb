@@ -1474,6 +1474,12 @@ Public Class AutoBuilder
         Return Json.Stringify(result)
     End Function
 
+    ' used by the Rules (advanced) page: the same size-safe way of changing the rules
+    Public Async Function EditRulesAsync(current As String, task As String, token As CancellationToken) As Task(Of String)
+        ct = token
+        Return Await EditFullRules(current, task)
+    End Function
+
     ''' <summary>Applies {"op","path","value"} edits; returns how many worked (the others are described in notes).</summary>
     Friend Shared Function ApplyEdits(root As Dictionary(Of String, Object), edits As List(Of Object), notes As List(Of String)) As Integer
         Dim done = 0

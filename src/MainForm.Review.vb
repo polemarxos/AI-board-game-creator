@@ -43,19 +43,34 @@ Partial Public Class MainForm
                 Dim line = l
                 Dim fix = MkBtn("Fix this", Sub() FixDifferences(New List(Of String) From {line}))
                 Dim ignore = MkBtn("Not a problem", Sub() IgnoreDifference(line))
-                Dim t As New Label() With {.AutoSize = True, .MaximumSize = New Size(760, 0), .Text = "• " & line, .Margin = New Padding(3, 7, 6, 3)}
+                Dim t As New Label() With {.AutoSize = True, .MaximumSize = New Size(700, 0), .Text = "• " & line, .Margin = New Padding(3, 7, 6, 3)}
                 Dim pg = book?.Find(RulebookPages.BookPart(line))
                 If pg IsNot Nothing Then
                     Dim bk = book
-                    hDiffPanel.Controls.Add(Row(t, MkBtn("📖 Page", Sub() bk.Show(Me, pg, RulebookPages.BookPart(line))), fix, ignore))
+                    hDiffPanel.Controls.Add(ItemRow(t, MkBtn("📖 Page", Sub() bk.Show(Me, pg, RulebookPages.BookPart(line))), fix, ignore))
                 Else
-                    hDiffPanel.Controls.Add(Row(t, fix, ignore))
+                    hDiffPanel.Controls.Add(ItemRow(t, fix, ignore))
                 End If
             Next
         End If
         hDiffPanel.ResumeLayout()
         hDiffRow.Visible = lines.Count > 0
+        ' the list changes size: the row around it follows (otherwise the last items can be cut off)
+        hDiffRow.Height = hDiffPanel.PreferredSize.Height + hDiffPanel.Margin.Vertical + hDiffRow.Padding.Vertical
+        hDiffRow.Parent?.PerformLayout()
     End Sub
+
+    ''' <summary>One line of a list: the text on the left (it wraps), its buttons always next to it on the right.</summary>
+    Friend Shared Function ItemRow(text As Label, ParamArray buttons() As Control) As TableLayoutPanel
+        Dim t As New TableLayoutPanel() With {.AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .ColumnCount = 2, .RowCount = 1, .Margin = New Padding(0, 2, 0, 2)}
+        t.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 712))
+        t.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        Dim btns As New FlowLayoutPanel() With {.AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .WrapContents = False, .Margin = New Padding(0)}
+        For Each b In buttons : btns.Controls.Add(b) : Next
+        t.Controls.Add(text, 0, 0)
+        t.Controls.Add(btns, 1, 0)
+        Return t
+    End Function
 
     Private Async Sub FixDifferences(lines As List(Of String))
         Await DoChange("Make the game follow the rulebook exactly. These rules differ from the rulebook:" & vbLf &

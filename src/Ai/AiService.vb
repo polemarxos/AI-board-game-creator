@@ -747,7 +747,9 @@ Public Class OnlineEngine
             "systemInstruction", Global.BoardGameStudio.Json.NewObj("parts", New List(Of Object) From {Global.BoardGameStudio.Json.NewObj("text", sys)}),
             "contents", New List(Of Object) From {Global.BoardGameStudio.Json.NewObj("role", "user", "parts", parts)},
             "generationConfig", cfg)
-        Dim url = GeminiBase & "/models/" & Uri.EscapeDataString(ModelName) & ":generateContent"
+        Dim mdl = ModelName.Trim()
+        If mdl.StartsWith("models/") Then mdl = mdl.Substring(7)
+        Dim url = GeminiBase & "/models/" & Uri.EscapeDataString(mdl) & ":generateContent"
         Dim txt = Await PostWithRetry(Function()
                                           Dim r As New HttpRequestMessage(HttpMethod.Post, url)
                                           r.Headers.Add("x-goog-api-key", s.OnlineKey)

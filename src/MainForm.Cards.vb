@@ -109,8 +109,8 @@ Partial Public Class MainForm
         content.Location = New Point(8, 20)
         content.AutoSize = False
         Dim ps = content.GetPreferredSize(New Size(g.Width - 16, 0))
-        content.Size = New Size(g.Width - 16, ps.Height)
-        g.Height = ps.Height + 44
+        content.Size = New Size(g.Width - 16, ps.Height + 24)
+        g.Height = ps.Height + 66 ' a little room: text can measure taller on some PCs (bigger fonts)
     End Sub
     Private Shared Function Inner(ParamArray cs() As Control) As FlowLayoutPanel
         Dim f As New FlowLayoutPanel() With {.Width = 296, .WrapContents = True}

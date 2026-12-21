@@ -116,7 +116,7 @@ Partial Public Class MainForm
         hWeb = New Button() With {.Text = "🌐 Web version", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
         AddHandler hWeb.Click, Sub() HomeWeb()
         Dim r4 = Row(Step1("4"), hPlay, hPhone, New Label() With {.Width = 16}, hHealth, hCards, hReport)
-        hTable = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 170, .Margin = New Padding(3, 12, 3, 3)}
+        hTable = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 220, .Margin = New Padding(3, 12, 3, 3)}
         hTable.Items.AddRange({"Table: the game's colours", "Table: green felt", "Table: wood", "Table: dark", "Table: blue"})
         AddHandler hTable.SelectedIndexChanged, Sub() TableChanged()
         Dim r4b = Row(New Label() With {.Width = 36}, hPrint, hWeb, hPublish, New Label() With {.Width = 16}, hTable)
@@ -155,6 +155,22 @@ Partial Public Class MainForm
         For Each c As Control In {CType(r6, Control), r6h, r5, r5h, r4b, r4, hDiffRow, Row(hResult), hProgRow, r3c, r3b, r3, r2b, r2, r1b, r1, head}
             tp.Controls.Add(c)
         Next
+        ' short help when the mouse rests on a button
+        Dim tips As New ToolTip() With {.AutoPopDelay = 15000, .InitialDelay = 400, .ShowAlways = True}
+        tips.SetToolTip(hBuild, "Reads the rulebook, makes the rules, tests them with computer players and makes the app — all by itself.")
+        tips.SetToolTip(hContinue, "Goes on from the step (and fix round) where the last build stopped.")
+        tips.SetToolTip(hStop, "Stops after the current AI answer. Everything done so far is kept.")
+        tips.SetToolTip(hPlay, "Opens the game in your browser, exactly as on the phone, against computer players.")
+        tips.SetToolTip(hPhone, "Shows a QR code: scan it with the phone (same Wi-Fi) to install the app.")
+        tips.SetToolTip(hHealth, "Checks the whole game: rules, test games, pictures, the app, the signing key, publishing.")
+        tips.SetToolTip(hCards, "Every card with its picture, text and what the game makes it do — correct them here.")
+        tips.SetToolTip(hReport, "What the computer test games showed: who wins, how long games take, cards that are never played.")
+        tips.SetToolTip(hPrint, "A PDF with every card at real size, cut marks and backs — to print and play at the table.")
+        tips.SetToolTip(hWeb, "Publishes the game as a website that also plays on iPhone and iPad.")
+        tips.SetToolTip(hPublish, "Sends the newest app to your GitHub or server; phones with the app see 'A new version is available'.")
+        tips.SetToolTip(hFix, "The AI changes the game as you describe it, then tests it again.")
+        tips.SetToolTip(hDrop, "Drop the rulebook (PDF / Word), card sheets or photos here — or click to choose files.")
+        AddHandler tp.Resize, Sub() If hGallery IsNot Nothing Then hGallery.Width = Math.Max(600, tp.ClientSize.Width - tp.Padding.Horizontal - 100)
         Return tp
     End Function
 

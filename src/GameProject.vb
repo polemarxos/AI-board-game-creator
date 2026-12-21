@@ -65,12 +65,20 @@ Public Class GameProject
         Return If(t.Length > 30, t.Substring(0, 30), t)
     End Function
 
+    ' a random password for a new signing key (before 1.13 it was the game's short name + the year, easy to guess)
+    Public Shared Function NewKeyPass() As String
+        Const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        Dim b(19) As Byte
+        Using r = Security.Cryptography.RandomNumberGenerator.Create() : r.GetBytes(b) : End Using
+        Return New String(b.Select(Function(x) chars(x Mod chars.Length)).ToArray())
+    End Function
+
     Public Shared Function Create(folder As String, name As String) As GameProject
         Dim p As New GameProject With {.Folder = folder, .Name = name}
         Dim sl = Slug(name)
         p.PackageId = "com.boardgames." & sl
         p.KeyAlias = sl
-        p.KeyPass = sl & Date.Now.Year.ToString()
+        p.KeyPass = NewKeyPass()
         For Each d In {p.SourcesDir, p.ExtractedDir, p.GameDir, p.ImgDir, Path.Combine(p.GameDir, "rules"), p.OutDir}
             Directory.CreateDirectory(d)
         Next

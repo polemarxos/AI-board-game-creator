@@ -10,7 +10,7 @@ Partial Public Class MainForm
     Private ReadOnly thumbCache As New Dictionary(Of String, Bitmap)(StringComparer.OrdinalIgnoreCase)
 
     Private Function BuildGallery() As FlowLayoutPanel
-        hGallery = New FlowLayoutPanel() With {.Height = 178, .Width = 1100, .AutoScroll = True, .WrapContents = False, .FlowDirection = FlowDirection.LeftToRight,
+        hGallery = New FlowLayoutPanel() With {.Height = 194, .Width = 1100, .AutoScroll = True, .WrapContents = False, .FlowDirection = FlowDirection.LeftToRight,
                                               .Margin = New Padding(3, 2, 3, 2), .BackColor = Color.FromArgb(250, 248, 242)}
         Return hGallery
     End Function
