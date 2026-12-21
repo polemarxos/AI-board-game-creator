@@ -121,17 +121,29 @@ Public Class LocalAi
         Try
             ' text questions: keep what the AI already read (the system part, e.g. the whole rulebook) between questions
             If String.IsNullOrEmpty(imageFile) AndAlso Not cacheBroken Then
-                Try
-                    Return Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
-                Catch e As OperationCanceledException
-                    DropCache() : Throw
-                Catch e As AiTooLongException
-                    Throw ' the question itself is too long: reading it the other way would not help
-                Catch e As Exception
-                    Log?.Invoke("AI: reusing the read text did not work (" & e.Message & "); reading everything each time instead.")
-                    cacheBroken = True
+                ' up to two tries: guessing ahead needs extra memory snapshots that some graphics drivers do not handle,
+                ' so after a failure it is tried once more without guessing before reading everything each time
+                For attempt = 1 To 2
+                    Dim failure As Exception = Nothing
+                    Try
+                        Return Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
+                    Catch e As OperationCanceledException
+                        DropCache() : Throw
+                    Catch e As AiTooLongException
+                        Throw ' the question itself is too long: reading it the other way would not help
+                    Catch e As Exception
+                        failure = e
+                    End Try
                     DropCache()
-                End Try
+                    If attempt = 1 AndAlso Not specOff Then
+                        specOff = True
+                        Log?.Invoke("AI: guessing ahead did not work here (" & failure.Message & "); trying again without it.")
+                        Continue For
+                    End If
+                    Log?.Invoke("AI: reusing the read text did not work (" & failure.Message & "); reading everything each time instead.")
+                    cacheBroken = True
+                    Exit For
+                Next
             Else
                 DropCache() ' free its memory for the picture question
             End If

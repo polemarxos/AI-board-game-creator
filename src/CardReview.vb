@@ -113,7 +113,8 @@ Public Class CardReview
             Dim r = grid.Rows(i)
             r.Cells(ColPic).Value = Thumb(c.Image)
             r.Cells(ColName).Value = c.NameEn
-            r.Cells(ColCopies).Value = c.Count
+            ' copies that change with the number of players are shown too, e.g. "0 (1 from 5)"
+            r.Cells(ColCopies).Value = c.Count.ToString() & If(c.CountByPlayers.Count > 0, " (" & String.Join(", ", c.CountByPlayers.Select(Function(kv) kv.Value & " from " & kv.Key)) & ")", "")
             r.Cells(ColValue).Value = c.Value
             Dim shown = If(c.Effect = "custom" AndAlso c.CustomText <> "", c.CustomText, design.CardTextEn(c))
             r.Cells(ColText).Value = shown
@@ -208,7 +209,8 @@ Public Class CardReview
         For Each r As DataGridViewRow In grid.Rows
             Dim c = CType(r.Tag, DesignCard)
             Dim n As Integer
-            If Integer.TryParse(Convert.ToString(r.Cells(ColCopies).Value), n) AndAlso n >= 1 Then c.Count = n
+            Dim cm = System.Text.RegularExpressions.Regex.Match(Convert.ToString(r.Cells(ColCopies).Value), "^\s*(\d+)")
+            If cm.Success AndAlso Integer.TryParse(cm.Groups(1).Value, n) AndAlso (n >= 1 OrElse c.CountByPlayers.Count > 0) Then c.Count = n
             If Integer.TryParse(Convert.ToString(r.Cells(ColValue).Value), n) Then c.Value = n
             If Integer.TryParse(Convert.ToString(r.Cells(ColN).Value), n) AndAlso n >= 0 Then c.N = n
             Dim txt = Convert.ToString(r.Cells(ColText).Value)

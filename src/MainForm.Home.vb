@@ -321,6 +321,13 @@ Partial Public Class MainForm
             If th IsNot Nothing Then
                 If pCover.Text.Trim() = "" AndAlso Json.Str(th, "cover") <> "" Then pCover.Text = Json.Str(th, "cover")
                 If pBack.Text.Trim() = "" AndAlso Json.Str(th, "cardBack") <> "" Then pBack.Text = Json.Str(th, "cardBack")
+                ' the first rules of a new game: its look fills the boxes (so a later save keeps it)
+                If Not themeLoaded Then
+                    pRatio.Value = CDec(Math.Max(0.5, Math.Min(2.5, Json.Num(th, "cardRatio", 1.4))))
+                    If pMusic.Items.Contains(Json.Str(th, "music", "calm")) Then pMusic.SelectedItem = Json.Str(th, "music", "calm")
+                    SetHex(pBg, Json.Str(th, "bg", "#20263a")) : SetHex(pAccent, Json.Str(th, "accent", "#e3b04b"))
+                    themeLoaded = True
+                End If
             End If
         Catch
         End Try

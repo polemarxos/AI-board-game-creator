@@ -23,6 +23,8 @@ Partial Public Class MainForm
     Private pOrient, pMusic As ComboBox
     Private pBg, pAccent As Button
     Private pRatio As NumericUpDown
+    ' True once the look boxes (card shape, colours…) were filled from this game's game.json
+    Private themeLoaded As Boolean
     Private pCover, pBack, pIcon As ComboBox
     Private pInfo As Label
     Friend tabStart, tabProject, tabSources, tabCards, tabMaker, tabRules, tabTest, tabBuild, tabSettings As TabPage
@@ -338,7 +340,7 @@ Partial Public Class MainForm
         pMusic = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList}
         pMusic.Items.AddRange(New Object() {"calm", "medieval", "war", "pirate", "mystery", "jazz", "tango", "epic"})
         pBg = ColorButton() : pAccent = ColorButton()
-        pRatio = New NumericUpDown() With {.Minimum = 0.5D, .Maximum = 2.5D, .DecimalPlaces = 2, .Increment = 0.01D, .Width = 120}
+        pRatio = New NumericUpDown() With {.Minimum = 0.5D, .Maximum = 2.5D, .DecimalPlaces = 2, .Increment = 0.01D, .Width = 120, .Value = 1.4D}
         pCover = ImageCombo() : pBack = ImageCombo() : pIcon = ImageCombo()
         pNotes = New TextBox() With {.Multiline = True, .Height = 90, .ScrollBars = ScrollBars.Vertical}
         add("Game name", pName, "Shown under the app icon (the Greek name comes from title.el in the rules).")
@@ -406,14 +408,27 @@ Partial Public Class MainForm
         pCode.Value = Math.Max(1, proj.VersionCode) : pOrient.SelectedItem = proj.Orientation
         If pOrient.SelectedIndex < 0 Then pOrient.SelectedIndex = 0
         pNotes.Text = proj.Notes : pIcon.Text = proj.Icon
+        themeLoaded = False
+        ' defaults first: if game.json cannot be read, these (not empty boxes) are what a later save writes
+        pRatio.Value = 1.4D : pCover.Text = "" : pBack.Text = ""
+        If pMusic.Items.Contains("calm") Then pMusic.SelectedItem = "calm"
+        SetHex(pBg, "#20263a") : SetHex(pAccent, "#e3b04b")
+        If Not File.Exists(proj.GameFile) Then pInfo.Text = "Project folder: " & proj.Folder : Return
         Try
             Dim g = proj.ReadGame()
             Dim th = If(Json.Obj(Json.GetV(g, "theme")), New Dictionary(Of String, Object))
             pMusic.SelectedItem = Json.Str(th, "music", "calm")
             If pMusic.SelectedIndex < 0 Then pMusic.SelectedIndex = 0
             SetHex(pBg, Json.Str(th, "bg", "#20263a")) : SetHex(pAccent, Json.Str(th, "accent", "#e3b04b"))
-            pRatio.Value = CDec(Math.Max(0.5, Math.Min(2.5, Json.Num(th, "cardRatio", 1.4))))
+            Dim ratio = Json.Num(th, "cardRatio", 1.4)
+            ' 0.5 exactly was written by a bug (1.13.1 and older) when the game folder was missing: cards became wide strips
+            If Math.Abs(ratio - 0.5) < 0.001 Then
+                ratio = 1.4
+                Log("The card shape of this game was wrong (0.50 — wide strips); it is set back to 1.40. Rebuild the app (6 · Make the app) to update the phone.")
+            End If
+            pRatio.Value = CDec(Math.Max(0.5, Math.Min(2.5, ratio)))
             pCover.Text = Json.Str(th, "cover") : pBack.Text = Json.Str(th, "cardBack")
+            themeLoaded = True
         Catch ex As Exception
             Log("game.json could not be read: " & ex.Message)
         End Try
@@ -429,6 +444,11 @@ Partial Public Class MainForm
     ''' <summary>Writes the theme fields of the Project tab into a game definition object.</summary>
     Friend Sub ApplyTheme(g As Dictionary(Of String, Object))
         Dim th = Json.Obj(Json.GetV(g, "theme"))
+        ' the boxes were never filled from this game (its game.json was missing): keep the game's own look
+        If Not themeLoaded Then
+            If th Is Nothing Then g("theme") = Json.NewObj("music", "calm", "bg", "#20263a", "accent", "#e3b04b", "cardRatio", 1.4)
+            Return
+        End If
         If th Is Nothing Then th = New Dictionary(Of String, Object) : g("theme") = th
         th("music") = CStr(If(pMusic.SelectedItem, "calm"))
         th("bg") = Hex(pBg, "#20263a") : th("accent") = Hex(pAccent, "#e3b04b")

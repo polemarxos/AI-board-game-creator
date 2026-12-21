@@ -336,7 +336,7 @@
         }
         return true;
       }
-      case 'name': return isCard(a[0]) ? txt(I.cards[st.cards[a[0]].t].name, 'en') : typeof a[0] === 'number' && st.players[a[0]] ? st.players[a[0]].name : String(a[0]);
+      case 'name': return isCard(a[0]) && st.cards[a[0]] ? txt(I.cards[st.cards[a[0]].t].name, 'en') : typeof a[0] === 'number' && st.players[a[0]] ? st.players[a[0]].name : String(a[0]);
       case 'pv': { const P = st.players[a[0]]; if (!P) return null; const v = P.vars[a[1]]; return v === undefined ? null : v; }
       case 'gv': { const v = st.vars[a[0]]; return v === undefined ? null : v; }
       case 'prop': return A.env(cid).member(a[0], a[1]);
@@ -579,7 +579,7 @@
         return;
       }
       case 'reveal': {
-        const cards = toList(E(op.cards)).filter(isCard);
+        const cards = toList(E(op.cards)).filter(id => isCard(id) && st.cards[id]);
         const to = op.to === undefined ? null : toList(E(op.to));
         A.event({ k: 'reveal', p: A.me(c), cards: cards.map(id => ({ id, t: st.cards[id].t })), to, text: op.text ? fillText(A, op.text, c) : null });
         return;
@@ -615,7 +615,7 @@
       const mm = /^(pc|p|c|s|n):(.*)$/.exec(inner); if (mm) { kind = mm[1]; src = mm[2]; }
       let v = A.eval(src, cid);
       if (!kind) kind = isCard(v) || (Array.isArray(v) && v.length && isCard(v[0])) ? 'c' : isPiece(v) || (Array.isArray(v) && v.length && isPiece(v[0])) ? 'pc' : isSpace(v) ? 's' : (src.trim() === 'me' || src.trim() === 'turnPlayer') ? 'p' : 'v';
-      if (kind === 'c') v = toList(v).filter(isCard).map(id => A.st.cards[id].t);
+      if (kind === 'c') v = toList(v).filter(id => isCard(id) && A.st.cards[id]).map(id => A.st.cards[id].t);
       if (kind === 'pc') v = toList(v).filter(isPiece).map(id => A.st.pieces[id].t);
       if (kind === 'p') v = toList(v);
       args[inner] = { k: kind, v };
@@ -673,6 +673,12 @@
       if (op.list !== undefined || op.cards !== undefined) L = toList(E(op.list !== undefined ? op.list : op.cards));
       else { const Z = A.I.zones[op.from]; const o = op.of !== undefined ? E(op.of) : (Z && Z.scope === 'player' ? chooser : -1); L = A.zoneList(op.from, o).slice(); }
       if (op.filter) L = L.filter(id => X.truthy(E(op.filter, id)));
+      // a "card" choice over plain values (e.g. numbers to name) is a value choice; stray non-cards are dropped
+      if (L.length && !L.some(isCard) && kind === 'card') {
+        vals = L; disp = L.map(v => ({ label: op.labels && op.labels[v] != null ? op.labels[v] : String(v), v }));
+        return { kind: 'value', vals, disp };
+      }
+      L = L.filter(id => isCard(id) && st.cards[id]);
       vals = L;
       disp = L.map(id => op.blind ? { blind: 1 } : { id, t: st.cards[id].t });
     } else if (kind === 'player') {

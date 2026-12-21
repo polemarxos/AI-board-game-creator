@@ -78,6 +78,7 @@ Public Class GameDesign
         E("peek", "Look at a player's hand", "Look at another player's hand.", "Δες το χέρι ενός άλλου παίκτη.", False),
         E("swap", "Swap hands with a player", "Swap hands with another player.", "Αντάλλαξε χέρι με άλλον παίκτη.", False),
         E("guess", "Guess a card: if right, the player is out", "Name a card and choose a player. If they have it, they are out.", "Ονόμασε μια κάρτα και διάλεξε παίκτη. Αν την έχει, αποκλείεται.", False),
+        E("guessNumber", "Guess a number: if right, the player is out", "Choose a player and name a number (other than this card's). If they have a card with that number, they are out.", "Διάλεξε παίκτη και πες έναν αριθμό (όχι αυτής της κάρτας). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται.", False),
         E("compare", "Compare hands: lower value is out", "Compare hands with another player. The lower value is out.", "Σύγκρινε χέρια με άλλον παίκτη. Η μικρότερη αξία αποκλείεται.", False),
         E("protect", "Protection until your next turn", "Until your next turn, other players' cards cannot choose you.", "Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν.", False),
         E("discardDraw", "A player discards their hand and draws", "Choose any player (also you). They discard their hand and draw a new card.", "Διάλεξε παίκτη (και εσένα). Πετάει το χέρι του και τραβάει νέα κάρτα.", False),
@@ -207,15 +208,15 @@ Public Class GameDesign
         If Cards.Count = 0 Then L.Add("Add at least one card (Cards table).")
         For i = 0 To Cards.Count - 1
             If Cards(i).NameEn.Trim() = "" Then L.Add("Card " & (i + 1) & " has no name.")
-            If Cards(i).Count < 1 Then L.Add("Card '" & Cards(i).NameEn & "': 'How many' must be at least 1.")
+            If Cards(i).Count < 1 AndAlso Cards(i).CountByPlayers.Values.DefaultIfEmpty(0).Max() < 1 Then L.Add("Card '" & Cards(i).NameEn & "': 'How many' must be at least 1.")
         Next
         Dim dupes = Cards.GroupBy(Function(c) c.NameEn.Trim().ToLowerInvariant()).Where(Function(g) g.Key <> "" AndAlso g.Count() > 1).Select(Function(g) g.Key).ToList()
         If dupes.Count > 0 Then L.Add("Two cards have the same name: " & String.Join(", ", dupes) & ". Give every kind of card its own name (use 'How many' for copies).")
-        Dim total = Cards.Sum(Function(c) Math.Max(0, c.Count))
+        Dim total = Cards.Sum(Function(c) CopiesFor(c, MaxPlayers))
         Dim need = MaxPlayers * HandSize + SetAside + If(Style = "shed", 1, 0) + MaxPlayers
         If Cards.Count > 0 AndAlso total < need Then L.Add("There are only " & total & " cards, but " & MaxPlayers & " players need about " & need & ". Add cards or lower the hand size / players.")
         If Not (EndDeckEmpty OrElse EndOneLeft OrElse EndEmptyHand OrElse EndPoints > 0) Then L.Add("Choose at least one way for the game to end.")
-        If Winner = "lastStanding" AndAlso Not Cards.Any(Function(c) {"guess", "compare", "outIfPlayed", "discardDraw"}.Contains(c.Effect)) Then
+        If Winner = "lastStanding" AndAlso Not Cards.Any(Function(c) {"guess", "guessNumber", "compare", "outIfPlayed", "discardDraw"}.Contains(c.Effect)) Then
             L.Add("'Last player not out' needs cards that put players out (guess, compare, 'you are out').")
         End If
         If (Winner = "mostPoints" OrElse Winner = "fewestPoints" OrElse EndPoints > 0) AndAlso Not Cards.Any(Function(c) {"points", "othersLose", "stealPoints"}.Contains(c.Effect)) AndAlso Not Cards.Any(Function(c) c.Value <> 0) Then
@@ -331,7 +332,8 @@ Public Class GameDesign
             Dim cnt As Object = CDbl(Math.Max(1, c.Count))
             If c.CountByPlayers.Count > 0 Then
                 Dim cm = MapToJson(c.CountByPlayers)
-                cm("default") = CDbl(Math.Max(1, c.Count))
+                ' 0 is allowed here: a card used only with more players (e.g. from 5 players on)
+                cm("default") = CDbl(Math.Max(0, c.Count))
                 ' counts for every player number from the smallest listed upwards (the engine matches exact numbers)
                 Dim keys = c.CountByPlayers.Keys.Select(Function(k1) CInt(k1)).OrderBy(Function(k1) k1).ToList()
                 For np = keys(0) To Math.Max(keys(0), MaxPlayers)
@@ -448,7 +450,7 @@ Public Class GameDesign
         If ends.Count = 0 Then ends.Add("len(active()) <= 1")
         ' cards can knock players out: when only one is left the round (or game) is over, whatever else was chosen
         ' (otherwise a round can end with everybody out and nobody winning)
-        Dim canKnockOut = Cards.Any(Function(c) {"guess", "compare", "outIfPlayed"}.Contains(c.Effect) OrElse
+        Dim canKnockOut = Cards.Any(Function(c) {"guess", "guessNumber", "compare", "outIfPlayed"}.Contains(c.Effect) OrElse
                                         (c.Effect = "custom" AndAlso c.Ops IsNot Nothing AndAlso Json.Stringify(c.Ops, False).Contains("""eliminate"""))) OrElse
                           (RoundEndOps IsNot Nothing AndAlso Json.Stringify(RoundEndOps, False).Contains("""eliminate"""))
         If canKnockOut AndAlso Not ends.Contains("len(active()) <= 1") Then ends.Add("len(active()) <= 1")
@@ -540,7 +542,7 @@ Public Class GameDesign
 
     ''' <summary>A generous upper limit of turns so a game that cannot end by its rules still ends.</summary>
     Private Function SafetyTurns() As Integer
-        Dim total = Cards.Sum(Function(c) Math.Max(1, c.Count))
+        Dim total = Cards.Sum(Function(c) Math.Max(1, CopiesFor(c, MaxPlayers)))
         Return Math.Max(150, total * 4)
     End Function
 
@@ -571,6 +573,14 @@ Public Class GameDesign
     End Function
 
     ''' <summary>The ops for one card's effect. Inside: me = who played it, card = the card.</summary>
+    ''' <summary>How many copies of a card are in the deck with this number of players.</summary>
+    Friend Shared Function CopiesFor(c As DesignCard, players As Integer) As Integer
+        If c.CountByPlayers.Count = 0 Then Return Math.Max(0, c.Count)
+        Dim keys = c.CountByPlayers.Keys.Select(Function(k) CInt(k)).Where(Function(k) k <= players).ToList()
+        If keys.Count = 0 Then Return Math.Max(0, c.Count)
+        Return c.CountByPlayers(keys.Max().ToString())
+    End Function
+
     Private Function EffectOps(c As DesignCard, myId As String, ids As List(Of String), pile As String, perPlayerPile As Boolean, colours As List(Of String)) As List(Of Object)
         Dim n = Math.Max(1, c.N)
         Dim targets = If(Uses("protect"), "filter(others(), p => !p.protected)", "others()")
@@ -615,6 +625,17 @@ Public Class GameDesign
                         Op("choose", "kind", "type", "list", "[" & String.Join(", ", others) & "]", "as", "guess", "prompt", T("Name a card", "Ονόμασε μια κάρτα")),
                         Op("log", "text", T("{p:me} guesses {guess} for {p:target}", "{p:me} μαντεύει {guess} για {p:target}")),
                         Op("if", "cond", "any(zone('hand', target), x => x.type == guess)",
+                           "then", Ops(Op("log", "text", T("Correct! {p:target} is out.", "Σωστά! {p:target} αποκλείεται.")), toPile("target"), Op("eliminate", "player", "target")),
+                           "else", Ops(Op("log", "text", T("Wrong guess.", "Λάθος.")))))))
+            Case "guessNumber"
+                ' the numbers of the other cards in the game (not this card's own number)
+                Dim nums = Cards.Where(Function(x) x.Value <> c.Value).Select(Function(x) x.Value).Distinct().OrderBy(Function(v) v).ToList()
+                If nums.Count = 0 Then nums = Enumerable.Range(0, 10).Where(Function(v) v <> c.Value).ToList()
+                Return Ops(pick(T(nm & ": choose a player", nm & ": διάλεξε παίκτη"), ""),
+                    Op("if", "cond", "target != null", "then", Ops(
+                        Op("choose", "kind", "value", "list", "[" & String.Join(", ", nums) & "]", "as", "guess", "prompt", T("Name a number", "Πες έναν αριθμό")),
+                        Op("log", "text", T("{p:me} names {guess} for {p:target}", "{p:me} λέει {guess} για τον {p:target}")),
+                        Op("if", "cond", "any(zone('hand', target), x => x.value == guess)",
                            "then", Ops(Op("log", "text", T("Correct! {p:target} is out.", "Σωστά! {p:target} αποκλείεται.")), toPile("target"), Op("eliminate", "player", "target")),
                            "else", Ops(Op("log", "text", T("Wrong guess.", "Λάθος.")))))))
             Case "compare"
@@ -729,7 +750,12 @@ Public Class GameDesign
         sb.AppendLine(If(Rounds, "A round", "The game") & " ends when " & If(ends.Count = 0, "(nothing set)", String.Join(", or ", ends)) & ". Winner: " & Winners.First(Function(w) w(0) = Winner)(1).ToLowerInvariant() & ". Ties: all tied players win.")
         If Rounds Then sb.AppendLine("The round winner gets a token. Tokens needed to win the game: " & GoalTextEn() & ".")
         If RoundEndOps IsNot Nothing AndAlso RoundEndOps.Count > 0 Then sb.AppendLine("Some cards also do something at the end of the round.")
-        sb.AppendLine("Cards (" & Cards.Sum(Function(c) c.Count) & " in the deck):")
+        If Cards.Any(Function(c) c.CountByPlayers.Count > 0) Then
+            Dim sizes = Enumerable.Range(MinPlayers, Math.Max(1, MaxPlayers - MinPlayers + 1)).Select(Function(np) Tuple.Create(np, Cards.Sum(Function(c) CopiesFor(c, np)))).ToList()
+            sb.AppendLine("Cards (deck size by players: " & String.Join(", ", sizes.GroupBy(Function(t) t.Item2).Select(Function(gr) gr.First().Item1 & If(gr.Count() > 1, "–" & gr.Last().Item1, "") & " players: " & gr.Key)) & "):")
+        Else
+            sb.AppendLine("Cards (" & Cards.Sum(Function(c) c.Count) & " in the deck):")
+        End If
         For Each c In Cards
             Dim cnt = c.Count.ToString()
             If c.CountByPlayers.Count > 0 Then cnt &= " (" & String.Join(", ", c.CountByPlayers.Select(Function(kv) kv.Value & " from " & kv.Key & " players")) & ")"

@@ -881,6 +881,8 @@ Public Class AutoBuilder
         sb.AppendLine("winner: " & String.Join(" | ", GameDesign.Winners.Select(Function(w) w(0) & " (" & w(1) & ")")) & ";")
         sb.AppendLine("rounds (true/false), tokensToWin, tokensByPlayers (rounds to win by number of players, e.g. {""2"": 7, ""3"": 5}); dice: {count, sides, bust, goal} (only for dice);")
         sb.AppendLine("cards: one entry per KIND of card: {nameEn, nameEl (Greek), count (copies), countByPlayers (copies by number of players when it changes, e.g. {""5"": 2}), value (number on the card), colour,")
+        sb.AppendLine("  Cards used only with more players (e.g. a 5–8 player expansion): count 0 and countByPlayers {""5"": copies}. When the number of copies changes with more players, give countByPlayers too.")
+        sb.AppendLine("  A card that says ""name a number"" uses effect guessNumber; ""name a card"" uses guess.")
         sb.AppendLine("  image (from the picture list, or """"), effect, n, textEn, textEl, mustPlayWith (names of cards that force this card to be played when held together, e.g. [""King"", ""Prince""]), customText}.")
         sb.AppendLine("effect is one of:")
         For Each e In GameDesign.Effects
@@ -889,6 +891,42 @@ Public Class AutoBuilder
         sb.AppendLine("Use an effect only when it does EXACTLY what the card says. Otherwise use ""custom"" and put the card's full rule in customText (the Studio writes it).")
         sb.AppendLine("Write textEn/textEl (the card's real text) whenever it differs from the effect description.")
         Return sb.ToString()
+    End Function
+
+    ''' <summary>Removes what is not a step from AI-written ops: text lines (notes) and objects without "op", also inside
+    ''' then / else / do / ifNone / default / cases and options. Returns the cleaned list.</summary>
+    Friend Shared Function CleanOps(v As Object) As List(Of Object)
+        Dim l = Json.Arr(v)
+        If l Is Nothing Then Return Nothing
+        Dim r As New List(Of Object)
+        For Each x In l
+            Dim d = Json.Obj(x)
+            If d Is Nothing Then
+                ' a list inside the list: its steps belong here
+                Dim inner = CleanOps(x)
+                If inner IsNot Nothing Then r.AddRange(inner)
+                Continue For
+            End If
+            If Json.Str(d, "op") = "" Then Continue For
+            For Each k In {"then", "else", "do", "ifNone", "default"}
+                If d.ContainsKey(k) AndAlso Json.Arr(d(k)) IsNot Nothing Then d(k) = CleanOps(d(k))
+            Next
+            Dim cs = Json.Obj(Json.GetV(d, "cases"))
+            If cs IsNot Nothing Then
+                For Each ck In cs.Keys.ToList()
+                    If Json.Arr(cs(ck)) IsNot Nothing Then cs(ck) = CleanOps(cs(ck))
+                Next
+            End If
+            Dim opts = Json.Arr(Json.GetV(d, "options"))
+            If opts IsNot Nothing Then
+                For Each o In opts
+                    Dim od = Json.Obj(o)
+                    If od IsNot Nothing AndAlso Json.Arr(Json.GetV(od, "do")) IsNot Nothing Then od("do") = CleanOps(od("do"))
+                Next
+            End If
+            r.Add(d)
+        Next
+        Return r
     End Function
 
     ''' <summary>Cards with effect "custom": the AI writes their ops in the rules format, checked one by one.</summary>
@@ -923,6 +961,8 @@ Public Class AutoBuilder
             req.AppendLine("This game was made from the rulebook below. Some cards do something special: write each one's effect as ops for ""onPlay"" (me = the player who played it, card = the card).")
             req.AppendLine("Follow the card text and the rulebook EXACTLY. Use only the zones, variables and procs below (or add player variables in ""playerVars"").")
             req.AppendLine("If a card works at the end of the round (not when played), put those ops in ""roundEnd"": they run after the round winners are known (local ""ws"" = list of round winners; you may change it with set local ws).")
+            req.AppendLine("A card that does nothing when played but counts later (e.g. ""if this card is in your discard pile…"", ""at the round's end…"") still needs ops: write them in ""roundEnd"" and mention its card id there (for example zone('discard', p) has a card of that type).")
+            req.AppendLine("Every step is a JSON object with ""op"" — no text lines or comments inside the lists.")
             req.AppendLine("A value saved with ""as"" or ""local"" exists only inside the ops where it was saved: roundEnd and other cards cannot read it. To remember something for later (e.g. the player a card chose), save it in a player variable (add it to ""playerVars"" and use set with player/var).")
             req.AppendLine("Reply JSON {""cards"": {""<card id>"": [ops]}, ""playerVars"": {}, ""roundEnd"": []}.")
             req.AppendLine().AppendLine("=== GAME PARTS ===").AppendLine(Json.Stringify(parts, False))
@@ -942,7 +982,7 @@ Public Class AutoBuilder
                 End Try
                 Dim cardsAns = If(Json.Obj(Json.GetV(ans, "cards")), New Dictionary(Of String, Object))
                 Dim pv = Json.Obj(Json.GetV(ans, "playerVars"))
-                Dim re = Json.Arr(Json.GetV(ans, "roundEnd"))
+                Dim re = CleanOps(Json.GetV(ans, "roundEnd"))
                 ' player vars and round-end ops are kept only when they add no mistakes
                 Dim keepPv = New Dictionary(Of String, Object)(d.ExtraPlayerVars)
                 Dim keepRe = d.RoundEndOps
@@ -956,8 +996,12 @@ Public Class AutoBuilder
                 Dim bad As New List(Of String)
                 For Each c In batch
                     If c.Ops IsNot Nothing Then Continue For
-                    Dim ops = Json.Arr(Json.GetV(cardsAns, idOf(c)))
-                    If ops Is Nothing OrElse ops.Count = 0 Then bad.Add(idOf(c) & ": no ops were written") : Continue For
+                    Dim ops = CleanOps(Json.GetV(cardsAns, idOf(c)))
+                    ' a card that works only at the round's end (or while in the discard pile) may have nothing to do when played
+                    If (ops Is Nothing OrElse ops.Count = 0) AndAlso re IsNot Nothing AndAlso re.Count > 0 AndAlso Json.Stringify(re, False).Contains(idOf(c)) Then
+                        ops = New List(Of Object) From {Json.NewObj("op", "log", "text", Json.NewObj("en", c.NameEn & " works at the end of the round.", "el", c.NameEl & ": ισχύει στο τέλος του γύρου."))}
+                    End If
+                    If ops Is Nothing OrElse ops.Count = 0 Then bad.Add(idOf(c) & ": no ops were written (if it works only at the round's end, use roundEnd and name the card id there)") : Continue For
                     c.Ops = ops
                     Dim errs = errorsFor(d)
                     If errs.Count > baseErr Then

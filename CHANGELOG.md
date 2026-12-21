@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.14.0 — fixes from a Love Letter Premium build
+- **Cards were drawn as wide strips** (pictures cut to a band, "4 Προστάτης" squeezed): when a game was opened while its
+  game folder was missing, the empty *Card shape* box (0.50) was saved into the game at the next build. Now the look
+  boxes start with the normal values, are only written back once they were read from the game, and a game already saved
+  with 0.50 is set back to 1.40 when opened (rebuild the app to update the phone).
+- **Test games crashed with "Cannot read properties of undefined (reading 't')"** — so no game ever ended: a card
+  choice was given numbers (e.g. "name a number") instead of cards. The engine now treats such a choice as choosing a
+  value, and skips things that are not cards in card lists.
+- **New Game Maker effect "Guess a number"** (Love Letter Premium's Guard: "name a number other than 1; if that player
+  has it, they are out"). The AI is told to use it when a card says "name a number".
+- **Cards used only with more players:** a card can have 0 copies with fewer players and some from e.g. 5 players on
+  (Love Letter Premium: 16 cards for 2–4 players, 32 for 5–8). The AI is told how to write that, *Check the cards* shows
+  it ("0 (1 from 5)") and the rulebook check sees the deck size for each number of players.
+- **Special card rules:** text lines and steps without "op" in the AI's answer are removed instead of failing the card;
+  cards that only work at the round's end (Constable, Count) are accepted when their rule is in the round-end steps.
+- **The AI's reuse of the read rulebook failed on the graphics card** ("External component has thrown an exception"):
+  the Studio now tries again without guessing ahead before falling back to the slower way.
+- **Closing the Studio with a missing game folder** no longer shows an error (and no near-empty game.json is made).
+
 ## 1.13.1 — fixes from a user's log
 - **A value chosen by a card and read later is fixed at once.** Example from Love Letter Premium: the Jester's chosen
   player (`jesterTarget`) was saved only inside the Jester card, but the round's end reads it → "Unknown name

@@ -107,6 +107,8 @@ Partial Public Class MainForm
     Friend Sub LoadRulesEditor()
         If proj Is Nothing Then Return
         Dim t = If(File.Exists(proj.GameFile), File.ReadAllText(proj.GameFile), "{}")
+        ' the rules file appeared (e.g. a build made it): the look boxes can now be filled from it
+        If File.Exists(proj.GameFile) AndAlso Not themeLoaded Then LoadProjectFields()
         loadingEditor = True
         ed.Text = t.Replace(vbCrLf, vbLf)
         loadingEditor = False
@@ -136,6 +138,8 @@ Partial Public Class MainForm
     ''' <summary>Writes the editor text to game.json. The Project tab's theme settings are merged in when the JSON is valid.</summary>
     Friend Function SaveRulesEditor(verbose As Boolean) As Boolean
         If proj Is Nothing Then Return False
+        ' no rules yet and nothing typed: there is nothing to save
+        If Not File.Exists(proj.GameFile) AndAlso Not edDirty Then Return True
         Dim text = ed.Text
         Try
             Dim g = Json.Obj(Json.Parse(text))
@@ -154,6 +158,9 @@ Partial Public Class MainForm
             If verbose Then Log("Saved, but game.json is not valid JSON yet: " & ex.Message)
         End Try
         If File.Exists(proj.GameFile) AndAlso File.ReadAllText(proj.GameFile).Replace(vbCrLf, vbLf) = text Then edDirty = False : Return True
+        ' nothing to save (an empty editor) must not create or empty a rules file
+        If text.Trim() = "" Then edDirty = False : Return True
+        Directory.CreateDirectory(Path.GetDirectoryName(proj.GameFile))
         File.WriteAllText(proj.GameFile, text, New UTF8Encoding(False))
         edDirty = False
         UpdatePos()
