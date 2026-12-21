@@ -76,13 +76,13 @@ Public Class GameDesign
         E("othersLose", "Every other player loses points", "Every other player loses {n} point(s).", "Κάθε άλλος παίκτης χάνει {n} πόντο/ους.", True),
         E("stealPoints", "Take points from a player", "Take {n} point(s) from another player.", "Πάρε {n} πόντο/ους από άλλον παίκτη.", True),
         E("peek", "Look at a player's hand", "Look at another player's hand.", "Δες το χέρι ενός άλλου παίκτη.", False),
-        E("swap", "Swap hands with a player", "Swap hands with another player.", "Αντάλλαξε χέρι με άλλον παίκτη.", False),
+        E("swap", "Swap hands with a player", "Trade the card(s) in your hand with another player still in the round.", "Αντάλλαξε το χέρι σου με άλλον παίκτη που είναι ακόμα στον γύρο.", False),
         E("guess", "Guess a card: if right, the player is out", "Name a card and choose a player. If they have it, they are out.", "Ονόμασε μια κάρτα και διάλεξε παίκτη. Αν την έχει, αποκλείεται.", False),
-        E("guessNumber", "Guess a number: if right, the player is out", "Choose a player and name a number (other than this card's). If they have a card with that number, they are out.", "Διάλεξε παίκτη και πες έναν αριθμό (όχι αυτής της κάρτας). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται.", False),
+        E("guessNumber", "Guess a number: if right, the player is out", "Choose a player and name a number (other than {v}). If that player has that number in their hand, that player is knocked out of the round.", "Διάλεξε παίκτη και πες έναν αριθμό (όχι το {v}). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται από τον γύρο.", False),
         E("compare", "Compare hands: lower value is out", "Compare hands with another player. The lower value is out.", "Σύγκρινε χέρια με άλλον παίκτη. Η μικρότερη αξία αποκλείεται.", False),
         E("protect", "Protection until your next turn", "Until your next turn, other players' cards cannot choose you.", "Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν.", False),
-        E("discardDraw", "A player discards their hand and draws", "Choose any player (also you). They discard their hand and draw a new card.", "Διάλεξε παίκτη (και εσένα). Πετάει το χέρι του και τραβάει νέα κάρτα.", False),
-        E("outIfPlayed", "If this card is played or discarded, you are out", "If you play or discard this card, you are out.", "Αν παίξεις ή πετάξεις αυτή την κάρτα, αποκλείεσαι.", False),
+        E("discardDraw", "A player discards their hand and draws", "Choose one player still in the round (also you). They discard their hand without its effect (a discarded Princess-type card still knocks them out) and draw a new card (the set-aside card if the deck is empty).", "Διάλεξε παίκτη που είναι στον γύρο (και εσένα). Πετάει το χέρι του χωρίς το αποτέλεσμά του (μια κάρτα που αποκλείει όταν πεταχτεί, τον αποκλείει) και τραβάει νέα κάρτα (την παραμερισμένη αν τελείωσε η τράπουλα).", False),
+        E("outIfPlayed", "If this card is played or discarded, you are out", "If you discard this card — no matter how or why, also because of another card — you are knocked out of the round (the rest of that other card's effect does not happen).", "Αν πετάξεις αυτή την κάρτα — με οποιονδήποτε τρόπο, και λόγω άλλης κάρτας — αποκλείεσαι από τον γύρο (το υπόλοιπο της άλλης κάρτας δεν γίνεται).", False),
         E("give", "Give a card to a player", "Give a card from your hand to another player.", "Δώσε μια κάρτα από το χέρι σου σε άλλον παίκτη.", False),
         E("stealCard", "Take a random card from a player", "Take a random card from another player's hand.", "Πάρε μια τυχαία κάρτα από το χέρι άλλου παίκτη.", False),
         E("discardRandom", "A player discards a random card", "Another player discards a random card from their hand.", "Ένας άλλος παίκτης πετάει μια τυχαία κάρτα από το χέρι του.", False),
@@ -143,6 +143,23 @@ Public Class GameDesign
                     .CountByPlayers = IntMap(Json.Obj(Json.GetV(c, "countByPlayers")))})
             Next
         End If
+        ' "1 copy, and 1 copy from 5 players" can only mean "1 copy, but only from 5 players on" (the AI often writes it so):
+        ' without this the expansion cards were in every game (e.g. Love Letter Premium's 5–8 player cards with 2 players)
+        ' "fromPlayers": the card is used only from that number of players on (the AI finds this easier to say)
+        If cl IsNot Nothing Then
+            For i = 0 To Math.Min(cl.Count, g.Cards.Count) - 1
+                Dim fp = CInt(Json.Num(Json.Obj(cl(i)), "fromPlayers", 0))
+                Dim c = g.Cards(i)
+                If fp > g.MinPlayers Then
+                    If Not c.CountByPlayers.Keys.Any(Function(k) CInt(k) <= fp) Then c.CountByPlayers(fp.ToString()) = Math.Max(1, c.Count)
+                    c.Count = 0
+                End If
+            Next
+        End If
+        For Each c In g.Cards
+            If c.CountByPlayers.Count > 0 AndAlso c.Count > 0 AndAlso c.CountByPlayers.Values.All(Function(v) v = c.Count) AndAlso
+               c.CountByPlayers.Keys.Select(Function(k) CInt(k)).Min() > g.MinPlayers Then c.Count = 0
+        Next
         g.TokensByPlayers = IntMap(Json.Obj(Json.GetV(d, "tokensByPlayers")))
         g.FaceUpTwoPlayers = CInt(Json.Num(d, "faceUpTwoPlayers", 0))
         g.ExtraPlayerVars = If(Json.Obj(Json.GetV(d, "extraPlayerVars")), New Dictionary(Of String, Object))
@@ -251,11 +268,11 @@ Public Class GameDesign
 
     Public Function CardTextEn(c As DesignCard) As String
         If c.TextEn.Trim() <> "" Then Return c.TextEn
-        Return Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString())
+        Return Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
     End Function
     Public Function CardTextEl(c As DesignCard) As String
         If c.TextEl.Trim() <> "" Then Return c.TextEl
-        Return Effect(c.Effect).TextEl.Replace("{n}", c.N.ToString())
+        Return Effect(c.Effect).TextEl.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
     End Function
 
     Private ReadOnly Property Uses(ParamArray ids() As String) As Boolean
@@ -359,7 +376,7 @@ Public Class GameDesign
             ElseIf c.Effect = "none" Then
                 ruleEn = "No effect when played." : ruleEl = "Κανένα αποτέλεσμα όταν παίζεται."
             Else
-                ruleEn = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()) : ruleEl = Effect(c.Effect).TextEl.Replace("{n}", c.N.ToString())
+                ruleEn = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString()) : ruleEl = Effect(c.Effect).TextEl.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
             End If
             If c.MustPlayWith.Count > 0 Then
                 ruleEn = ruleEn.TrimEnd() & " You must play it if you also hold: " & String.Join(" or ", c.MustPlayWith) & "."
@@ -765,10 +782,10 @@ Public Class GameDesign
             ElseIf c.Effect = "none" Then
                 what = "no effect when played"
             Else
-                what = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString())
+                what = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
             End If
             sb.Append("- " & c.NameEn & " ×" & cnt & ", number " & c.Value & ": " & what.TrimEnd("."c) & ".")
-            If c.MustPlayWith.Count > 0 Then sb.Append(" Must be played when you also hold: " & String.Join(" or ", c.MustPlayWith) & ".")
+            If c.MustPlayWith.Count > 0 Then sb.Append(" If you ever have this card and " & String.Join(" or ", c.MustPlayWith) & " in your hand, you must discard (play) this card.")
             sb.AppendLine()
         Next
         Return sb.ToString()

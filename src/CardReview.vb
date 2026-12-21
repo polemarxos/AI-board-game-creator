@@ -51,7 +51,7 @@ Public Class CardReview
         picCol.DefaultCellStyle.NullValue = Nothing ' no red cross for cards without a picture
         grid.Columns.Add(picCol)
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Card", .Width = 150, .ReadOnly = True})
-        grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Copies", .Width = 60, .ReadOnly = design Is Nothing})
+        grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Copies", .Width = 110, .ReadOnly = design Is Nothing})
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Number", .Width = 64, .ReadOnly = design Is Nothing})
         grid.Columns.Add(New DataGridViewTextBoxColumn() With {.HeaderText = "Card text", .Width = 330, .MinimumWidth = 240, .AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .ReadOnly = design Is Nothing,
                                                            .DefaultCellStyle = New DataGridViewCellStyle() With {.WrapMode = DataGridViewTriState.True}})
@@ -81,6 +81,13 @@ Public Class CardReview
         End If
         CancelButton = close
         Controls.Add(grid) : Controls.Add(bottom) : Controls.Add(head)
+        If design IsNot Nothing Then
+            ' the deck size for every number of players, kept up to date while copies are changed
+            Dim deck As New Label() With {.Dock = DockStyle.Top, .Height = 24, .Padding = New Padding(10, 2, 10, 0), .ForeColor = Color.DarkBlue, .Font = New Font(Font, FontStyle.Bold)}
+            Controls.Add(deck) : Controls.SetChildIndex(deck, Controls.GetChildIndex(head)) ' just under the explanation
+            AddHandler Shown, Sub() deck.Text = DeckLine()
+            AddHandler grid.CellEndEdit, Sub(s2, e2) If e2.ColumnIndex = ColCopies Then deck.Text = DeckLine()
+        End If
     End Sub
 
     Private Shared Function EffectLabel(e As EffectInfo) As String
@@ -105,6 +112,34 @@ Public Class CardReview
         Catch
             Return Nothing
         End Try
+    End Function
+
+    ''' <summary>Reads a Copies cell: "5", "0 (1 from 5)" or "5 (6 from 5)" → copies with the fewest players and the changes.</summary>
+    Private Shared Function ParseCopies(text As String, ByRef baseCount As Integer, ByRef byPlayers As Dictionary(Of String, Integer)) As Boolean
+        Dim m = System.Text.RegularExpressions.Regex.Match(If(text, ""), "^\s*(\d+)")
+        If Not m.Success Then Return False
+        baseCount = Integer.Parse(m.Groups(1).Value)
+        byPlayers = New Dictionary(Of String, Integer)
+        For Each pm As System.Text.RegularExpressions.Match In System.Text.RegularExpressions.Regex.Matches(text, "(\d+)\s*(?:from|από)\s*(\d+)")
+            byPlayers(pm.Groups(2).Value) = Integer.Parse(pm.Groups(1).Value)
+        Next
+        Return True
+    End Function
+
+    ''' <summary>"Deck: 2–4 players 16 cards · 5–8 players 32 cards" from the Copies column as it is now.</summary>
+    Private Function DeckLine() As String
+        If design Is Nothing Then Return ""
+        Dim tmp As New List(Of DesignCard)
+        For Each r As DataGridViewRow In grid.Rows
+            Dim b = 0
+            Dim map As Dictionary(Of String, Integer) = Nothing
+            If Not ParseCopies(Convert.ToString(r.Cells(ColCopies).Value), b, map) Then Continue For
+            tmp.Add(New DesignCard With {.Count = b, .CountByPlayers = map})
+        Next
+        Dim sizes = Enumerable.Range(design.MinPlayers, Math.Max(1, design.MaxPlayers - design.MinPlayers + 1)).
+            Select(Function(np) Tuple.Create(np, tmp.Sum(Function(c) GameDesign.CopiesFor(c, np)))).ToList()
+        Dim parts = sizes.GroupBy(Function(t) t.Item2).Select(Function(gr) If(gr.Count() > 1, gr.First().Item1 & "–" & gr.Last().Item1, gr.First().Item1.ToString()) & " players: " & gr.Key & " cards")
+        Return "Deck size — " & String.Join(" · ", parts) & "   (compare with the rulebook; write copies as ""0 (3 from 5)"" for a card used only from 5 players on)"
     End Function
 
     Private Sub FillFromDesign()
@@ -209,8 +244,9 @@ Public Class CardReview
         For Each r As DataGridViewRow In grid.Rows
             Dim c = CType(r.Tag, DesignCard)
             Dim n As Integer
-            Dim cm = System.Text.RegularExpressions.Regex.Match(Convert.ToString(r.Cells(ColCopies).Value), "^\s*(\d+)")
-            If cm.Success AndAlso Integer.TryParse(cm.Groups(1).Value, n) AndAlso (n >= 1 OrElse c.CountByPlayers.Count > 0) Then c.Count = n
+            Dim cb = 0
+            Dim cmap As Dictionary(Of String, Integer) = Nothing
+            If ParseCopies(Convert.ToString(r.Cells(ColCopies).Value), cb, cmap) AndAlso (cb >= 1 OrElse cmap.Count > 0) Then c.Count = cb : c.CountByPlayers = cmap
             If Integer.TryParse(Convert.ToString(r.Cells(ColValue).Value), n) Then c.Value = n
             If Integer.TryParse(Convert.ToString(r.Cells(ColN).Value), n) AndAlso n >= 0 Then c.N = n
             Dim txt = Convert.ToString(r.Cells(ColText).Value)

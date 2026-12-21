@@ -82,8 +82,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .card .cn { font-weight: 800; text-align: center; margin-top: 34%; font-size: calc(var(--cw, 70px) * .15); line-height: 1.1; }
 .card .tx { font-size: calc(var(--cw, 70px) * .095); margin-top: 8%; text-align: center; line-height: 1.2; overflow: hidden; }
 .card.m .tx, .card:not(.h):not(.big) .tx { display: none; }
-.card.m .cn { display: none; }
-.card.m .val { font-size: calc(var(--cw, 40px) * .5); }
+/* small cards without a picture: number and name (short names whole, long names cut with …) */
+.card.m .cn { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 58%; font-size: calc(var(--cw, 40px) * .19); line-height: 1.05; word-break: break-word; hyphens: auto; }
+.card.m .val { font-size: calc(var(--cw, 40px) * .42); }
 .card.back { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent) 70%, #000), color-mix(in srgb, var(--accent) 70%, #000) 6px, color-mix(in srgb, var(--accent) 45%, #000) 6px, color-mix(in srgb, var(--accent) 45%, #000) 12px); border: 3px solid #f3ead6; }
 .card.back.img { border: 0; }
 .card.can { box-shadow: 0 0 0 3px #6cf, 0 0 16px #6cf; cursor: pointer; }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.14.1 — Love Letter Premium, round 2
+- **5–8 player cards no longer turn up with 2–4 players.** The AI wrote them as "1 copy, and 1 copy from 5 players"
+  (meaning "only from 5 players on"), which put them in every game. That form is now read as "only from 5 players on",
+  the AI can say it plainly with `fromPlayers`, and it is told that the deck size per number of players must match the
+  rulebook.
+- **Check the cards shows the deck size for every number of players** ("2–4 players: 16 cards · 5–8 players: 32
+  cards") and updates it while you change copies; copies can be written as "0 (3 from 5)".
+- **Played cards without a picture show their name** at small size (before only the number, e.g. "2", "3").
+- **Fewer false "differs from the rulebook" items:** the built-in effects now describe exactly what they do in the
+  rulebook's words (Guard "other than 1", King "still in the round", Prince "set-aside card if the deck is empty",
+  Princess "no matter how or why", Countess "if you ever have…"), and the checker is told that the same rule in other
+  words is not a difference.
+
 ## 1.14.0 — fixes from a Love Letter Premium build
 - **Cards were drawn as wide strips** (pictures cut to a band, "4 Προστάτης" squeezed): when a game was opened while its
   game folder was missing, the empty *Card shape* box (0.50) was saved into the game at the next build. Now the look
