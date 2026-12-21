@@ -28,7 +28,10 @@ Public Class LocalAi
     Implements IDisposable
 
     Private ReadOnly weights As LLamaWeights
-    Private ReadOnly vision As MtmdWeights
+    ' the picture reader is loaded the first time a picture question comes (text-only work never needs its memory)
+    Private vision As MtmdWeights
+    Private ReadOnly visionFile As String
+    Private visionFailed As Boolean
     Private ReadOnly mp As ModelParams
     Private ReadOnly gate As New SemaphoreSlim(1, 1)
     Public ReadOnly ContextTokens As Integer
@@ -78,18 +81,35 @@ Public Class LocalAi
             End Using
         End Try
         Compressed = mp.TypeK IsNot Nothing
-        If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then
-            Try
-                vision = MtmdWeights.LoadFromFile(mmprojFile, weights, MtmdContextParams.Default())
-            Catch ex As Exception
-                Log?.Invoke("The picture reader could not be loaded (" & ex.Message & "); pictures will not be named.")
-            End Try
-        End If
+        If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then visionFile = mmprojFile
+        ' BGS_LOAD_VISION=1: load it at once (the old way)
+        If Environment.GetEnvironmentVariable("BGS_LOAD_VISION") = "1" Then LoadVision()
+    End Sub
+
+    Private Sub LoadVision()
+        If vision IsNot Nothing OrElse visionFailed OrElse visionFile Is Nothing Then Return
+        Try
+            vision = MtmdWeights.LoadFromFile(visionFile, weights, MtmdContextParams.Default())
+            Log?.Invoke("AI: the picture reader is loaded.")
+        Catch ex As Exception
+            visionFailed = True
+            Log?.Invoke("The picture reader could not be loaded (" & ex.Message & "); pictures will not be named.")
+        End Try
+    End Sub
+
+    ''' <summary>Frees the picture reader's memory (it loads again by itself when a picture question comes).</summary>
+    Public Sub FreePictureReader()
+        gate.Wait()
+        Try
+            If vision IsNot Nothing Then vision.Dispose() : vision = Nothing : Log?.Invoke("AI: the picture reader is put away until the next picture.")
+        Finally
+            gate.Release()
+        End Try
     End Sub
 
     Public ReadOnly Property CanSee As Boolean
         Get
-            Return vision IsNot Nothing
+            Return visionFile IsNot Nothing AndAlso Not visionFailed
         End Get
     End Property
 
@@ -115,6 +135,7 @@ Public Class LocalAi
             Else
                 DropCache() ' free its memory for the picture question
             End If
+            If Not String.IsNullOrEmpty(imageFile) Then LoadVision()
             Using context = weights.CreateContext(mp)
                 Dim ex = If(vision IsNot Nothing, New InteractiveExecutor(context, vision), New InteractiveExecutor(context))
                 Dim u = user

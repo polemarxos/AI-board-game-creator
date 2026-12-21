@@ -96,12 +96,13 @@ Partial Public Class MainForm
 
         grpOnline = New GroupBox() With {.Text = "Online AI (your own API key; the rulebook text and pictures are sent to that service)", .Dock = DockStyle.Top, .Padding = New Padding(6)}
         sProvider = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 260}
-        sProvider.Items.AddRange({"Anthropic Claude", "OpenAI-compatible service"})
+        sProvider.Items.AddRange({"Anthropic Claude", "OpenAI-compatible service", "Google Gemini (free key available)"})
         sOnlineUrl = New TextBox() With {.Width = 260}
         sOnlineModel = New TextBox() With {.Width = 180}
         sKey = New TextBox() With {.Width = 320, .UseSystemPasswordChar = True}
         grpOnline.Controls.Add(Row(Lbl("Address (empty = default):"), sOnlineUrl, Lbl("Model (empty = default):"), sOnlineModel))
-        grpOnline.Controls.Add(Row(Lbl("Service:"), sProvider, Lbl("API key:"), sKey, MkBtn("Test the AI", AddressOf TestAi)))
+        grpOnline.Controls.Add(Row(Lbl("Service:"), sProvider, Lbl("API key:"), sKey, MkBtn("Test the AI", AddressOf TestAi),
+                                   MkBtn("Get a free Gemini key…", Sub() OpenPath("https://aistudio.google.com/apikey"))))
 
         gAi.Controls.Add(grpOnline)
         gAi.Controls.Add(grpOllama)
@@ -249,7 +250,7 @@ Partial Public Class MainForm
         sMode.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, S.AiMode))
         sOllama.Text = S.OllamaUrl : sOllamaModel.Text = S.OllamaModel
         sCtx.Value = Math.Max(sCtx.Minimum, Math.Min(sCtx.Maximum, S.OllamaContext))
-        sProvider.SelectedIndex = If(S.OnlineProvider = "anthropic", 0, 1)
+        sProvider.SelectedIndex = If(S.OnlineProvider = "anthropic", 0, If(S.OnlineProvider = "gemini", 2, 1))
         sOnlineUrl.Text = S.OnlineUrl : sOnlineModel.Text = S.OnlineModel : sKey.Text = S.OnlineKey
         sUpdates.Checked = S.CheckUpdates
         sAppUpd.SelectedIndex = Math.Max(0, Array.IndexOf({"off", "github", "server"}, S.AppUpdates))
@@ -272,7 +273,7 @@ Partial Public Class MainForm
         S.LocalBackend = {"auto", "gpu", "cpu"}(Math.Max(0, sBackend.SelectedIndex))
         S.OllamaUrl = If(sOllama.Text.Trim() = "", "http://localhost:11434", sOllama.Text.Trim())
         S.OllamaModel = sOllamaModel.Text.Trim() : S.OllamaContext = CInt(sCtx.Value)
-        S.OnlineProvider = If(sProvider.SelectedIndex = 1, "openai", "anthropic")
+        S.OnlineProvider = If(sProvider.SelectedIndex = 1, "openai", If(sProvider.SelectedIndex = 2, "gemini", "anthropic"))
         S.OnlineUrl = sOnlineUrl.Text.Trim() : S.OnlineModel = sOnlineModel.Text.Trim() : S.OnlineKey = sKey.Text.Trim()
         S.CheckUpdates = sUpdates.Checked
         S.AppUpdates = {"off", "github", "server"}(Math.Max(0, sAppUpd.SelectedIndex))

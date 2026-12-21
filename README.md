@@ -35,7 +35,14 @@ To remove everything, delete the folder. To move it, move the folder.
 | 4 | **▶ Play it on this PC** / **📱 Send to my phone** | Opens the game in your browser / shows a QR code; scan it with the phone on the same Wi-Fi to install |
 | 5 | **Tell the AI what's wrong**, e.g. *"the hero moves with two dice"* | Changes the game and tests it again |
 
-A progress bar shows how far the build is, what it is doing, and about how long is left (also on the taskbar button). Every step is saved, so **Continue where it stopped** goes on after a stop. In *My games*, **📱 Update phone app**
+A progress bar shows how far the build is, what it is doing, and about how long is left (also on the taskbar button). Every step is saved, so **Continue where it stopped** goes on after a stop. Even every fix round is saved, so a
+sleeping PC or a closed Studio goes on from the same round. Running a build again reuses the AI's answers for steps whose
+input did not change (**Forget the AI's answers** asks everything again).
+
+**Testing and fixing:** a fast rules check (seconds) and a quick 2-game test run before the full test, so broken rules
+do not waste time. Simple mistakes — a misspelt name (`goalz` → `goal`), zone, proc or op, or `=` for `==` — are fixed
+at once without the AI. The AI then fixes one cause per round (the biggest first), and the fixing stops by itself when a
+round changes nothing. Test games run on all processor cores at the same time. In *My games*, **📱 Update phone app**
 sends the newest version of a game (it gets a higher version number automatically, so phones install it as an update). **Show all steps (advanced)** opens the
 full toolbox: cut cards by hand, the Game Maker card table, the rules editor, automatic tests, build options.
 
@@ -80,9 +87,12 @@ and downloads it from Hugging Face into `models\`:
 
 - Graphics cards are used through **Vulkan** (NVIDIA, AMD and Intel); without one it runs on the processor.
 - The AI's answers are forced into valid JSON (llama.cpp grammars), so "the model gave broken JSON" cannot happen.
-- You can choose another size, **your own GGUF model file**, or switch to **Ollama** or an **online AI with your own API key** (Anthropic Claude or
-  any OpenAI-compatible service) in **Settings → AI**. The online AI is off by default; when on, the rulebook text and
-  pictures are sent to that service. The key is stored encrypted for your Windows user.
+- You can choose another size, **your own GGUF model file**, or switch to **Ollama** or an **online AI with your own API key**
+  (**Google Gemini** — a free key from Google AI Studio works, *Get a free Gemini key…* opens the page —, Anthropic Claude,
+  or any OpenAI-compatible service) in **Settings → AI**. With Gemini the Studio picks Google's newest Flash model by itself
+  (or type a model name). When the service is busy or a free per-minute limit is reached, the Studio waits and tries
+  again. The online AI is off by default; when on, the rulebook text and pictures are sent to that service. The key is
+  stored encrypted for your Windows user. Long rulebooks fit whole into an online AI's memory.
 
 ### Check the result
 

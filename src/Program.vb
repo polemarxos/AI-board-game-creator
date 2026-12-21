@@ -38,10 +38,18 @@ Public Module Program
         Try
             Dim s = AppSettings.Load()
             LocalAi.Log = Sub(m) Console.WriteLine(m)
+            AddHandler OnlineEngine.Waiting, Sub(m) Console.WriteLine(m)
             Select Case args(0)
                 Case "--new"
                     Dim p = GameProject.Create(args(1), If(args.Length > 2, args(2), Path.GetFileName(args(1))))
                     Console.WriteLine("Created " & p.Folder)
+                Case "--ask"
+                    ' --ask <ai> "question" [picture]: one question to an AI (tests the online services)
+                    Dim eng = CliEngine(s, args(1))
+                    Dim ans = eng.AskAsync("You answer briefly.", args(2), "{}", If(args.Length > 3, args(3), Nothing), Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                    Console.WriteLine("ENGINE: " & eng.Name)
+                    Console.WriteLine("ANSWER: " & ans)
+                    Return 0
                 Case "--check"
                     Dim p = GameProject.Load(args(1))
                     Dim L = RulesValidator.Check(File.ReadAllText(p.GameFile), p.GameDir)
@@ -260,6 +268,12 @@ Public Module Program
     Private Function CliEngine(s As AppSettings, arg As String) As AiEngine
         If arg.StartsWith("ollama:") Then
             s.AiMode = "ollama" : s.OllamaModel = arg.Substring(7)
+        ElseIf arg.StartsWith("online:") Then
+            ' online:gemini|anthropic|openai — key in BGS_ONLINE_KEY, optional address in BGS_ONLINE_URL and model in BGS_ONLINE_MODEL
+            s.AiMode = "online" : s.OnlineProvider = arg.Substring(7)
+            s.OnlineUrl = If(Environment.GetEnvironmentVariable("BGS_ONLINE_URL"), "")
+            s.OnlineModel = If(Environment.GetEnvironmentVariable("BGS_ONLINE_MODEL"), "")
+            s.OnlineKey = If(Environment.GetEnvironmentVariable("BGS_ONLINE_KEY"), "")
         ElseIf arg.StartsWith("gguf:") Then
             Dim f = arg.Substring(5)
             Dim mm = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(f)), "mmproj*.gguf").FirstOrDefault()
@@ -282,6 +296,9 @@ Public Module Program
                 Return m.Title
             End Get
         End Property
+        Public Overrides Sub FreePictureMemory()
+            ai1.FreePictureReader()
+        End Sub
         Public Overrides ReadOnly Property CanSee As Boolean
             Get
                 Return ai1.CanSee

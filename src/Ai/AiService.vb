@@ -19,6 +19,9 @@ Public MustInherit Class AiEngine
                                          onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
     Public Overridable Sub Dispose() Implements IDisposable.Dispose
     End Sub
+    ''' <summary>Frees memory used only for pictures (the built-in AI loads it again when needed).</summary>
+    Public Overridable Sub FreePictureMemory()
+    End Sub
 End Class
 
 ''' <summary>The Qwen3.5 models the built-in AI can use (all read pictures too).</summary>
@@ -191,6 +194,58 @@ Public NotInheritable Class Hardware
         Return ""
     End Function
 
+    ''' <summary>How much graphics card memory other programs use right now (GB), or -1 when it cannot be read.
+    ''' NVIDIA: nvidia-smi; other cards (Windows 10+): the "GPU Adapter Memory" performance counter via typeperf.</summary>
+    Public Shared Function GpuMemoryUsedGB() As Double
+        If Not IsWindowsOs() Then Return -1
+        Try
+            Dim smi = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "nvidia-smi.exe")
+            If Not File.Exists(smi) Then smi = Path.Combine(If(Environment.GetEnvironmentVariable("ProgramFiles"), "C:\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")
+            If File.Exists(smi) Then
+                Dim o = RunQuiet(smi, "--query-gpu=memory.used --format=csv,noheader,nounits", 5000)
+                Dim mb = o.Split({vbCr, vbLf}, StringSplitOptions.RemoveEmptyEntries).Select(Function(l)
+                                                                                                    Dim v As Double
+                                                                                                    Return If(Double.TryParse(l.Trim(), Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, v), v, -1)
+                                                                                                End Function).DefaultIfEmpty(-1).Max()
+                If mb >= 0 Then Return mb / 1024.0
+            End If
+            Dim tp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "typeperf.exe")
+            If File.Exists(tp) Then
+                Dim o = RunQuiet(tp, """\GPU Adapter Memory(*)\Dedicated Usage"" -sc 1", 8000)
+                ' CSV: a header line, then "time","value1","value2"… (one value per graphics adapter)
+                Dim lines = o.Split({vbCr, vbLf}, StringSplitOptions.RemoveEmptyEntries).Where(Function(l) l.StartsWith("""")).ToList()
+                If lines.Count >= 2 Then
+                    Dim vals = lines(1).Split(","c).Skip(1).Select(Function(x)
+                                                                       Dim v As Double
+                                                                       Return If(Double.TryParse(x.Trim(""""c), Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, v), v, 0)
+                                                                   End Function).ToList()
+                    If vals.Count > 0 Then Return vals.Max() / 1073741824.0
+                End If
+            End If
+        Catch
+        End Try
+        Return -1
+    End Function
+
+    Private Shared Function IsWindowsOs() As Boolean
+#If NETCOREAPP Then
+        Return OperatingSystem.IsWindows()
+#Else
+        Return Environment.OSVersion.Platform = PlatformID.Win32NT
+#End If
+    End Function
+
+    Private Shared Function RunQuiet(exe As String, args As String, ms As Integer) As String
+        Using p = Process.Start(New ProcessStartInfo(exe, args) With {.UseShellExecute = False, .CreateNoWindow = True, .RedirectStandardOutput = True, .RedirectStandardError = True})
+            Dim t = p.StandardOutput.ReadToEndAsync()
+            If Not p.WaitForExit(ms) Then
+                Try : p.Kill() : Catch : End Try
+                Return ""
+            End If
+            Return t.Result
+        End Using
+    End Function
+
     ''' <summary>Vulkan is the way the built-in AI uses NVIDIA, AMD and Intel graphics cards.</summary>
     Public Shared Function HasVulkan() As Boolean
         Try
@@ -263,7 +318,7 @@ Public NotInheritable Class Ai
     Public Shared Function Describe(s As AppSettings) As String
         Select Case s.AiMode
             Case "ollama" : Return "Ollama (" & If(s.OllamaModel = "", "no model chosen", s.OllamaModel) & ")"
-            Case "online" : Return "Online AI (" & If(s.OnlineProvider = "anthropic", "Claude", s.OnlineProvider) & ")"
+            Case "online" : Return "Online AI (" & If(s.OnlineProvider = "anthropic", "Claude", If(s.OnlineProvider = "gemini", "Gemini", s.OnlineProvider)) & ")"
             Case "off" : Return "No AI"
             Case Else
                 Dim m = CurrentLocalModel(s)
@@ -341,6 +396,15 @@ Public Class LocalAiEngine
         End If
         Dim layers = 0
         Dim expertsInRam = False
+        If useGpu Then
+            ' memory other programs already use on the card (games, browsers, video) is not free for the AI
+            Dim used = Hardware.GpuMemoryUsedGB()
+            If used > 0.9 Then
+                LocalAi.Log?.Invoke("⚠ Other programs already use " & used.ToString("0.0") & " GB of the graphics card's " & vram.ToString("0") & " GB (games, browsers, videos…). " &
+                                    "The AI plans with what is left; closing them gives a faster AI with a longer memory.")
+                vram = Math.Max(0, vram - (used - 0.6))
+            End If
+        End If
         If useGpu Then
             ' all layers when the model fits; otherwise the share that fits (the rest runs on the processor)
             Dim free = vram - 1.2 - m.MmprojGB
@@ -462,6 +526,9 @@ Public Class LocalAiEngine
             Return Model.Title
         End Get
     End Property
+    Public Overrides Sub FreePictureMemory()
+        ai?.FreePictureReader()
+    End Sub
     Public Overrides ReadOnly Property CanSee As Boolean
         Get
             Return ai.CanSee
@@ -547,6 +614,7 @@ Public Class OnlineEngine
     Private ReadOnly Property ModelName As String
         Get
             If s.OnlineModel <> "" Then Return s.OnlineModel
+            If s.OnlineProvider = "gemini" Then Return If(geminiAuto, "gemini-flash-latest")
             Return If(s.OnlineProvider = "anthropic", "claude-sonnet-5-5", "gpt-4.1")
         End Get
     End Property
@@ -580,7 +648,9 @@ Public Class OnlineEngine
             mime = If(ext = ".png", "image/png", If(ext = ".webp", "image/webp", If(ext = ".gif", "image/gif", "image/jpeg")))
         End If
         Dim answer As String
-        If s.OnlineProvider = "anthropic" Then
+        If s.OnlineProvider = "gemini" Then
+            answer = Await AskGemini(sys, user, schemaJson IsNot Nothing, img, mime, ct)
+        ElseIf s.OnlineProvider = "anthropic" Then
             Dim content As New List(Of Object)
             If img IsNot Nothing Then content.Add(Json.NewObj("type", "image", "source", Json.NewObj("type", "base64", "media_type", mime, "data", img)))
             content.Add(Json.NewObj("type", "text", "text", user))
@@ -590,17 +660,15 @@ Public Class OnlineEngine
             Dim body = Json.NewObj("model", ModelName, "max_tokens", 32000.0, "system", sysPart,
                                    "messages", New List(Of Object) From {Json.NewObj("role", "user", "content", content)})
             Dim url = If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://api.anthropic.com") & "/v1/messages"
-            Using req As New HttpRequestMessage(HttpMethod.Post, url)
-                req.Headers.Add("x-api-key", s.OnlineKey)
-                req.Headers.Add("anthropic-version", "2023-06-01")
-                req.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
-                Using resp = Await http.SendAsync(req, ct)
-                    Dim txt = Await resp.Content.ReadAsStringAsync()
-                    If Not resp.IsSuccessStatusCode Then Throw New Exception("Online AI error " & CInt(resp.StatusCode) & ": " & Short1(txt))
-                    Dim d = Json.Obj(Json.Parse(txt))
-                    answer = String.Concat(Json.Arr(Json.GetV(d, "content")).Select(Function(c) Json.Str(Json.Obj(c), "text")))
-                End Using
-            End Using
+            Dim txt = Await PostWithRetry(Function()
+                                              Dim r As New HttpRequestMessage(HttpMethod.Post, url)
+                                              r.Headers.Add("x-api-key", s.OnlineKey)
+                                              r.Headers.Add("anthropic-version", "2023-06-01")
+                                              r.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
+                                              Return r
+                                          End Function, ct)
+            Dim d = Json.Obj(Json.Parse(txt))
+            answer = String.Concat(Json.Arr(Json.GetV(d, "content")).Select(Function(c) Json.Str(Json.Obj(c), "text")))
         Else
             Dim content As New List(Of Object)
             content.Add(Json.NewObj("type", "text", "text", user))
@@ -609,21 +677,132 @@ Public Class OnlineEngine
                                    "messages", New List(Of Object) From {Json.NewObj("role", "system", "content", sys), Json.NewObj("role", "user", "content", content)})
             If schemaJson IsNot Nothing Then body("response_format") = Json.NewObj("type", "json_object")
             Dim url = If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://api.openai.com/v1") & "/chat/completions"
-            Using req As New HttpRequestMessage(HttpMethod.Post, url)
-                req.Headers.Authorization = New Headers.AuthenticationHeaderValue("Bearer", s.OnlineKey)
-                req.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
-                Using resp = Await http.SendAsync(req, ct)
-                    Dim txt = Await resp.Content.ReadAsStringAsync()
-                    If Not resp.IsSuccessStatusCode Then Throw New Exception("Online AI error " & CInt(resp.StatusCode) & ": " & Short1(txt))
-                    Dim d = Json.Obj(Json.Parse(txt))
-                    Dim ch = Json.Obj(Json.Arr(Json.GetV(d, "choices"))(0))
-                    answer = Json.Str(Json.Obj(Json.GetV(ch, "message")), "content")
-                End Using
-            End Using
+            Dim txt = Await PostWithRetry(Function()
+                                              Dim r As New HttpRequestMessage(HttpMethod.Post, url)
+                                              r.Headers.Authorization = New Headers.AuthenticationHeaderValue("Bearer", s.OnlineKey)
+                                              r.Content = New StringContent(Json.Stringify(body, False), Encoding.UTF8, "application/json")
+                                              Return r
+                                          End Function, ct)
+            Dim d = Json.Obj(Json.Parse(txt))
+            Dim ch = Json.Obj(Json.Arr(Json.GetV(d, "choices"))(0))
+            answer = Json.Str(Json.Obj(Json.GetV(ch, "message")), "content")
         End If
         onToken?.Invoke(answer)
         Return answer
     End Function
+
+    ' ---------------- Google Gemini ----------------
+    Private Shared geminiAuto As String
+    Private ReadOnly Property GeminiBase As String
+        Get
+            Return If(s.OnlineUrl <> "", s.OnlineUrl.TrimEnd("/"c), "https://generativelanguage.googleapis.com/v1beta")
+        End Get
+    End Property
+
+    ''' <summary>The newest Gemini "Flash" model this key can use (looked up once); the user can name another in Settings.</summary>
+    Private Async Function PickGeminiModel(ct As CancellationToken) As Task
+        If s.OnlineModel <> "" OrElse geminiAuto IsNot Nothing Then Return
+        Try
+            Dim txt = Await PostWithRetry(Function()
+                                              Dim r As New HttpRequestMessage(HttpMethod.Get, GeminiBase & "/models?pageSize=1000")
+                                              r.Headers.Add("x-goog-api-key", s.OnlineKey)
+                                              Return r
+                                          End Function, ct)
+            Dim names = Json.Arr(Json.GetV(Json.Obj(Json.Parse(txt)), "models")).
+                Select(Function(m) Json.Obj(m)).
+                Where(Function(m) If(Json.Arr(Json.GetV(m, "supportedGenerationMethods")), New List(Of Object)).Select(Function(x) CStr(x)).Contains("generateContent")).
+                Select(Function(m) Json.Str(m, "name").Replace("models/", "")).ToList()
+            geminiAuto = BestGemini(names)
+        Catch ex As OperationCanceledException
+            Throw
+        Catch
+            geminiAuto = "gemini-flash-latest"
+        End Try
+    End Function
+
+    ''' <summary>Picks the newest plain Flash model (not lite / image / speech / live / preview when a stable one exists).</summary>
+    Friend Shared Function BestGemini(names As IEnumerable(Of String)) As String
+        Dim bad = {"lite", "tts", "image", "live", "audio", "embedding", "banana", "vision", "learnlm", "thinking", "exp", "computer", "robotics", "native"}
+        Dim c = names.Where(Function(n) n.StartsWith("gemini-") AndAlso n.Contains("flash") AndAlso Not bad.Any(Function(b) n.Contains(b))).ToList()
+        If c.Count = 0 Then Return "gemini-flash-latest"
+        Dim ver = Function(n As String) As Double
+                      Dim m = Text.RegularExpressions.Regex.Match(n, "gemini-(\d+(?:\.\d+)?)")
+                      Dim v As Double
+                      Return If(m.Success AndAlso Double.TryParse(m.Groups(1).Value, Globalization.NumberStyles.Float, Globalization.CultureInfo.InvariantCulture, v), v, 0)
+                  End Function
+        Return c.OrderBy(Function(n) If(n.Contains("preview"), 1, 0)).
+                 ThenByDescending(ver).
+                 ThenBy(Function(n) If(Text.RegularExpressions.Regex.IsMatch(n, "-\d{2,3}$"), 1, 0)).
+                 ThenBy(Function(n) n.Length).First()
+    End Function
+
+    Private Async Function AskGemini(sys As String, user As String, json As Boolean, img As String, mime As String, ct As CancellationToken) As Task(Of String)
+        Await PickGeminiModel(ct)
+        Dim parts As New List(Of Object)
+        If img IsNot Nothing Then parts.Add(Global.BoardGameStudio.Json.NewObj("inline_data", Global.BoardGameStudio.Json.NewObj("mime_type", mime, "data", img)))
+        parts.Add(Global.BoardGameStudio.Json.NewObj("text", user))
+        Dim cfg = Global.BoardGameStudio.Json.NewObj("temperature", 0.3)
+        If json Then cfg("responseMimeType") = "application/json"
+        Dim body = Global.BoardGameStudio.Json.NewObj(
+            "systemInstruction", Global.BoardGameStudio.Json.NewObj("parts", New List(Of Object) From {Global.BoardGameStudio.Json.NewObj("text", sys)}),
+            "contents", New List(Of Object) From {Global.BoardGameStudio.Json.NewObj("role", "user", "parts", parts)},
+            "generationConfig", cfg)
+        Dim url = GeminiBase & "/models/" & Uri.EscapeDataString(ModelName) & ":generateContent"
+        Dim txt = Await PostWithRetry(Function()
+                                          Dim r As New HttpRequestMessage(HttpMethod.Post, url)
+                                          r.Headers.Add("x-goog-api-key", s.OnlineKey)
+                                          r.Content = New StringContent(Global.BoardGameStudio.Json.Stringify(body, False), Encoding.UTF8, "application/json")
+                                          Return r
+                                      End Function, ct)
+        Dim d = Global.BoardGameStudio.Json.Obj(Global.BoardGameStudio.Json.Parse(txt))
+        Dim cands = Global.BoardGameStudio.Json.Arr(Global.BoardGameStudio.Json.GetV(d, "candidates"))
+        If cands Is Nothing OrElse cands.Count = 0 Then
+            Dim fb = Global.BoardGameStudio.Json.Obj(Global.BoardGameStudio.Json.GetV(d, "promptFeedback"))
+            Throw New Exception("Gemini gave no answer" & If(fb IsNot Nothing, " (" & Global.BoardGameStudio.Json.Str(fb, "blockReason") & ")", "") & ".")
+        End If
+        Dim cand = Global.BoardGameStudio.Json.Obj(cands(0))
+        Dim finish = Global.BoardGameStudio.Json.Str(cand, "finishReason")
+        Dim ps = Global.BoardGameStudio.Json.Arr(Global.BoardGameStudio.Json.GetV(Global.BoardGameStudio.Json.Obj(Global.BoardGameStudio.Json.GetV(cand, "content")), "parts"))
+        Dim answer = If(ps Is Nothing, "", String.Concat(ps.Select(Function(p) Global.BoardGameStudio.Json.Obj(p)).
+                                                         Where(Function(p) Not (p.ContainsKey("thought") AndAlso Equals(p("thought"), True))).
+                                                         Select(Function(p) Global.BoardGameStudio.Json.Str(p, "text"))))
+        If finish = "MAX_TOKENS" Then Throw New Exception("Gemini's answer was cut off (too long for one answer).")
+        If answer.Trim() = "" Then Throw New Exception("Gemini gave an empty answer (" & finish & ").")
+        Return answer
+    End Function
+
+    ''' <summary>Sends a request; when the service is busy or the free limit per minute is reached (429, 500, 503, 529)
+    ''' it waits (as long as the service asks, else 5, 15, 40, 60 s) and tries again.</summary>
+    Private Shared Async Function PostWithRetry(make As Func(Of HttpRequestMessage), ct As CancellationToken) As Task(Of String)
+        Dim waits = {5, 15, 40, 60}
+        For attempt = 0 To waits.Length
+            Using req = make()
+                Using resp = Await http.SendAsync(req, ct)
+                    Dim txt = Await resp.Content.ReadAsStringAsync()
+                    If resp.IsSuccessStatusCode Then Return txt
+                    Dim code = CInt(resp.StatusCode)
+                    Dim busy = code = 429 OrElse code = 500 OrElse code = 502 OrElse code = 503 OrElse code = 529
+                    ' a daily quota that is used up does not come back in a minute
+                    If code = 429 AndAlso (txt.Contains("PerDay") OrElse txt.Contains("per day")) Then busy = False
+                    If Not busy OrElse attempt = waits.Length Then
+                        Throw New Exception("Online AI error " & code & ": " & Short1(txt) &
+                            If(code = 401 OrElse code = 403, " — check the API key (Settings → AI).", If(code = 429, " — the service's limit is reached; try again later or use a paid key.", "")))
+                    End If
+                    Dim w = waits(attempt)
+                    Dim ra = resp.Headers.RetryAfter
+                    If ra IsNot Nothing AndAlso ra.Delta.HasValue Then w = CInt(Math.Min(120, Math.Max(1, ra.Delta.Value.TotalSeconds)))
+                    Dim m = Text.RegularExpressions.Regex.Match(txt, """retryDelay""\s*:\s*""(\d+)")
+                    If m.Success Then w = Math.Min(120, Integer.Parse(m.Groups(1).Value) + 1)
+                    RaiseEvent Waiting("The online AI is busy (" & code & "); trying again in " & w & " s…")
+                    Await Task.Delay(w * 1000, ct)
+                End Using
+            End Using
+        Next
+        Throw New Exception("Online AI: no answer.")
+    End Function
+
+    ''' <summary>Tells the log when the online AI waits for the service.</summary>
+    Public Shared Event Waiting(message As String)
 
     Private Shared Function Short1(t As String) As String
         Return If(t.Length > 300, t.Substring(0, 300) & "…", t)

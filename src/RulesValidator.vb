@@ -28,8 +28,66 @@ Public NotInheritable Class RulesValidator
         "str", "num", "not", "if", "countOf", "groups", "keys", "values", "get",
         "isSpace", "isPiece", "spaces", "space", "neighbors", "adjacent", "distance", "blocked", "piecesAt", "pieceAt", "spaceOf", "pieces", "onBoard", "piecesOf", "reach", "los", "lineOfSight"}
 
+    ''' <summary>The bare names an expression may use (see NamesOf); Nothing = do not check names.</summary>
+    <ThreadStatic> Private Shared knownNames As HashSet(Of String)
+    <ThreadStatic> Private Shared namesAreErrors As Boolean
+    <ThreadStatic> Private Shared knownZones As HashSet(Of String)
+
+    ''' <summary>Every bare name the engine can know at some point: built-in names, game variables (also ones made by
+    ''' "set var"), zones, and the names ops store values under (as / name / local / args). Over-generous on purpose,
+    ''' so a name reported as unknown really cannot work.</summary>
+    Public Shared Function NamesOf(g As Dictionary(Of String, Object)) As HashSet(Of String)
+        Dim N As New HashSet(Of String)(StringComparer.Ordinal) From {"me", "turnPlayer", "round", "turnNo", "playerCount", "card", "it", "roll", "choice", "true", "false", "null"}
+        For Each k In If(Json.Obj(Json.GetV(g, "vars")), New Dictionary(Of String, Object)).Keys : N.Add(k) : Next
+        For Each z In If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object))
+            Dim id = Json.Str(Json.Obj(z), "id")
+            If id <> "" Then N.Add(id)
+        Next
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(v As Object)
+                   Dim d = Json.Obj(v)
+                   If d IsNot Nothing Then
+                       For Each kv In d
+                           If (kv.Key = "as" OrElse kv.Key = "local" OrElse kv.Key = "var" OrElse (kv.Key = "name" AndAlso Json.Str(d, "op") = "let")) AndAlso TypeOf kv.Value Is String Then N.Add(CStr(kv.Value))
+                           If kv.Key = "args" AndAlso Json.Obj(kv.Value) IsNot Nothing Then
+                               For Each a In Json.Obj(kv.Value).Keys : N.Add(a) : Next
+                           End If
+                           walk(kv.Value)
+                       Next
+                       Return
+                   End If
+                   Dim l = Json.Arr(v)
+                   If l IsNot Nothing Then
+                       For Each x In l : walk(x) : Next
+                   End If
+               End Sub
+        walk(g)
+        Return N
+    End Function
+
+    ''' <summary>The bare names an expression uses (not member names after a dot, not functions, not its own p => … names).</summary>
+    Public Shared Function BareNames(expr As String) As List(Of String)
+        Dim s = Regex.Replace(expr, "'[^']*'|""[^""]*""", "''")
+        Dim params As New HashSet(Of String)(StringComparer.Ordinal)
+        For Each m As Match In Regex.Matches(s, "([A-Za-z_$][\w$]*)\s*=>") : params.Add(m.Groups(1).Value) : Next
+        For Each m As Match In Regex.Matches(s, "\(([^()]*)\)\s*=>")
+            For Each p In m.Groups(1).Value.Split(","c) : params.Add(p.Trim()) : Next
+        Next
+        Dim R As New List(Of String)
+        For Each m As Match In Regex.Matches(s, "(?<![\w$.\u0370-\u03FF])([A-Za-z_$\u0370-\u03FF][\w$\u0370-\u03FF]*)(?![\w$\u0370-\u03FF])(?!\s*\()")
+            Dim n = m.Groups(1).Value
+            If params.Contains(n) OrElse R.Contains(n) Then Continue For
+            ' a number like 1e5 is not a name; keys of { a: 1 } style objects are not names either
+            If m.Index > 0 AndAlso Char.IsDigit(s(m.Index - 1)) Then Continue For
+            If Regex.IsMatch(s.Substring(m.Index + n.Length), "^\s*:(?!:)") AndAlso Regex.IsMatch(s.Substring(0, m.Index), "[{,]\s*$") Then Continue For
+            R.Add(n)
+        Next
+        Return R
+    End Function
+
     Public Shared Function Check(text As String, Optional gameDir As String = Nothing) As List(Of Issue)
         Dim L As New List(Of Issue)
+        knownNames = Nothing
         Dim Err = Sub(w As String, t As String) L.Add(New Issue With {.IsError = True, .Where = w, .Text = t})
         Dim Warn = Sub(w As String, t As String) L.Add(New Issue With {.IsError = False, .Where = w, .Text = t})
         Dim g As Dictionary(Of String, Object)
@@ -40,6 +98,9 @@ Public NotInheritable Class RulesValidator
         End Try
         If g Is Nothing Then Err("JSON", "The file must be one { … } object.") : Return L
         If Json.Str(g, "format") <> "bgs-1" Then Warn("format", "should be ""bgs-1""")
+        knownNames = NamesOf(g)
+        knownZones = New HashSet(Of String)(If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object)).Select(Function(z) Json.Str(Json.Obj(z), "id")), StringComparer.Ordinal)
+        namesAreErrors = Json.Str(g, "script") = "" AndAlso (gameDir Is Nothing OrElse Not File.Exists(Path.Combine(gameDir, "custom.js")))
         Dim id = Json.Str(g, "id")
         If id = "" OrElse Not Regex.IsMatch(id, "^[a-z][a-z0-9_]*$") Then Err("id", "needs a short lower-case id like ""loveletter""")
         If Json.GetV(g, "title") Is Nothing Then Err("title", "missing")
@@ -273,5 +334,16 @@ Public NotInheritable Class RulesValidator
             Dim f = m.Groups(1).Value
             If Not KnownFunctions.Contains(f) Then L.Add(New Issue With {.IsError = False, .Where = where, .Text = "unknown function '" & f & "' (fine only if custom.js defines it)"})
         Next
+        ' a zone written as text in zone('…'), cards('…'), count('…'), top('…'), bottom('…') must exist
+        If knownZones IsNot Nothing AndAlso knownZones.Count > 0 Then
+            For Each m As Match In Regex.Matches(s, "(?<![\w$.])(zone|cards|count|top|bottom)\(\s*'([^']*)'")
+                If Not knownZones.Contains(m.Groups(2).Value) Then L.Add(New Issue With {.IsError = True, .Where = where, .Text = "unknown zone '" & m.Groups(2).Value & "' in: " & s})
+            Next
+        End If
+        If knownNames IsNot Nothing Then
+            For Each n In BareNames(s)
+                If Not knownNames.Contains(n) Then L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "' (not a game variable, zone or saved value) in: " & s})
+            Next
+        End If
     End Sub
 End Class

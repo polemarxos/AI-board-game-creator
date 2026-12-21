@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.12.0 — faster and fewer problems
+- **Online AI: Google Gemini** (Settings → AI → Service). A free key from Google AI Studio works (*Get a free Gemini
+  key…*). The Studio picks Google's newest stable Flash model by itself, reads pictures, and waits and tries again when
+  the service is busy or a per-minute limit is reached (Claude and OpenAI-compatible services now do that too).
+- **Fix simple mistakes without the AI:** misspelt names (`goalz` → `goal`), zones, procs and ops, and `=` for `==`
+  are fixed at once. In a test, a mistake that 5 AI rounds with a small model could not fix was fixed in under a second.
+- **Better rules check before testing:** it now finds unknown names and unknown zones written in `zone('…')` etc. in
+  seconds, and a quick 2-game test runs before the full test.
+- **One cause per round:** the AI gets the biggest problem first (errors before "games do not end", which they usually
+  cause) — a smaller question gets a better answer.
+- **Stop when stuck:** when a fix round does not change the problems, the fixing stops instead of wasting rounds.
+- **Every fix round is saved:** after a stop, sleep or crash, *Continue* goes on from the same round.
+- **Parallel test games:** the test games run on all processor cores at the same time (same games, much less waiting
+  on PCs with many cores).
+- **Skip unchanged steps:** the AI's answers of the reading steps are kept; running a build again only asks the AI
+  what changed (*Forget the AI's answers* on Home asks everything again). A long rulebook's summary is made again when
+  the rulebook changes (before, an old summary could be reused by mistake).
+- **Picture reader only when needed:** the built-in AI loads its picture part only for picture steps and puts it away
+  after them.
+- **Check before start:** low disk space and a missing browser for the tests are reported at the start; graphics
+  memory used by other programs (games, browsers…) is measured and the AI plans with what is really free.
+- **Long rulebook check:** the build says at once whether the rulebook fits the AI's memory whole or will be summarised
+  in parts, and suggests a bigger model or an online AI for very long rulebooks.
+
 ## 1.11.1 — fix
 - **Fixed "The context window is full … ThrowException" in *Test with computer players and fix*.** A fix round sent the
   whole rules file to the AI and asked for the whole file back; for big games the question plus the answer did not fit

@@ -135,7 +135,8 @@ Partial Public Class MainForm
         hOut = New TextBox() With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Vertical, .Height = 150, .Width = 900, .WordWrap = True,
                                    .Font = New Font("Consolas", 8.5F), .BackColor = Color.FromArgb(30, 32, 40), .ForeColor = Color.FromArgb(200, 220, 255), .Margin = New Padding(40, 2, 3, 2)}
         Dim r6 = Row(hOut)
-        Dim r6h = Row(New Label() With {.Width = 36}, Lbl("What the AI is writing:"), MkBtn("Show all steps (advanced)", AddressOf ShowAllSteps))
+        Dim r6h = Row(New Label() With {.Width = 36}, Lbl("What the AI is writing:"), MkBtn("Show all steps (advanced)", AddressOf ShowAllSteps),
+                      MkBtn("Forget the AI's answers", AddressOf ForgetAiAnswers))
         hTimer = New System.Windows.Forms.Timer() With {.Interval = 250}
         AddHandler hTimer.Tick, Sub()
                                     Dim t As String
@@ -331,6 +332,13 @@ Partial Public Class MainForm
             Return Nothing
         End Try
     End Function
+
+    ''' <summary>The next build asks the AI everything again (saved answers are used only while the input is the same).</summary>
+    Private Sub ForgetAiAnswers()
+        If proj Is Nothing Then Return
+        Call New AutoBuilder(S, proj).ForgetAiAnswers()
+        Log("The AI's saved answers for this game were deleted: the next build asks the AI everything again.")
+    End Sub
 
     Private Function NewBuilder(eng As AiEngine) As AutoBuilder
         Dim ab As New AutoBuilder(S, proj) With {.Engine = eng, .FixRounds = 5, .MakeApp = ToolsReady(), .Log = AddressOf Log, .StageChanged = AddressOf HomeStage}

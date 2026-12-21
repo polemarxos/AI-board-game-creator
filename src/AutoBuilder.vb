@@ -99,13 +99,33 @@ Public Class AutoBuilder
     Public Async Function RunAsync(fromStage As Integer, token As CancellationToken) As Task
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
+        ' the reading steps keep the AI's answers: a step whose input did not change is not asked again
+        Dim realEngine = Engine
+        Dim saved = TryCast(Engine, CachedAiEngine)
+        If saved Is Nothing Then saved = New CachedAiEngine(Engine, WorkFile("ai-answers")) : Engine = saved
+        Try
+            Await RunAllStages(fromStage, saved)
+        Finally
+            Engine = realEngine
+            If saved.Hits > 0 Then Say("⏩ " & saved.Hits & " AI answer(s) reused, because their input did not change (the button 'Forget the AI's answers' asks everything again).")
+        End Try
+    End Function
+
+    ''' <summary>Deletes the saved AI answers of this game.</summary>
+    Public Sub ForgetAiAnswers()
+        CachedAiEngine.Forget(WorkFile("ai-answers"))
+    End Sub
+
+    Private Async Function RunAllStages(fromStage As Integer, saved As CachedAiEngine) As Task
         Dim oldManual = If(File.Exists(WorkFile("manual.txt")), File.ReadAllText(WorkFile("manual.txt")), Nothing)
         If fromStage <= 0 Then File.Delete(WorkFile("manual.txt"))
+        Preflight(fromStage)
         BeginStages(Enumerable.Range(0, StageNames.Length).Where(Function(k) k >= fromStage AndAlso (k < 5 OrElse MakeApp)))
         For i = 0 To StageNames.Length - 1
             If i < fromStage Then StageChanged(i, "done") : Continue For
             If i = 5 AndAlso Not MakeApp Then StageChanged(i, "skipped") : Continue For
             ct.ThrowIfCancellationRequested()
+            saved.Enabled = i <= 3
             StageStart(i)
             Say("━━ " & (i + 1) & ". " & StageNames(i))
             Try
@@ -116,6 +136,7 @@ Public Class AutoBuilder
                     Case 1
                         ' a different rulebook: the old decisions about unclear rules no longer apply
                         If oldManual IsNot Nothing AndAlso File.Exists(WorkFile("manual.txt")) AndAlso File.ReadAllText(WorkFile("manual.txt")) <> oldManual Then File.Delete(WorkFile("decisions.txt"))
+                        RulebookFitCheck()
                         Await Understand()
                         Await FindUnclearRules()
                     Case 2 : Await Pictures()
@@ -137,6 +158,7 @@ Public Class AutoBuilder
                         StepTo(0.05, "building the Android app")
                         Await Task.Run(Sub() ApkPath = New AndroidBuilder(S, P) With {.Log = Log}.Build(), ct)
                 End Select
+                If i = 0 OrElse i = 2 Then Engine.FreePictureMemory() ' the picture steps are over: give the memory back
                 StepTo(1, "done")
                 StageChanged(i, "done")
             Catch ex As OperationCanceledException
@@ -333,6 +355,38 @@ Public Class AutoBuilder
         Return L
     End Function
 
+    ' ============================== checks before a long build ==============================
+    ''' <summary>Things that would make a long build fail late are checked first: disk space and the browser the tests need.
+    ''' (Graphics memory used by other programs is checked when the built-in AI starts.)</summary>
+    Private Sub Preflight(fromStage As Integer)
+        Dim warn As New List(Of String)
+        Try
+            Dim root = Path.GetPathRoot(Path.GetFullPath(P.Folder))
+            Dim freeGB = New DriveInfo(root).AvailableFreeSpace / 1073741824.0
+            If freeGB < 0.3 Then Throw New Exception("The disk " & root & " is full (" & freeGB.ToString("0.00") & " GB free). Free some space and press Continue.")
+            If freeGB < 2 Then warn.Add("only " & freeGB.ToString("0.0") & " GB free on " & root & " — building an app needs about 1–2 GB")
+        Catch ex As IOException
+        Catch ex As UnauthorizedAccessException
+        Catch ex As ArgumentException
+        End Try
+        If fromStage <= 4 AndAlso HeadlessTest.FindBrowser() Is Nothing Then warn.Add("Microsoft Edge or Google Chrome is needed for the test games (step 5)")
+        If warn.Count > 0 Then Say("⚠ Before starting: " & String.Join("; ", warn) & ".")
+    End Sub
+
+    ''' <summary>Says early whether the rulebook fits the AI's memory whole, or will be summarised part by part.</summary>
+    Private Sub RulebookFitCheck()
+        If Not File.Exists(WorkFile("manual.txt")) Then Return
+        Dim len = File.ReadAllText(WorkFile("manual.txt")).Length
+        If len <= Budget Then
+            Say("Rulebook: " & len.ToString("N0") & " characters — fits whole in the AI's memory (" & Budget.ToString("N0") & ").")
+        Else
+            Dim parts = CInt(Math.Ceiling(len / Math.Max(6000, Math.Min(20000, Budget \ 2))))
+            Say("Rulebook: " & len.ToString("N0") & " characters — more than the AI's memory holds at once (" & Budget.ToString("N0") & "), so it is read in " & parts &
+                " parts and summarised first (slower; small details can be lost). " &
+                If(len > Budget * 3, "For a rulebook this long, a model with more memory or an online AI (Settings → AI, e.g. Gemini) gives better rules.", ""))
+        End If
+    End Sub
+
     ' ============================== 2. understand ==============================
     Private ReadOnly Property Budget As Integer
         Get
@@ -354,7 +408,9 @@ Public Class AutoBuilder
         Dim manual = File.ReadAllText(WorkFile("manual.txt"))
         If manual.Length <= Budget Then Return manual
         Dim dg = WorkFile("digest.txt")
-        If File.Exists(dg) Then Return File.ReadAllText(dg)
+        ' the summary belongs to one rulebook text: a changed rulebook (or a different size of AI memory) makes a new one
+        Dim stamp = CachedAiEngine.KeyOf(Budget.ToString(), manual, "", Nothing, Nothing)
+        If File.Exists(dg) AndAlso File.Exists(dg & ".key") AndAlso File.ReadAllText(dg & ".key").Trim() = stamp Then Return File.ReadAllText(dg)
         Say("The rulebook is long (" & manual.Length & " characters): summarising it part by part first…")
         Dim parts As New List(Of String)
         Dim size = Math.Max(6000, Math.Min(20000, Budget \ 2))
@@ -375,6 +431,7 @@ Public Class AutoBuilder
             sb.AppendLine(ans.Trim()).AppendLine()
         Next
         File.WriteAllText(dg, sb.ToString())
+        File.WriteAllText(dg & ".key", stamp)
         Return sb.ToString()
     End Function
 
@@ -1191,11 +1248,34 @@ Public Class AutoBuilder
         Next
         If server Is Nothing Then Throw New Exception("No free port for the test server.")
         Dim best As String = Nothing, bestScore = Integer.MaxValue
+        ' every round is saved: if the PC sleeps or the Studio closes, Continue goes on from the same round
+        Dim stateFile = WorkFile("fix-state.json"), bestFile = WorkFile("fix-best.json")
+        Dim aiRound = 0, autoFixes = 0, lastSig = "", stuck = False
         Try
-            For round = 0 To FixRounds
+            If File.Exists(stateFile) Then
+                Dim st = Json.Obj(Json.Parse(File.ReadAllText(stateFile)))
+                If st IsNot Nothing AndAlso Json.Str(st, "rules") = RulesStamp() Then
+                    aiRound = CInt(Json.Num(st, "aiRounds")) : autoFixes = CInt(Json.Num(st, "autoFixes")) : lastSig = Json.Str(st, "lastSig")
+                    bestScore = CInt(Math.Min(Integer.MaxValue, Json.Num(st, "bestScore", Integer.MaxValue)))
+                    If File.Exists(bestFile) Then best = File.ReadAllText(bestFile)
+                    If aiRound > 0 OrElse autoFixes > 0 Then Say("Going on from fix round " & aiRound & " (saved).")
+                End If
+            End If
+        Catch
+        End Try
+        Dim SaveState = Sub()
+                            Try
+                                If best IsNot Nothing Then File.WriteAllText(bestFile, best)
+                                File.WriteAllText(stateFile, Json.Stringify(Json.NewObj("rules", RulesStamp(), "aiRounds", CDbl(aiRound), "autoFixes", CDbl(autoFixes),
+                                                                                         "bestScore", CDbl(bestScore), "lastSig", lastSig)))
+                            Catch
+                            End Try
+                        End Sub
+        Try
+            Do
                 ct.ThrowIfCancellationRequested()
                 ' most games pass in the first rounds, so the bar moves fast first and slower later
-                StepTo(1 - Math.Pow(0.55, round), If(round = 0, "checking and test games", "fix round " & round & " of " & FixRounds))
+                StepTo(1 - Math.Pow(0.55, aiRound), If(aiRound = 0, "checking and test games", "fix round " & aiRound & " of " & FixRounds))
                 Dim text = File.ReadAllText(P.GameFile)
                 ' without custom.js an unknown op or function is a real mistake, not just a warning
                 Dim hasCustom = File.Exists(Path.Combine(P.GameDir, "custom.js"))
@@ -1205,35 +1285,64 @@ Public Class AutoBuilder
                 If errs.Count > 0 Then
                     problems = String.Join(vbLf, errs.Take(30))
                     score = 1000 + errs.Count
-                    Say("Check: " & errs.Count & " mistake(s) in the rules.")
+                    Say("Check: " & errs.Count & " mistake(s) in the rules:" & vbLf & String.Join(vbLf, errs.Take(8).Select(Function(e) "  " & e.ToString())))
                 Else
-                    Say("Testing: computer players play " & TestGames & " games for every number of players…")
-                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log), ct)
+                    ' a quick check first (2 games for every number of players): broken rules do not need the long test
+                    Say("Quick check: computer players play 2 games for every number of players…")
+                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, 2, "easy", 120, Log), ct)
                     problems = HeadlessTest.Problems(rep)
+                    If problems = "" Then
+                        Say("Testing: computer players play " & TestGames & " games for every number of players…")
+                        rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log), ct)
+                        problems = HeadlessTest.Problems(rep)
+                    End If
                     score = If(problems = "", 0, 10 + problems.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Length)
                     If rep IsNot Nothing Then File.WriteAllText(WorkFile("last-test.json"), rep)
                     If problems = "" Then Say("✔ All test games ran without problems.") Else Say("Test problems:" & vbLf & problems)
                 End If
                 If score < bestScore Then bestScore = score : best = text
-                If score = 0 Then Exit For
-                If round = FixRounds Then Exit For
-                Say("Fix round " & (round + 1) & " of " & FixRounds & "…")
+                If score = 0 Then Exit Do
+                ' 1. simple mistakes are fixed at once, without the AI
+                Dim done As New List(Of String)
+                Dim quick = If(autoFixes < 6, RulesAutoFix.TryFix(text, problems, done), Nothing)
+                If quick IsNot Nothing Then
+                    autoFixes += 1
+                    Say("⚡ Fixed without the AI: " & String.Join(", ", done))
+                    ApplyRules(Finish(quick, Analysis()))
+                    SaveState()
+                    Continue Do
+                End If
+                If aiRound >= FixRounds Then Exit Do
+                ' 2. stuck: the last AI round changed nothing about the problems — more rounds would only waste time
+                Dim sig = ProblemSignature(problems)
+                If aiRound > 0 AndAlso sig = lastSig Then
+                    Say("⏹ The last fix round did not change the problems, so the fixing stops here (more rounds would give the same).")
+                    stuck = True
+                    Exit Do
+                End If
+                lastSig = sig
+                aiRound += 1
+                ' 3. one cause per round: the biggest problem first (a smaller question gets a better answer)
+                Dim focus = OneCause(problems)
+                Say("Fix round " & aiRound & " of " & FixRounds & If(focus.Item2 > 1, " (the biggest of " & focus.Item2 & " problems first)", "") & "…")
                 Dim fixedText As String
                 Try
                     If File.Exists(Path.Combine(P.Folder, "design.json")) OrElse File.Exists(Path.Combine(P.Folder, "blueprint.json")) Then
                         ' a Game Maker design or a game-type setting: fix that (small), not the whole rules file
-                        fixedText = Await ChangeText("The computer test games found these problems; change the game so they are gone (keep everything else):" & vbLf & problems, Analysis(), If(File.Exists(WorkFile("manual.txt")), Await RulesText(), ""))
+                        fixedText = Await ChangeText("The computer test games found these problems; change the game so they are gone (keep everything else):" & vbLf & focus.Item1, Analysis(), If(File.Exists(WorkFile("manual.txt")), Await RulesText(), ""))
                     Else
-                        fixedText = Await EditFullRules(text, "This game definition has problems. Fix all of them." & If(P.Notes <> "", vbLf & "Designer notes: " & P.Notes, "") &
-                                                        vbLf & vbLf & "=== PROBLEMS ===" & vbLf & problems)
+                        fixedText = Await EditFullRules(text, "This game definition has problems. Fix them." & If(P.Notes <> "", vbLf & "Designer notes: " & P.Notes, "") &
+                                                        vbLf & vbLf & "=== PROBLEMS ===" & vbLf & focus.Item1)
                     End If
                 Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
                     ' the build goes on with the best version so far (it is not stopped by a fix that cannot be made)
                     Say("⚠ This fix round could not run: " & ex.Message)
-                    Exit For
+                    SaveState()
+                    Exit Do
                 End Try
                 ApplyRules(Finish(fixedText, Analysis()))
-            Next
+                SaveState()
+            Loop
             ' balance check for the play-test report: one thinking player against easy ones (only when the rules work)
             File.Delete(WorkFile("last-smart.json"))
             If bestScore = 0 AndAlso File.ReadAllText(P.GameFile) = best Then
@@ -1254,12 +1363,49 @@ Public Class AutoBuilder
             ApplyRules(best)
         End If
         Success = bestScore = 0
+        File.Delete(stateFile) : File.Delete(bestFile) ' the next Continue starts with fresh rounds
         If Not Success Then
-            Say("The rules still have problems after " & FixRounds & " fix rounds. You can: press 'Continue' for more rounds, use a bigger model, add notes (1 · Game info → Notes) and run again, or fix them in Rules (advanced).")
+            Say("The rules still have problems after " & If(stuck, "the fix rounds stopped helping", aiRound & " fix round(s)") & ". You can: press 'Continue' for more rounds, use a bigger model, add notes (1 · Game info → Notes) and run again, or fix them in Rules (advanced).")
             If bestScore >= 1000 Then Throw New Exception("The rules still have mistakes, so the app cannot be made yet.")
         End If
         File.WriteAllText(WorkFile("tested.txt"), Date.Now.ToString("s") & " score " & bestScore)
         MakePlayReport()
+    End Function
+
+    ''' <summary>A stamp of the current rules (the saved fix rounds belong to these rules).</summary>
+    Private Function RulesStamp() As String
+        Return CachedAiEngine.KeyOf("rules", If(File.Exists(P.GameFile), File.ReadAllText(P.GameFile), ""), "", Nothing, Nothing)
+    End Function
+
+    ''' <summary>The problems without counts and places, to see whether a round changed anything.</summary>
+    Friend Shared Function ProblemSignature(problems As String) As String
+        Return String.Join("|", problems.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).
+            Select(Function(l) CauseOf(l)).Where(Function(c) c <> "").Distinct().OrderBy(Function(x) x, StringComparer.Ordinal))
+    End Function
+
+    ''' <summary>The cause of one problem line: without the count in front, the place after "@" and the numbers.</summary>
+    Private Shared Function CauseOf(line As String) As String
+        Dim l = Regex.Replace(line.Trim(), "^\d+\s*[×x?]\s*", "")
+        l = Regex.Replace(l, "\s+@\s+\S*$", "")
+        If Regex.IsMatch(l, "players: only \d+ of \d+ games ended") Then Return "games do not end"
+        If l.Contains("games end after") Then Return "games end at once"
+        If l.Contains("nobody ever wins") Then Return "nobody wins"
+        Return Regex.Replace(l, "\d+", "#")
+    End Function
+
+    ''' <summary>The lines of the biggest cause (errors before "games do not end", which they often cause) and how many causes there are.</summary>
+    Friend Shared Function OneCause(problems As String) As Tuple(Of String, Integer)
+        Dim lines = problems.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Select(Function(x) x.Trim()).Where(Function(x) x <> "").ToList()
+        Dim groups = lines.GroupBy(Function(l) CauseOf(l)).ToList()
+        If groups.Count <= 1 Then Return Tuple.Create(problems, groups.Count)
+        Dim endish = {"games do not end", "games end at once", "nobody wins"}
+        Dim weight = Function(gr As IGrouping(Of String, String)) gr.Sum(Function(l)
+                                                                            Dim m = Regex.Match(l, "^(\d+)\s*[×x?]")
+                                                                            Return If(m.Success, Integer.Parse(m.Groups(1).Value), 1)
+                                                                        End Function)
+        Dim top = groups.OrderBy(Function(gr) If(endish.Contains(gr.Key), 1, 0)).ThenByDescending(weight).First()
+        Dim others = groups.Where(Function(gr) gr IsNot top).Select(Function(gr) gr.First()).Take(6).ToList()
+        Return Tuple.Create(String.Join(vbLf, top) & vbLf & vbLf & "(Fix only the problem above now. Other problems, for later: " & String.Join(" / ", others) & ")", groups.Count)
     End Function
 
     ''' <summary>The card review screen saved a changed Game Maker design: make the rules from it (the tests run again on Continue).</summary>

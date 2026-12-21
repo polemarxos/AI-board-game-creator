@@ -22,39 +22,34 @@
     const smart = q.get('smart') || '';
     const report = { ok: true, game: def.id, games: 0, errors: [], perCount: {}, level, smart };
     say('Automatic test of ' + (def.title && (def.title.en || def.title)) + ' — ' + N + ' games per player count, bots: ' + level);
-    for (let np = def.players.min; np <= def.players.max; np++) {
-      const R = report.perCount[np] = { games: 0, finished: 0, wins: Array(np).fill(0), draws: 0, turns: 0, choices: 0, maxTurns: 0, ms: 0, smartGames: 0, smartWins: 0 };
-      const t0 = performance.now();
-      for (let g = 0; g < N; g++) {
-        let st;
-        try {
-          st = E.create(def, Array.from({ length: np }, (_, i) => ({ name: 'P' + (i + 1) })), g * 7919 + np);
-          E.step(def, st);
-          const total = Object.keys(st.cards).length;
-          let guard = 0;
-          while (!st.over && !st.err && guard++ < 30000) {
-            const P = st.pending; if (!P) { st.err = 'the game stopped without asking anyone anything (no choice and not over)'; break; }
-            const p = P.who.find(x => !P.ans[x]);
-            const v = E.view(def, st, p);
-            for (let i = 0; i < np; i++) if (i !== p) for (const z in v.players[i].zones) { const Z = E.info(def).zones[z]; if ((Z.show || 'owner') === 'owner' && v.players[i].zones[z].cards) throw new Error('hidden cards of zone ' + z + ' are visible to other players'); }
-            const a = B.decide(def, st, p, smart && p === g % np ? smart : level);
-            const err = E.answer(def, st, p, a);
-            if (err) { st.err = 'a computer answer was refused: ' + err; break; }
-            R.choices++;
-            const n = Object.values(st.zones).reduce((s, z) => s + z.length, 0);
-            if (n !== total) throw new Error('cards were lost or duplicated (' + n + ' in zones, ' + total + ' exist)');
-          }
-          R.games++; report.games++;
-          if (st.err) { report.errors.push({ players: np, game: g, error: st.err, at: st.errAt || '' }); }
-          else if (!st.over) report.errors.push({ players: np, game: g, error: 'the game did not end after 30000 choices' });
-          else { if (smart) { R.smartGames++; if (st.winners.includes(g % np)) R.smartWins++; } R.finished++; if (!st.winners.length) R.draws++; st.winners.forEach(w => R.wins[w]++); R.turns += st.turnNo; R.maxTurns = Math.max(R.maxTurns, st.turnNo); R.plays = R.plays || {}; for (const t in (st.stats || {})) R.plays[t] = (R.plays[t] || 0) + st.stats[t]; }
-        } catch (e) { R.games++; report.games++; report.errors.push({ players: np, game: g, error: e.message, at: st && st.lastPath || '' }); }
-        if (report.errors.length > 30) break;
-        if (g % 10 === 9) await new Promise(r => setTimeout(r, 0));
-      }
-      R.ms = Math.round(performance.now() - t0);
+    const TC = G.BGS.TestCore;
+    const counts = []; for (let np = def.players.min; np <= def.players.max; np++) counts.push(np);
+    const newR = np => ({ games: 0, finished: 0, wins: Array(np).fill(0), draws: 0, turns: 0, choices: 0, maxTurns: 0, ms: 0, smartGames: 0, smartWins: 0 });
+    const finishR = (np, R) => {
       R.avgTurns = R.finished ? +(R.turns / R.finished).toFixed(1) : 0;
       say(np + ' players: ' + R.finished + '/' + R.games + ' finished, average ' + R.avgTurns + ' turns, wins by seat ' + R.wins.join('/') + (R.draws ? ', no winner ' + R.draws : '') + ' (' + R.ms + ' ms)');
+    };
+    // games run at the same time on all processor cores (each game is the same as on the page: same seeds, same players)
+    const cores = +q.get('workers') > 1 ? Math.min(16, +q.get('workers')) : Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
+    const useWorkers = typeof Worker !== 'undefined' && !def.script && q.get('workers') !== '0' && cores > 1 && N * counts.length >= 4;
+    let results = null;
+    if (useWorkers) {
+      try { results = await runInWorkers(def, counts, N, level, smart, cores); say('(' + cores + ' games at a time)'); }
+      catch (e) { say('(parallel test not possible: ' + e.message + ' — one game at a time)'); results = null; }
+    }
+    for (const np of counts) {
+      const R = report.perCount[np] = newR(np);
+      const t0 = performance.now();
+      for (let g = 0; g < N; g++) {
+        let r;
+        if (results) { r = results[np + '/' + g]; if (!r) continue; R.ms += r.ms || 0; }
+        else r = TC.playOne(def, np, g, level, smart);
+        TC.addResult(report, R, r, smart);
+        if (report.errors.length > 30) break;
+        if (!results && g % 10 === 9) await new Promise(res => setTimeout(res, 0));
+      }
+      if (!results) R.ms = Math.round(performance.now() - t0); else R.ms = Math.round(R.ms);
+      finishR(np, R);
       if (report.errors.length > 30) break;
     }
     const uniq = {}; report.errors.forEach(e => { const k = e.error + ' @ ' + e.at; uniq[k] = (uniq[k] || 0) + 1; });
@@ -62,6 +57,39 @@
     report.ok = report.errors.length === 0;
     say(report.ok ? '\nNo problems found.' : '\nProblems:\n' + report.errorSummary.join('\n'));
     post(report);
+    // plays all games in `cores` workers; stops early when many games fail (like the one-at-a-time test)
+    function runInWorkers(def, counts, N, level, smart, cores) {
+      return new Promise((resolve, reject) => {
+        const jobs = []; for (const np of counts) for (let g = 0; g < N; g++) jobs.push({ np, g });
+        const out = {}; let next = 0, done = 0, errs = 0, finished = false;
+        const ws = [];
+        const end = (err) => { if (finished) return; finished = true; ws.forEach(w => { try { w.terminate(); } catch (x) { } }); err ? reject(err) : resolve(out); };
+        const give = w => {
+          if (finished) return;
+          if (next >= jobs.length || errs > 30) { if (done >= next) end(); return; }
+          const j = jobs[next++]; w.postMessage({ t: 'play', job: j.np + '/' + j.g, np: j.np, g: j.g, level, smart });
+        };
+        const timer = setTimeout(() => end(new Error('workers did not answer')), 15000);
+        for (let k = 0; k < cores; k++) {
+          let w;
+          try { w = new Worker('js/testworker.js'); } catch (e) { end(e); return; }
+          ws.push(w);
+          let t0 = 0;
+          w.onerror = ev => end(new Error((ev && ev.message) || 'worker failed'));
+          w.onmessage = e => {
+            const m = e.data;
+            if (m.t === 'ready') { clearTimeout(timer); t0 = performance.now(); give(w); return; }
+            if (m.t === 'result') {
+              const t1 = performance.now(); m.r.ms = t1 - t0; t0 = t1;
+              out[m.job] = m.r; done++; if (m.r.err) errs++;
+              if (done >= jobs.length || (errs > 30 && done >= next)) { end(); return; }
+              give(w);
+            }
+          };
+          w.postMessage({ t: 'def', def });
+        }
+      });
+    }
     function post(r) { fetch('/api/report', { method: 'POST', body: JSON.stringify(r) }).catch(() => { }); }
   });
 })(window);
