@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.11.1 — fix
+- **Fixed "The context window is full … ThrowException" in *Test with computer players and fix*.** A fix round sent the
+  whole rules file to the AI and asked for the whole file back; for big games the question plus the answer did not fit
+  in the AI's memory, and the build stopped. Now:
+  - long rules are fixed by **changes only** — the AI names what to change ("cards/guard/onPlay", "end/when" …) and
+    the Studio applies it, so the answer is small whatever the size of the game;
+  - the rules are sent compact, without the looks, rulebook pages and quick rules text (they are kept as they were);
+  - Game Maker / game-type games are fixed at that level (much smaller) instead of in the rules file;
+  - the AI's answer length is always fitted to the memory that is left, and a question that is really too long gives
+    a clear message (bigger model / online AI) instead of the engine error;
+  - if a fix round still cannot run, the build **keeps the best version so far and goes on** instead of stopping.
+  The same applies to *Tell the AI what to change*.
+
 ## 1.11.0 — faster
 - **Faster AI writing (guessing ahead):** while the built-in AI writes, the Studio guesses the next words from the text
   it already has (card names, rule texts, JSON keys are copied a lot) and the AI checks several guesses in one step.

@@ -12,6 +12,18 @@ Imports LLama.Sampling
 
 ''' <summary>The AI that runs inside the Studio (llama.cpp through LLamaSharp). No Ollama, no internet after the
 ''' model is downloaded. Qwen3.5 models also read pictures through their "mmproj" file.</summary>
+''' <summary>The question (or the question with its answer) does not fit in the AI's memory.</summary>
+Public Class AiTooLongException
+    Inherits InvalidOperationException
+    Public ReadOnly QuestionTokens, MemoryTokens As Integer
+    Public Sub New(question As Integer, memory As Integer, Optional answerCut As Boolean = False)
+        MyBase.New(If(answerCut, "The AI's answer did not fit in its memory", "The question is too long for the AI's memory") &
+                   " (" & question.ToString("N0") & " of " & memory.ToString("N0") & " tokens used by the question). " &
+                   "A model with more memory (Settings → AI), an online AI, or a shorter task helps.")
+        QuestionTokens = question : MemoryTokens = memory
+    End Sub
+End Class
+
 Public Class LocalAi
     Implements IDisposable
 
@@ -93,6 +105,8 @@ Public Class LocalAi
                     Return Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
                 Catch e As OperationCanceledException
                     DropCache() : Throw
+                Catch e As AiTooLongException
+                    Throw ' the question itself is too long: reading it the other way would not help
                 Catch e As Exception
                     Log?.Invoke("AI: reusing the read text did not work (" & e.Message & "); reading everything each time instead.")
                     cacheBroken = True
@@ -114,6 +128,12 @@ Public Class LocalAi
                 Dim prompt = "<|im_start|>system" & vbLf & system & "<|im_end|>" & vbLf &
                              "<|im_start|>user" & vbLf & u & "<|im_end|>" & vbLf &
                              "<|im_start|>assistant" & vbLf & "<think>" & vbLf & vbLf & "</think>" & vbLf & vbLf
+                ' the question and the answer must both fit in the AI's memory
+                If String.IsNullOrEmpty(imageFile) Then
+                    Dim used = context.Tokenize(prompt, False, True).Length
+                    maxTokens = Math.Min(maxTokens, ContextTokens - used - 8)
+                    If maxTokens < 256 Then Throw New AiTooLongException(used, ContextTokens)
+                End If
                 Dim pipe As New DefaultSamplingPipeline() With {.Temperature = 0.3F, .TopP = 0.9F, .TopK = 40, .RepeatPenalty = 1.05F,
                                                                 .Grammar = If(String.IsNullOrEmpty(grammar), Nothing, New Grammar(grammar, "root"))}
                 Dim ip As New InferenceParams() With {.MaxTokens = Math.Max(16, maxTokens), .SamplingPipeline = pipe,
@@ -222,7 +242,7 @@ Public Class LocalAi
                        "<|im_start|>assistant" & vbLf & "<think>" & vbLf & vbLf & "</think>" & vbLf & vbLf
         Dim tStart = ctx.Tokenize(startText, False, True)
         Dim tRest = ctx.Tokenize(restText, False, True)
-        If tStart.Length + tRest.Length + 16 > ContextTokens Then Throw New InvalidOperationException("The question is longer than the AI's memory (" & ContextTokens & " tokens).")
+        If tStart.Length + tRest.Length + 256 > ContextTokens Then Throw New AiTooLongException(tStart.Length + tRest.Length, ContextTokens)
         Dim s0 As LLamaSeqId = CType(0, LLamaSeqId), s1 As LLamaSeqId = CType(1, LLamaSeqId)
         Dim batch As New LLamaBatch()
         Dim feed = Sub(toks As LLamaToken(), first As Integer, seq As LLamaSeqId, lastLogits As Boolean)
@@ -297,7 +317,7 @@ Public Class LocalAi
                         End If
                     End If
                     If pos + 1 + drafts.Count >= ContextTokens Then drafts.Clear()
-                    If pos + 1 >= ContextTokens Then Exit While
+                    If pos + 1 >= ContextTokens Then Throw New AiTooLongException(tStart.Length + tRest.Length, ContextTokens, True)
                     batch.Clear()
                     batch.Add(tok, CType(pos, LLamaPos), s1, True)
                     For d = 0 To drafts.Count - 1

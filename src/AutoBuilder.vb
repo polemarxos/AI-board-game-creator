@@ -1133,9 +1133,7 @@ Public Class AutoBuilder
             text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
         Else
             Say("Changing the rules…")
-            Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Change(File.ReadAllText(P.GameFile), request) &
-                                          If(rules <> "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules, ""))
-            text = Json.Stringify(fixedJson)
+            text = Await EditFullRules(File.ReadAllText(P.GameFile), "Change this game definition as requested." & vbLf & vbLf & "=== REQUEST ===" & vbLf & request, rules)
         End If
         Return text
     End Function
@@ -1220,9 +1218,21 @@ Public Class AutoBuilder
                 If score = 0 Then Exit For
                 If round = FixRounds Then Exit For
                 Say("Fix round " & (round + 1) & " of " & FixRounds & "…")
-                Dim fixedJson = Await AskJson(RulesPrompt.SystemPrompt(), RulesPrompt.Fix(text, problems, P.Notes))
-                Dim fixedText = Finish(Json.Stringify(fixedJson), Analysis())
-                ApplyRules(fixedText)
+                Dim fixedText As String
+                Try
+                    If File.Exists(Path.Combine(P.Folder, "design.json")) OrElse File.Exists(Path.Combine(P.Folder, "blueprint.json")) Then
+                        ' a Game Maker design or a game-type setting: fix that (small), not the whole rules file
+                        fixedText = Await ChangeText("The computer test games found these problems; change the game so they are gone (keep everything else):" & vbLf & problems, Analysis(), If(File.Exists(WorkFile("manual.txt")), Await RulesText(), ""))
+                    Else
+                        fixedText = Await EditFullRules(text, "This game definition has problems. Fix all of them." & If(P.Notes <> "", vbLf & "Designer notes: " & P.Notes, "") &
+                                                        vbLf & vbLf & "=== PROBLEMS ===" & vbLf & problems)
+                    End If
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+                    ' the build goes on with the best version so far (it is not stopped by a fix that cannot be made)
+                    Say("⚠ This fix round could not run: " & ex.Message)
+                    Exit For
+                End Try
+                ApplyRules(Finish(fixedText, Analysis()))
             Next
             ' balance check for the play-test report: one thinking player against easy ones (only when the rules work)
             File.Delete(WorkFile("last-smart.json"))
@@ -1260,6 +1270,159 @@ Public Class AutoBuilder
         ApplyRules(Finish(Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing)), a))
         File.Delete(WorkFile("tested.txt"))
     End Sub
+
+    ' ============================== editing the full rules ==============================
+    Private Const EditsHelp As String =
+        "Do NOT write the whole definition: it is too long. Reply only with the changes, as JSON {""edits"": [...]}, each edit one of:" & vbLf &
+        "  {""op"": ""set"", ""path"": ""…"", ""value"": …}   — replace (or create) the value at path" & vbLf &
+        "  {""op"": ""add"", ""path"": ""…"", ""value"": …}   — append the value to the list at path" & vbLf &
+        "  {""op"": ""remove"", ""path"": ""…""}               — delete what is at path" & vbLf &
+        "A path names the keys from the top, separated by ""/"". In a list of things that have an ""id"" use the id, otherwise the position from 0. " &
+        "Examples: ""cards/guard/onPlay"", ""procs/play"", ""turn"", ""round/end"", ""zones/hand/label"", ""end/when"". Change as little as needed."
+
+    ''' <summary>Changes the full rules (game.json) as asked. When the definition fits twice in the AI's memory (it reads it
+    ''' and writes it again) the AI writes the whole new definition; otherwise only the changes, which are applied here.
+    ''' Looks, rulebook pages and the quick rules text are left out for the AI and kept as they were.</summary>
+    Private Async Function EditFullRules(current As String, task As String, Optional rules As String = "") As Task(Of String)
+        Dim g = Json.Obj(Json.Parse(current))
+        Dim keep As New Dictionary(Of String, Object)
+        For Each k In {"theme", "rulebook", "rulesText"}
+            If g.ContainsKey(k) Then keep(k) = g(k) : g.Remove(k)
+        Next
+        ' "Unknown name 'x'" is reported where it was used: tell the AI where x is written
+        Dim hints As New List(Of String)
+        For Each m As System.Text.RegularExpressions.Match In System.Text.RegularExpressions.Regex.Matches(task, "Unknown name '([A-Za-z_][A-Za-z0-9_]*)'")
+            Dim word = m.Groups(1).Value
+            If hints.Any(Function(h) h.StartsWith("'" & word & "'")) Then Continue For
+            Dim found As New List(Of String)
+            FindWord(g, "", word, found)
+            If found.Count > 0 Then hints.Add("'" & word & "' is written at: " & String.Join(", ", found.Take(8)) & " (it is not a known name: fix it there)")
+        Next
+        If hints.Count > 0 Then task &= vbLf & vbLf & "=== WHERE ===" & vbLf & String.Join(vbLf, hints)
+        Dim compact = Json.Stringify(g, False)
+        Dim sys = RulesPrompt.SystemPrompt()
+        Dim bookPart = If(String.IsNullOrEmpty(rules), "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules)
+        Dim need = sys.Length + task.Length + bookPart.Length + compact.Length * 2.15 + 3000
+        Dim result As Dictionary(Of String, Object) = Nothing
+        If need < Engine.ContextChars * 0.9 AndAlso Environment.GetEnvironmentVariable("BGS_EDITS_ONLY") <> "1" Then
+            Try
+                result = Await AskJson(sys, task & vbLf & vbLf & "Output the complete new definition (only the JSON)." & vbLf & vbLf & "=== CURRENT DEFINITION ===" & vbLf & compact & bookPart)
+            Catch ex As AiTooLongException
+                result = Nothing ' the estimate was too low: write only the changes
+            End Try
+        End If
+        If result Is Nothing Then
+            Say("  (the rules are long, so the AI writes only the changes)")
+            Dim ans = Await AskJson(sys, task & vbLf & vbLf & EditsHelp & vbLf & vbLf & "=== CURRENT DEFINITION ===" & vbLf & compact & bookPart)
+            Dim edits = If(Json.Arr(Json.GetV(ans, "edits")), New List(Of Object))
+            Dim notes As New List(Of String)
+            Dim n = ApplyEdits(g, edits, notes)
+            If notes.Count > 0 Then Say("  " & String.Join(" / ", notes.Take(5)))
+            If n = 0 Then Throw New Exception("the AI's changes could not be applied")
+            Say("  " & n & " change(s) made.")
+            result = g
+        End If
+        For Each kv In keep
+            If Not result.ContainsKey(kv.Key) Then result(kv.Key) = kv.Value
+        Next
+        Return Json.Stringify(result)
+    End Function
+
+    ''' <summary>Applies {"op","path","value"} edits; returns how many worked (the others are described in notes).</summary>
+    Friend Shared Function ApplyEdits(root As Dictionary(Of String, Object), edits As List(Of Object), notes As List(Of String)) As Integer
+        Dim done = 0
+        For Each o In edits
+            Dim e = Json.Obj(o)
+            If e Is Nothing Then Continue For
+            Dim op = Json.Str(e, "op", "set").ToLowerInvariant(), pth = Json.Str(e, "path").Trim().Trim("/"c)
+            Dim value = Json.GetV(e, "value")
+            Dim parts = pth.Split({"/"c}, StringSplitOptions.RemoveEmptyEntries)
+            If parts.Length = 0 Then notes.Add("an edit had no path") : Continue For
+            ' walk to the parent of the last part
+            Dim cur As Object = root, ok = True
+            For i = 0 To parts.Length - 2
+                Dim nxt = Child(cur, parts(i))
+                If nxt Is Nothing AndAlso op <> "remove" AndAlso TypeOf cur Is Dictionary(Of String, Object) Then
+                    nxt = New Dictionary(Of String, Object) : CType(cur, Dictionary(Of String, Object))(parts(i)) = nxt
+                End If
+                If nxt Is Nothing Then ok = False : Exit For
+                cur = nxt
+            Next
+            If Not ok Then notes.Add("not found: " & pth) : Continue For
+            Dim last = parts(parts.Length - 1)
+            Try
+                If TypeOf cur Is Dictionary(Of String, Object) Then
+                    Dim d = CType(cur, Dictionary(Of String, Object))
+                    Select Case op
+                        Case "remove" : If d.Remove(last) Then done += 1 Else notes.Add("not found: " & pth)
+                        Case "add"
+                            Dim lst = Json.Arr(Json.GetV(d, last))
+                            If lst Is Nothing Then lst = New List(Of Object) : d(last) = lst
+                            lst.Add(value) : done += 1
+                        Case Else : d(last) = value : done += 1
+                    End Select
+                ElseIf TypeOf cur Is List(Of Object) Then
+                    Dim lst = CType(cur, List(Of Object))
+                    Dim idx = IndexIn(lst, last)
+                    Select Case op
+                        Case "remove" : If idx >= 0 Then lst.RemoveAt(idx) : done += 1 Else notes.Add("not found: " & pth)
+                        Case "add"
+                            Dim inner = If(idx >= 0, Json.Arr(lst(idx)), Nothing)
+                            If inner IsNot Nothing Then inner.Add(value) Else lst.Add(value)
+                            done += 1
+                        Case Else
+                            If idx >= 0 Then lst(idx) = value Else lst.Add(value) ' a new thing with a new id
+                            done += 1
+                    End Select
+                Else
+                    notes.Add("cannot change: " & pth)
+                End If
+            Catch ex As Exception
+                notes.Add(pth & ": " & ex.Message)
+            End Try
+        Next
+        Return done
+    End Function
+
+    Private Shared Sub FindWord(node As Object, at As String, word As String, found As List(Of String))
+        If found.Count >= 8 Then Return
+        If TypeOf node Is String Then
+            If System.Text.RegularExpressions.Regex.IsMatch(CStr(node), "\b" & word & "\b") Then found.Add(If(at = "", "(top)", at))
+        ElseIf TypeOf node Is Dictionary(Of String, Object) Then
+            For Each kv In CType(node, Dictionary(Of String, Object))
+                FindWord(kv.Value, If(at = "", "", at & "/") & kv.Key, word, found)
+            Next
+        ElseIf TypeOf node Is List(Of Object) Then
+            Dim lst = CType(node, List(Of Object))
+            For i = 0 To lst.Count - 1
+                Dim d = Json.Obj(lst(i)), id = If(d IsNot Nothing, Json.Str(d, "id"), "")
+                FindWord(lst(i), If(at = "", "", at & "/") & If(id <> "", id, i.ToString()), word, found)
+            Next
+        End If
+    End Sub
+
+    Private Shared Function Child(cur As Object, key As String) As Object
+        If TypeOf cur Is Dictionary(Of String, Object) Then
+            Dim d = CType(cur, Dictionary(Of String, Object))
+            Return If(d.ContainsKey(key), d(key), Nothing)
+        End If
+        If TypeOf cur Is List(Of Object) Then
+            Dim lst = CType(cur, List(Of Object))
+            Dim i = IndexIn(lst, key)
+            Return If(i >= 0, lst(i), Nothing)
+        End If
+        Return Nothing
+    End Function
+
+    Private Shared Function IndexIn(lst As List(Of Object), key As String) As Integer
+        For i = 0 To lst.Count - 1
+            Dim d = Json.Obj(lst(i))
+            If d IsNot Nothing AndAlso Json.Str(d, "id") = key Then Return i
+        Next
+        Dim n As Integer
+        If Integer.TryParse(key, n) AndAlso n >= 0 AndAlso n < lst.Count Then Return n
+        Return -1
+    End Function
 
     ''' <summary>Writes autobuild\playtest-report.txt from the last test games.</summary>
     Private Sub MakePlayReport()
