@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Windows.Forms
@@ -73,6 +73,11 @@ Public Module Program
                     Console.WriteLine(If(ab.Success, "RESULT: OK", "RESULT: problems remain") & If(String.IsNullOrEmpty(ab.ApkPath), "", " · APK " & ab.ApkPath))
                     Ai.Unload()
                     Return If(ab.Success, 0, 2)
+                Case "--closest"
+                    ' which sample game the AI gets as an extra example for a rulebook text file
+                    Dim k = AutoBuilder.ClosestSample(File.ReadAllText(args(1)))
+                    Console.WriteLine(If(k.File, "(none)") & If(k.Title Is Nothing, "", " — " & k.Title))
+                    Return 0
                 Case "--blueprint"
                     Dim kind = args(1)
                     Dim prm = If(args.Length > 3 AndAlso File.Exists(args(2)), Json.Obj(Json.Parse(File.ReadAllText(args(2)))), Blueprints.Example(kind))

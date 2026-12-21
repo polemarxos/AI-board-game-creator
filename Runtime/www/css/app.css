@@ -152,3 +152,8 @@ body.tbl-dark #game { background: radial-gradient(ellipse at 50% 40%, #2c2f3a 0%
 body.tbl-blue #game { background: radial-gradient(ellipse at 50% 40%, #2b4f7e 0%, #1b3456 60%, #0f1f36 100%); }
 body[class*="tbl-"] #game .card { box-shadow: 0 4px 10px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.5); }
 body[class*="tbl-"] #game .zone .zt, body[class*="tbl-"] #game .gvars { text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+
+/* score sheet */
+table.sheet { border-collapse: collapse; width: 100%; font-size: .95em; }
+table.sheet th, table.sheet td { border-bottom: 1px solid #fff2; padding: 4px 6px; text-align: center; }
+table.sheet td:first-child { text-align: left; }

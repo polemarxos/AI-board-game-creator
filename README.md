@@ -66,7 +66,22 @@ of game the rulebook describes and fills in a tested, ready-made game type:
 | Cooperative against the game | Pandemic, Forbidden Island |
 
 Games that fit none of these are written in the full rules format ([docs/RULES-FORMAT.md](docs/RULES-FORMAT.md)) — that
-works best with a big model or the online AI.
+works best with a big model or the online AI. The engine handles, and the AI is shown a tested sample game of, each of these:
+
+| Kind of game | Sample in `Samples\` |
+|---|---|
+| Reaction cards that answer being chosen and cancel the effect | `court-assassin.json` (Love Letter + Assassin) |
+| Colour matching, Skip, Reverse (play direction), Wild | `uno-lite.json` |
+| Lines of pieces on a grid, gravity | `connect-four.json` |
+| Keep and reroll dice, score sheet with boxes (📋 in the app) | `dice-sheet.json` (Yahtzee-like) |
+| Everyone picks at once, pass the rest (drafting) | `sushi-draft.json` |
+| Map of cities and routes, tickets for connected cities | `train-routes.json` (Ticket to Ride-like) |
+| Resources, market, trading between players | `gem-traders.json` (Splendor-like) |
+| Secret roles and teams, team pick, votes | `hidden-roles.json` (The Resistance-like) |
+| Co-op adventure: heroes, monsters that chase them, combat dice | `hero-crawl.json` (HeroQuest-like) |
+
+When the rulebook sounds like one of them, the closest sample goes to the AI as an extra example (when it fits in what
+the AI can read).
 
 ## The built-in AI
 
@@ -167,6 +182,7 @@ BoardGameStudio --tools [repair]
 - Windows: .NET 10 SDK, then `dotnet publish BoardGameStudio.vbproj -c Release -o dist\BoardGameStudio`.
 - The app code that runs on the phone is precompiled (`Runtime/android/classes.dex`); to rebuild it after changing
   `MainActivity.java` or `Lan.java`, run `Runtime/android/build-dex.sh` (needs a JDK and Android build-tools).
+- `--closest rules.txt` shows which sample game the AI would get as an example.
 - Tests (Linux or Windows): `node tests/sim.js Samples/love-letter-classic.json 50 3`, `node tests/simall.js`,
   `dotnet run --project tests/blueprints`.
 - `tests/check` is a Linux build of the same sources (Mono) used to run the whole pipeline in CI.

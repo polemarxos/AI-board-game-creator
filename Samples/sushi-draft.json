@@ -1,0 +1,277 @@
+{
+ "format": "bgs-1",
+ "id": "sushidraft",
+ "title": {
+  "en": "Sushi Draft (simultaneous drafting sample)",
+  "el": "Σούσι Ντραφτ (δείγμα με ταυτόχρονες επιλογές)"
+ },
+ "players": {
+  "min": 2,
+  "max": 5
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#2a2335",
+  "accent": "#f4a261"
+ },
+ "vars": {},
+ "playerVars": {
+  "score": {
+   "start": 0,
+   "label": {
+    "en": "Score",
+    "el": "Πόντοι"
+   },
+   "icon": "★"
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  },
+  {
+   "id": "picked",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Picked",
+    "el": "Διαλεγμένες"
+   }
+  },
+  {
+   "id": "pass",
+   "scope": "player",
+   "show": "owner",
+   "hidden": true
+  }
+ ],
+ "cards": [
+  {
+   "id": "tempura",
+   "name": {
+    "en": "Tempura",
+    "el": "Τεμπούρα"
+   },
+   "count": 14,
+   "color": "#d9a441",
+   "text": {
+    "en": "2 Tempura = 5 points",
+    "el": "2 Τεμπούρα = 5 πόντοι"
+   },
+   "props": {}
+  },
+  {
+   "id": "sashimi",
+   "name": {
+    "en": "Sashimi",
+    "el": "Σασίμι"
+   },
+   "count": 14,
+   "color": "#e07a5f",
+   "text": {
+    "en": "3 Sashimi = 10 points",
+    "el": "3 Σασίμι = 10 πόντοι"
+   },
+   "props": {}
+  },
+  {
+   "id": "dumpling",
+   "name": {
+    "en": "Dumpling",
+    "el": "Ντάμπλινγκ"
+   },
+   "count": 14,
+   "color": "#c9b79c",
+   "text": {
+    "en": "1/3/6/10/15 points for 1/2/3/4/5+",
+    "el": "1/3/6/10/15 πόντοι για 1/2/3/4/5+"
+   },
+   "props": {}
+  },
+  {
+   "id": "nigiri",
+   "name": {
+    "en": "Salmon nigiri",
+    "el": "Νιγκίρι σολομού"
+   },
+   "count": 12,
+   "color": "#f4a261",
+   "text": {
+    "en": "2 points",
+    "el": "2 πόντοι"
+   },
+   "props": {}
+  },
+  {
+   "id": "egg",
+   "name": {
+    "en": "Egg nigiri",
+    "el": "Νιγκίρι αυγού"
+   },
+   "count": 6,
+   "color": "#f6d55c",
+   "text": {
+    "en": "1 point",
+    "el": "1 πόντος"
+   },
+   "props": {}
+  },
+  {
+   "id": "squid",
+   "name": {
+    "en": "Squid nigiri",
+    "el": "Νιγκίρι καλαμαριού"
+   },
+   "count": 6,
+   "color": "#9ab0c9",
+   "text": {
+    "en": "3 points",
+    "el": "3 πόντοι"
+   },
+   "props": {}
+  }
+ ],
+ "startZone": "deck",
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "deck"
+  }
+ ],
+ "round": {
+  "setup": [
+   {
+    "op": "deal",
+    "from": "deck",
+    "to": "hand",
+    "count": "12 - playerCount"
+   }
+  ],
+  "end": "true",
+  "after": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "add",
+      "pvar": "score",
+      "of": "p",
+      "value": "5 * floor(count(ofType(zone('picked', p), 'tempura')) / 2) + 10 * floor(count(ofType(zone('picked', p), 'sashimi')) / 3) + [0, 1, 3, 6, 10, 15][min(5, count(ofType(zone('picked', p), 'dumpling')))] + 2 * count(ofType(zone('picked', p), 'nigiri')) + count(ofType(zone('picked', p), 'egg')) + 3 * count(ofType(zone('picked', p), 'squid'))"
+     },
+     {
+      "op": "move",
+      "from": "picked",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     }
+    ]
+   },
+   {
+    "op": "shuffle",
+    "zone": "deck"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "Round {round} scored",
+     "el": "Ο γύρος {round} βαθμολογήθηκε"
+    }
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "repeat",
+   "while": "count(zone('hand', me)) > 0",
+   "do": [
+    {
+     "op": "choose",
+     "players": "players()",
+     "kind": "card",
+     "from": "hand",
+     "as": "picks",
+     "prompt": {
+      "en": "Pick a card to keep (everyone picks at the same time)",
+      "el": "Διάλεξε κάρτα (όλοι διαλέγουν μαζί)"
+     },
+     "bot": "it.type == 'squid' ? 3 : it.type == 'sashimi' ? 2 : it.type == 'tempura' ? 2 : 1"
+    },
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "move",
+       "cards": "[picks[p]]",
+       "to": "picked",
+       "toOf": "p"
+      },
+      {
+       "op": "move",
+       "from": "hand",
+       "fromOf": "p",
+       "to": "pass",
+       "toOf": "left(p)",
+       "pick": "all"
+      }
+     ]
+    },
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "move",
+       "from": "pass",
+       "fromOf": "p",
+       "to": "hand",
+       "toOf": "p",
+       "pick": "all"
+      }
+     ]
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "Everyone passes their hand to the left",
+      "el": "Όλοι δίνουν το χέρι τους αριστερά"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "round >= 3",
+  "winners": "best(players(), p => p.score)"
+ },
+ "bot": {
+  "eval": "me.score / 40"
+ },
+ "rulesText": {
+  "en": "Three rounds. Everyone picks one card from their hand at the same time, then passes the rest to the left. Score sets at the end of each round.",
+  "el": "Τρεις γύροι. Όλοι διαλέγουν μία κάρτα μαζί και δίνουν τις υπόλοιπες αριστερά. Τα σετ βαθμολογούνται στο τέλος κάθε γύρου."
+ }
+}

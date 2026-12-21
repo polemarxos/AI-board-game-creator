@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.15.0 — the engine makes more kinds of board games
+Nine new tested sample games, one for each kind of game the engine could not do well before, and the engine changes
+they needed. When a rulebook sounds like one of them, the AI gets the closest one as an extra example.
+- **Reaction cards** (e.g. an Assassin that strikes back when a Guard chooses you): a card's `onChosen` runs when its
+  holder is chosen, with `chooser` and `by` (the card that chose); the new op `cancel` stops the rest of that effect.
+- **Play direction** can change during the game (Uno's Reverse): a global var `direction` (1 / −1) is followed by the
+  turn order, `next()` and `prev()`.
+- **Grid lines and gravity** (Connect Four): `ray`, `dirs`, `takeWhile`.
+- **Routes and maps** (Ticket to Ride): `connected(a, b, ok)`, `path(a, b, ok)`; graph spaces have a `name`.
+- **Monsters that chase heroes** (co-op adventures): `towards(a, b)` gives the next step; an unowned piece's player
+  zones read as empty instead of stopping the game.
+- **Dice keep and reroll + score sheet** (Yahtzee): choose several of the rolled dice; playerVars with `"sheet": true`
+  are shown in a 📋 score sheet table (all players × all boxes).
+- **Pick a team** (The Resistance): new choice kind `players` (several players).
+- **Everyone answers at once** now gives the option ids (`votes[p] == 'yes'`), as a single answer does — before it gave
+  the option's number, so such votes never counted.
+- The rules checker knows the new op, functions and choice kind; RULES-FORMAT.md has a pattern for each kind of game.
+
 ## 1.14.1 — Love Letter Premium, round 2
 - **5–8 player cards no longer turn up with 2–4 players.** The AI wrote them as "1 copy, and 1 copy from 5 players"
   (meaning "only from 5 players on"), which put them in every game. That form is now read as "only from 5 players on",

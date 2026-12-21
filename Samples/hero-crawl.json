@@ -1,0 +1,421 @@
+{
+ "format": "bgs-1",
+ "id": "herocrawl",
+ "title": {
+  "en": "Hero Crawl (co-op adventure sample)",
+  "el": "Περιπέτεια Ηρώων (συνεργατικό δείγμα)"
+ },
+ "players": {
+  "min": 1,
+  "max": 4
+ },
+ "theme": {
+  "music": "epic",
+  "bg": "#22201c",
+  "accent": "#d4a84b"
+ },
+ "vars": {
+  "slain": {
+   "start": 0,
+   "label": {
+    "en": "Monsters slain",
+    "el": "Τέρατα νεκρά"
+   },
+   "show": true
+  }
+ },
+ "playerVars": {
+  "gold": {
+   "start": 0,
+   "label": {
+    "en": "Gold",
+    "el": "Χρυσός"
+   },
+   "icon": "💰"
+  }
+ },
+ "zones": [
+  {
+   "id": "gearDeck",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "gear",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Equipment",
+    "el": "Εξοπλισμός"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "sword",
+   "name": {
+    "en": "Sword",
+    "el": "Σπαθί"
+   },
+   "count": 3,
+   "zone": "gearDeck",
+   "color": "#8a8a8a",
+   "props": {
+    "atk": 1,
+    "def": 0
+   },
+   "text": {
+    "en": "+1 attack die",
+    "el": "+1 ζάρι επίθεσης"
+   }
+  },
+  {
+   "id": "shield",
+   "name": {
+    "en": "Shield",
+    "el": "Ασπίδα"
+   },
+   "count": 3,
+   "zone": "gearDeck",
+   "color": "#6b5b3e",
+   "props": {
+    "atk": 0,
+    "def": 1
+   },
+   "text": {
+    "en": "+1 defence die",
+    "el": "+1 ζάρι άμυνας"
+   }
+  }
+ ],
+ "board": {
+  "type": "grid",
+  "cells": [
+   "###########",
+   "#.........#",
+   "#.##...##.#",
+   "#.#.....#.#",
+   "#....#....#",
+   "#.#.....#.#",
+   "#.##...##.#",
+   "#.........#",
+   "###########"
+  ]
+ },
+ "pieces": [
+  {
+   "id": "hero",
+   "name": {
+    "en": "Hero",
+    "el": "Ήρωας"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "at": [
+    "1,1",
+    "9,1",
+    "1,7",
+    "9,7"
+   ],
+   "icon": "🛡",
+   "props": {
+    "body": 6,
+    "attack": 2,
+    "defend": 2
+   }
+  },
+  {
+   "id": "orc",
+   "name": {
+    "en": "Orc",
+    "el": "Ορκ"
+   },
+   "count": 3,
+   "at": [
+    "5,3",
+    "4,5",
+    "6,5"
+   ],
+   "icon": "👹",
+   "props": {
+    "foe": true,
+    "body": 2,
+    "attack": 2,
+    "defend": 1
+   }
+  },
+  {
+   "id": "chest",
+   "name": {
+    "en": "Chest",
+    "el": "Σεντούκι"
+   },
+   "count": 2,
+   "at": [
+    "5,1",
+    "5,7"
+   ],
+   "icon": "💰",
+   "props": {
+    "chest": true
+   }
+  }
+ ],
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "gearDeck"
+  }
+ ],
+ "procs": {
+  "fight": [
+   {
+    "op": "roll",
+    "dice": "a.attack + (a.owner >= 0 ? sum(zone('gear', a.owner), c => c.atk) : 0)",
+    "sides": 6,
+    "as": "ar"
+   },
+   {
+    "op": "roll",
+    "dice": "d.defend + (d.owner >= 0 ? sum(zone('gear', d.owner), c => c.def) : 0)",
+    "sides": 6,
+    "as": "dr"
+   },
+   {
+    "op": "let",
+    "name": "hits",
+    "value": "max(0, count(ar, x => x >= 4) - count(dr, x => x >= 5))"
+   },
+   {
+    "op": "set",
+    "piece": "d",
+    "prop": "body",
+    "value": "d.body - hits"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "{a.name} attacks {d.name}: {hits} damage",
+     "el": "Ο {a.name} χτυπά τον {d.name}: {hits} ζημιά"
+    }
+   },
+   {
+    "op": "if",
+    "cond": "d.body <= 0",
+    "then": [
+     {
+      "op": "removePiece",
+      "piece": "d"
+     },
+     {
+      "op": "log",
+      "text": {
+       "en": "{d.name} falls!",
+       "el": "Ο {d.name} πέφτει!"
+      }
+     },
+     {
+      "op": "if",
+      "cond": "d.foe",
+      "then": [
+       {
+        "op": "add",
+        "var": "slain",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "let",
+   "name": "h",
+   "value": "first(piecesOf(me, 'hero'))"
+  },
+  {
+   "op": "if",
+   "cond": "h == null || h.at == null",
+   "then": [
+    {
+     "op": "endTurn"
+    }
+   ]
+  },
+  {
+   "op": "roll",
+   "dice": 1,
+   "sides": 6,
+   "as": "mv"
+  },
+  {
+   "op": "choose",
+   "kind": "space",
+   "list": "concat([h.at], reach(h.at, mv[0] + 1))",
+   "as": "dest",
+   "prompt": {
+    "en": "Move up to {mv[0] + 1} squares",
+    "el": "Κινήσου έως {mv[0] + 1} τετράγωνα"
+   },
+   "bot": "-min(onBoard(m => m.foe), m => distance(it, m.at))"
+  },
+  {
+   "op": "movePiece",
+   "piece": "h",
+   "to": "dest"
+  },
+  {
+   "op": "let",
+   "name": "chests",
+   "value": "filter(onBoard(c => c.chest), c => adjacent(h.at, c.at))"
+  },
+  {
+   "op": "forEach",
+   "list": "chests",
+   "as": "c",
+   "do": [
+    {
+     "op": "removePiece",
+     "piece": "c"
+    },
+    {
+     "op": "add",
+     "pvar": "gold",
+     "value": 10
+    },
+    {
+     "op": "if",
+     "cond": "count('gearDeck') > 0",
+     "then": [
+      {
+       "op": "move",
+       "from": "gearDeck",
+       "to": "gear"
+      }
+     ]
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} opens a chest",
+      "el": "Ο {p:me} ανοίγει σεντούκι"
+     }
+    }
+   ]
+  },
+  {
+   "op": "choose",
+   "kind": "piece",
+   "list": "filter(onBoard(m => m.foe), m => adjacent(h.at, m.at))",
+   "as": "foe",
+   "optional": true,
+   "prompt": {
+    "en": "Attack a monster next to you?",
+    "el": "Επίθεση σε τέρας δίπλα σου;"
+   },
+   "bot": "1"
+  },
+  {
+   "op": "if",
+   "cond": "foe != null",
+   "then": [
+    {
+     "op": "call",
+     "proc": "fight",
+     "args": {
+      "a": "h",
+      "d": "foe"
+     }
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "me == last(active())",
+   "then": [
+    {
+     "op": "forEach",
+     "list": "onBoard(m => m.foe)",
+     "as": "m",
+     "do": [
+      {
+       "op": "let",
+       "name": "near",
+       "value": "first(sort(onBoard(x => x.type == 'hero'), x => distance(m.at, x.at)))"
+      },
+      {
+       "op": "if",
+       "cond": "near != null",
+       "then": [
+        {
+         "op": "if",
+         "cond": "adjacent(m.at, near.at)",
+         "then": [
+          {
+           "op": "call",
+           "proc": "fight",
+           "args": {
+            "a": "m",
+            "d": "near"
+           }
+          }
+         ],
+         "else": [
+          {
+           "op": "let",
+           "name": "step",
+           "value": "towards(m.at, near.at)"
+          },
+          {
+           "op": "if",
+           "cond": "step != null",
+           "then": [
+            {
+             "op": "movePiece",
+             "piece": "m",
+             "to": "step"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "if",
+       "cond": "len(filter(piecesOf(p, 'hero'), x => x.at != null)) == 0",
+       "then": [
+        {
+         "op": "eliminate",
+         "player": "p"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "len(onBoard(m => m.foe)) == 0 || len(onBoard(x => x.type == 'hero')) == 0 || turnNo >= 200",
+  "winners": "len(onBoard(m => m.foe)) == 0 ? players() : []"
+ },
+ "bot": {
+  "eval": "slain / 3"
+ },
+ "rulesText": {
+  "en": "Work together: move your hero, open chests for gold and equipment, and fight the orcs. After the heroes, every orc attacks or walks towards the nearest hero. Slay them all to win.",
+  "el": "Συνεργαστείτε: κινήστε τους ήρωες, ανοίξτε σεντούκια για χρυσό και εξοπλισμό και πολεμήστε τους ορκ. Μετά τους ήρωες, κάθε ορκ επιτίθεται ή πλησιάζει τον κοντινότερο ήρωα. Νικάτε αν πέσουν όλοι."
+ }
+}

@@ -26,7 +26,7 @@
     const D = def.board; if (!D) return null;
     const B = { type: D.type || 'grid', diagonal: !!D.diagonal, spaces: {}, list: [], w: D.width | 0, h: D.height | 0 };
     if (B.type === 'graph') {
-      for (const s of D.spaces || []) { const id = '#' + s.id; B.spaces[id] = { id, x: +s.x || 0, y: +s.y || 0, tags: Object.assign({}, s.tags || {}), links: [] }; B.list.push(id); }
+      for (const s of D.spaces || []) { const id = '#' + s.id; B.spaces[id] = { id, x: +s.x || 0, y: +s.y || 0, name: s.name, tags: Object.assign({}, s.tags || {}), links: [] }; B.list.push(id); }
       for (const s of D.spaces || []) for (const l of s.links || []) {
         const a = '#' + s.id, b = '#' + l;
         if (!B.spaces[b]) throw new Error("board: space '" + s.id + "' links to unknown space '" + l + "'");
@@ -168,7 +168,7 @@
         return null;
       },
       zoneList(z, owner) { return st.zones[zkey(def, z, owner)]; },
-      piecesAt(s) { const r = []; for (const id in st.pieces) if (st.pieces[id].at === s) r.push(id); return r; },
+      piecesAt(s) { const r = []; if (s == null) return r; for (const id in st.pieces) if (st.pieces[id].at === s) r.push(id); return r; },
       board() { if (!I.board) throw new Error('This game has no board (add "board" to the rules)'); return I.board; },
       spaceVal(s, k) { const sv = st.sv[s]; if (sv && k in sv) return sv[k]; const S = I.board && I.board.spaces[s]; return S ? S.tags[k] : undefined; },
       blocked(s) { return !!(A.spaceVal(s, 'blocked') || A.spaceVal(s, 'wall')); },
@@ -208,6 +208,7 @@
             if (isSpace(o)) {
               const B = I.board, S = B && B.spaces[o]; if (!S) return null;
               if (n === 'id') return o; if (n === 'x') return S.x; if (n === 'y') return S.y;
+              if (n === 'name') return S.name != null ? txt(S.name, 'en') : (S.tags.label != null ? S.tags.label : o.slice(1));
               if (n === 'pieces') return A.piecesAt(o); if (n === 'piece') return A.piecesAt(o)[0] || null;
               const sv = st.sv[o]; if (sv && n in sv) return sv[n];
               const tv = S.tags[n]; return tv === undefined ? null : tv;
@@ -249,19 +250,22 @@
     const list = v => toList(v);
     const fnOrId = (fn, x) => fn == null ? x : fcall(fn, x);
     switch (f) {
-      case 'zone': case 'cards': return A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]).slice();
+      case 'zone': case 'cards': if (a[1] === -1 && I.zones[a[0]] && I.zones[a[0]].scope === 'player') return [];
+        return A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]).slice();
       case 'count': if (Array.isArray(a[0])) return a[1] ? a[0].filter(x => X.truthy(fcall(a[1], x))).length : a[0].length;
         if (a[0] == null) return 0;
+        if (a[1] === -1 && I.zones[a[0]] && I.zones[a[0]].scope === 'player') return 0;
         return A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]).length;
       case 'top': { const z = Array.isArray(a[0]) ? a[0] : A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]); return z.length ? z[z.length - 1] : null; }
       case 'bottom': { const z = Array.isArray(a[0]) ? a[0] : A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]); return z.length ? z[0] : null; }
       case 'players': return st.players.map((_, i) => i);
       case 'active': return A.active();
       case 'others': case 'opponents': { const p = a[0] == null ? A.me(cid) : a[0]; return A.active().filter(i => i !== p); }
-      case 'next': return A.nextOf(a[0] == null ? A.me(cid) : a[0], 1);
-      case 'prev': return A.nextOf(a[0] == null ? A.me(cid) : a[0], -1);
+      case 'next': return A.nextOf(a[0] == null ? A.me(cid) : a[0], dirOf(def, st)); // in the direction of play
+      case 'prev': return A.nextOf(a[0] == null ? A.me(cid) : a[0], -dirOf(def, st));
       case 'left': case 'right': { const n = st.players.length, p = a[0] == null ? A.me(cid) : a[0], k = a[1] == null ? 1 : a[1]; return ((p + (f === 'left' ? k : -k)) % n + n) % n; }
       case 'filter': return list(a[0]).filter(x => X.truthy(fcall(a[1], x)));
+      case 'takeWhile': { const r = []; for (const x of list(a[0])) { if (!X.truthy(fcall(a[1], x))) break; r.push(x); } return r; } // the first elements while f is true (pieces in a row)
       case 'map': return list(a[0]).map(x => fcall(a[1], x));
       case 'any': return a[1] == null ? list(a[0]).some(X.truthy) : list(a[0]).some(x => X.truthy(fcall(a[1], x)));
       case 'all': return a[1] == null ? list(a[0]).every(X.truthy) : list(a[0]).every(x => X.truthy(fcall(a[1], x)));
@@ -317,6 +321,56 @@
         const seen = { [from]: 0 }, qu = [from], out = [];
         while (qu.length) { const s = qu.shift(); if (seen[s] >= n) continue; for (const t of neighborsOf(B, s)) { if (t in seen || !ok(t)) continue; seen[t] = seen[s] + 1; out.push(t); qu.push(t); } }
         return out;
+      }
+      case 'ray': { // spaces in a straight line from a (not a itself) going dx,dy — until the board edge, or n spaces
+        const B = A.board(), S = B.spaces[a[0]]; if (!S || B.type === 'graph') return [];
+        const dx = X.num(a[1]), dy = X.num(a[2]), n = a[3] == null ? 99 : X.num(a[3]), out = [];
+        if (!dx && !dy) return out;
+        for (let k = 1; k <= n; k++) { const id = '#' + (S.x + dx * k) + ',' + (S.y + dy * k); if (!B.spaces[id]) break; out.push(id); }
+        return out;
+      }
+      case 'dirs': // the directions on a grid: 4 (orthogonal) or 8 with dirs(true)
+        return a[0] ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      case 'path': { // shortest list of spaces from a to b (both included) through spaces where pass(s) is true; null if none
+        const B = A.board(), from = a[0], to = a[1], pass = a[2];
+        if (!B.spaces[from] || !B.spaces[to]) return null;
+        if (from === to) return [from];
+        const ok = s => s === to || (pass ? X.truthy(fcall(pass, s)) : !A.blocked(s));
+        const prev = { [from]: null }, qu = [from];
+        while (qu.length) {
+          const s = qu.shift();
+          for (const t of neighborsOf(B, s)) {
+            if (t in prev || !ok(t)) continue;
+            prev[t] = s;
+            if (t === to) { const out = [t]; let x = s; while (x != null) { out.unshift(x); x = prev[x]; } return out; }
+            qu.push(t);
+          }
+        }
+        return null;
+      }
+      case 'connected': { // is there a way from a to b through spaces where pass(s) is true (e.g. your claimed routes)
+        const B = A.board(), from = a[0], to = a[1], pass = a[2];
+        if (!B.spaces[from] || !B.spaces[to]) return false;
+        const ok = s => s === to || (pass ? X.truthy(fcall(pass, s)) : !A.blocked(s));
+        const seen = { [from]: 1 }, qu = [from];
+        while (qu.length) { const s = qu.shift(); if (s === to) return true; for (const t of neighborsOf(B, s)) if (!seen[t] && ok(t)) { seen[t] = 1; qu.push(t); } }
+        return false;
+      }
+      case 'towards': { // the next space on the shortest way from a to b (for monsters chasing heroes); null if no way
+        const B = A.board(), from = a[0], to = a[1], pass = a[2];
+        if (!B.spaces[from] || !B.spaces[to] || from === to) return null;
+        const ok = s => s === to || (pass ? X.truthy(fcall(pass, s)) : !A.blocked(s) && A.piecesAt(s).length === 0);
+        const prev = { [from]: null }, qu = [from];
+        while (qu.length) {
+          const s = qu.shift();
+          for (const t of neighborsOf(B, s)) {
+            if (t in prev || !ok(t)) continue;
+            prev[t] = s;
+            if (t === to) { let x = t; while (prev[x] !== from) x = prev[x]; return x === to ? null : x; }
+            qu.push(t);
+          }
+        }
+        return null;
       }
       case 'los': case 'lineOfSight': { // straight line between two spaces not blocked by walls or pieces in between
         const B = A.board(), s1 = B.spaces[a[0]], s2 = B.spaces[a[1]]; if (!s1 || !s2) return false;
@@ -429,7 +483,7 @@
       case 'turnEnd':
         if (checkEnd(def, st, A)) return;
         if (R && R.end && X.truthy(A.eval(R.end, tmpCtx(st, A)))) { st.flow = 'roundEnd'; return; }
-        if (st.next == null) st.next = A.nextOf(st.turnPlayer, def.direction === -1 ? -1 : 1);
+        if (st.next == null) st.next = A.nextOf(st.turnPlayer, dirOf(def, st));
         st.flow = 'turnStart';
         return;
       case 'roundEnd':
@@ -443,6 +497,8 @@
     }
     throw new Error('Bad flow state ' + st.flow);
   }
+  // play direction: a game variable "direction" (1 or -1, can change, e.g. Uno's Reverse) or the fixed "direction" of the game
+  function dirOf(def, st) { const v = st.vars && st.vars.direction; if (v === -1 || v === 1) return v; return def.direction === -1 ? -1 : 1; }
   function tmpCtx(st, A) { // a throwaway context where me = turn player
     if (!st.ctxs[0]) st.ctxs[0] = { p: null, v: {} };
     st.ctxs[0].v = { me: st.turnPlayer };
@@ -547,7 +603,7 @@
           if (!D[ev]) continue;
           const vars = { me: op.by !== undefined ? E(op.by) : A.me(c), card: id };
           if (op.args) for (const k in op.args) vars[k] = E(op.args[k]);
-          push(st, 'cards.' + D.__i + '.' + ev, A.newCtx(null, vars), { own: 1 });
+          push(st, 'cards.' + D.__i + '.' + ev, A.newCtx(null, vars), { own: 1, fx: 1, card: id });
         }
         return;
       }
@@ -588,6 +644,16 @@
       case 'eliminate': for (const p of toList(E(op.player === undefined ? 'me' : op.player))) { if (!st.players[p] || st.players[p].out) continue; st.players[p].out = true; A.event({ k: 'out', p }); } return;
       case 'revive': for (const p of toList(E(op.player === undefined ? 'players()' : op.player))) if (st.players[p]) st.players[p].out = false; return;
       case 'win': { const w = E(op.players === undefined ? 'me' : op.players); if (op.text) { const f = fillText(A, op.text, c); A.log(f.x, f.a); } gameOver(st, A, w); return; }
+      case 'cancel': { // stops the card effect that is running (from a reaction: the effect that chose this player)
+        let inReact = false;
+        while (st.stack.length) {
+          const f = st.stack.pop(); if (f.own) delete st.ctxs[f.c];
+          if (f.react && !inReact) { inReact = true; continue; }
+          if (f.fx && !f.react) break;
+          if (f.turn) { st.stack.push(f); break; } // never leave the turn
+        }
+        return;
+      }
       case 'endTurn': { while (st.stack.length) { const f = st.stack.pop(); if (f.own) delete st.ctxs[f.c]; if (f.turn) break; } return; }
       case 'endRound': {
         if (op.winners !== undefined) A.event({ k: 'roundWin', w: toList(E(op.winners)) });
@@ -674,13 +740,18 @@
       else { const Z = A.I.zones[op.from]; const o = op.of !== undefined ? E(op.of) : (Z && Z.scope === 'player' ? chooser : -1); L = A.zoneList(op.from, o).slice(); }
       if (op.filter) L = L.filter(id => X.truthy(E(op.filter, id)));
       // a "card" choice over plain values (e.g. numbers to name) is a value choice; stray non-cards are dropped
-      if (L.length && !L.some(isCard) && kind === 'card') {
+      // "cards" over plain values = pick several values (e.g. which dice to keep)
+      if (L.length && !L.some(isCard)) {
         vals = L; disp = L.map(v => ({ label: op.labels && op.labels[v] != null ? op.labels[v] : String(v), v }));
-        return { kind: 'value', vals, disp };
+        return { kind: kind === 'card' ? 'value' : 'cards', vals, disp };
       }
       L = L.filter(id => isCard(id) && st.cards[id]);
       vals = L;
       disp = L.map(id => op.blind ? { blind: 1 } : { id, t: st.cards[id].t });
+    } else if (kind === 'players') { // several players (e.g. a team for a mission): answered like "cards", gives a list
+      let L = op.list !== undefined ? toList(E(op.list)) : A.active();
+      if (op.filter) L = L.filter(p => X.truthy(E(op.filter, p)));
+      return { kind: 'cards', vals: L, disp: L.map(p => ({ p })) };
     } else if (kind === 'player') {
       let L = op.list !== undefined ? toList(E(op.list)) : A.active().filter(p => p !== chooser);
       if (op.filter) L = L.filter(p => X.truthy(E(op.filter, p)));
@@ -749,11 +820,33 @@
     const op = ops[+P.path.slice(P.path.lastIndexOf('.') + 1)];
     const val = p => (P.ans[p] ? P.ans[p].v : null);
     const ctx = st.ctxs[P.c];
-    if (P.multi) { const m = {}; for (const p in P.ans) m[p] = P.ans[p].v; ctx.v[P.as] = m; }
+    if (P.multi) {
+      // everybody chose at once: a map player -> answer; option/action answers become their ids, like a single choice
+      const m = {};
+      for (const p in P.ans) { let x = P.ans[p].v; if ((P.kind === 'option' || P.kind === 'action') && x != null && op.options && op.options[x] && op.options[x].id !== undefined) x = op.options[x].id; m[p] = x; }
+      ctx.v[P.as] = m;
+    }
     else { const p = Object.keys(P.ans)[0]; ctx.v[P.as] = p == null ? null : val(p); }
     if (P.multi) return; // action menus only for a single chooser
     const v = ctx.v[P.as];
     if (v == null && op.ifNone) { push(st, P.path + '.ifNone', P.c); return; }
+    // reactions: cards the chosen player holds that answer being chosen ("onChosen"), e.g. an Assassin against a Guard.
+    // They run before the rest of the choosing effect; their "cancel" op stops that effect.
+    if (P.kind === 'player' && v != null && op.react !== false && typeof v === 'number' && st.players[v]) {
+      const chooser = Number(Object.keys(P.ans)[0]);
+      const ids = [];
+      for (const Z of def.zones || []) {
+        if (Z.scope !== 'player') continue;
+        const show = Z.show || 'owner';
+        if (show !== 'owner' && !(Z.react)) continue; // secret zones (the hand) react; others only with "react": true
+        for (const id of st.zones[Z.id + '/' + v] || []) { const C = st.cards[id]; if (C && A.I.cards[C.t] && A.I.cards[C.t].onChosen) ids.push(id); }
+      }
+      const by = (function () { for (let k = st.stack.length - 1; k >= 0; k--) if (st.stack[k].card) return st.stack[k].card; return null; })();
+      for (const id of ids.reverse()) {
+        const D = A.I.cards[st.cards[id].t];
+        push(st, 'cards.' + D.__i + '.onChosen', A.newCtx(null, { me: v, card: id, chooser, by }), { own: 1, react: 1, fx: 1, card: id });
+      }
+    }
     if (P.kind === 'action' && v != null) {
       const o = op.options[v];
       if (o && o.id) ctx.v[P.as] = o.id;

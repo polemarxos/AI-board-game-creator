@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Text.RegularExpressions
@@ -20,13 +20,14 @@ Public NotInheritable Class RulesValidator
 
     Public Shared ReadOnly KnownOps As String() = {"shuffle", "move", "deal", "set", "add", "let", "if", "switch", "forEach", "repeat", "call", "trigger", "choose",
         "roll", "reveal", "log", "eliminate", "revive", "win", "endTurn", "endRound", "nextPlayer", "extraTurn", "setTurnPlayer", "sound", "pause", "error",
-        "place", "movePiece", "removePiece"}
-    Public Shared ReadOnly ChoiceKinds As String() = {"card", "cards", "player", "option", "action", "value", "number", "type", "space", "piece"}
+        "place", "movePiece", "removePiece", "cancel"}
+    Public Shared ReadOnly ChoiceKinds As String() = {"card", "cards", "player", "option", "action", "value", "number", "type", "space", "piece", "players"}
     Public Shared ReadOnly KnownFunctions As String() = {"zone", "cards", "count", "top", "bottom", "players", "active", "others", "opponents", "next", "prev", "left", "right",
         "filter", "map", "any", "all", "none", "find", "sum", "max", "min", "best", "worst", "sort", "reverse", "first", "last", "len", "contains", "includes", "indexOf",
         "range", "concat", "unique", "slice", "without", "ofType", "typeOf", "owner", "zoneOf", "isCard", "name", "pv", "gv", "prop", "rand", "abs", "floor", "ceil", "round",
         "str", "num", "not", "if", "countOf", "groups", "keys", "values", "get",
-        "isSpace", "isPiece", "spaces", "space", "neighbors", "adjacent", "distance", "blocked", "piecesAt", "pieceAt", "spaceOf", "pieces", "onBoard", "piecesOf", "reach", "los", "lineOfSight"}
+        "isSpace", "isPiece", "spaces", "space", "neighbors", "adjacent", "distance", "blocked", "piecesAt", "pieceAt", "spaceOf", "pieces", "onBoard", "piecesOf", "reach", "los", "lineOfSight",
+        "ray", "dirs", "path", "connected", "towards", "takeWhile"}
 
     ''' <summary>The bare names an expression may use (see NamesOf); Nothing = do not check names.</summary>
     <ThreadStatic> Private Shared knownNames As HashSet(Of String)
@@ -71,7 +72,7 @@ Public NotInheritable Class RulesValidator
     ''' <summary>Names usable everywhere: built-in names, game variables (also ones made by "set var"), zones and the
     ''' values passed with "args" (to procs and card events).</summary>
     Public Shared Function GlobalNamesOf(g As Dictionary(Of String, Object)) As HashSet(Of String)
-        Dim N As New HashSet(Of String)(StringComparer.Ordinal) From {"me", "turnPlayer", "round", "turnNo", "playerCount", "card", "it", "roll", "choice", "true", "false", "null"}
+        Dim N As New HashSet(Of String)(StringComparer.Ordinal) From {"me", "turnPlayer", "round", "turnNo", "playerCount", "card", "it", "chooser", "by", "roll", "choice", "true", "false", "null"}
         For Each k In If(Json.Obj(Json.GetV(g, "vars")), New Dictionary(Of String, Object)).Keys : N.Add(k) : Next
         For Each z In If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object))
             Dim id = Json.Str(Json.Obj(z), "id")
@@ -222,7 +223,7 @@ Public NotInheritable Class RulesValidator
                 blockNames = New HashSet(Of String)(StringComparer.Ordinal)
             Next
         End If
-        If (cl Is Nothing OrElse cl.Count = 0) AndAlso zones.Count > 0 Then Warn("cards", "there are no cards (fine for pure dice games)")
+        If (cl Is Nothing OrElse cl.Count = 0) AndAlso zones.Count > 0 Then Warn("cards", "there are no cards (fine for dice games and board-only games)")
         If cl IsNot Nothing AndAlso cl.Count > 0 AndAlso startZone = "" AndAlso Not zones.Values.Contains("shared") Then Err("zones", "cards need a shared zone to start in")
         ' board and pieces
         Dim bd = Json.Obj(Json.GetV(g, "board"))

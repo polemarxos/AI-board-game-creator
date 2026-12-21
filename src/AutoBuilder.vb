@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -1131,6 +1131,55 @@ Public Class AutoBuilder
         Next
     End Sub
 
+    ''' <summary>Sample games for kinds of game the Love Letter example does not show, with words in a rulebook that point to them.</summary>
+    Private Shared ReadOnly KindSamples As (File As String, Title As String, Words As String())() = {
+        ("uno-lite.json", "colour matching, Skip, Reverse, Draw Two, Wild", {"reverse", "skip", "wild", "draw two", "draw 2", "same colour", "same color", "matching colour", "matching color", "uno"}),
+        ("court-assassin.json", "a reaction card that answers being chosen and cancels the effect", {"in response", "react", "interrupt", "when you are chosen", "when chosen", "targets you", "if you are targeted", "instead of", "cancel"}),
+        ("connect-four.json", "lines of pieces on a grid, gravity", {"in a row", "in a line", "line of", "column", "diagonal", "drop", "tic-tac", "gomoku", "connect"}),
+        ("dice-sheet.json", "keep and reroll dice, a score sheet with boxes", {"reroll", "re-roll", "keep any", "score sheet", "scoresheet", "scorecard", "score card", "box", "yahtzee", "full house", "straight"}),
+        ("sushi-draft.json", "everyone picks at once and passes the rest (drafting)", {"draft", "pass the rest", "pass your hand", "pass the remaining", "simultaneously", "at the same time", "same time"}),
+        ("train-routes.json", "a map of cities and routes, tickets you complete by connecting cities", {"route", "ticket", "railway", "train", "network", "connect", "destination", "city", "cities"}),
+        ("gem-traders.json", "resources, a market to buy from, trading between players", {"resource", "trade", "trading", "market", "buy", "cost", "pay", "gems", "income", "exchange"}),
+        ("hidden-roles.json", "secret roles and teams, votes, a leader picking a team", {"secret role", "hidden role", "traitor", "spy", "spies", "team", "vote", "mission", "werewolf", "loyal", "role card"}),
+        ("hero-crawl.json", "a co-op adventure: heroes, monsters that move by themselves, combat dice", {"hero", "monster", "dungeon", "quest", "co-operative", "cooperative", "co-op", "adventure", "enemy", "enemies", "combat"})}
+
+    ''' <summary>The sample game closest to this rulebook (by the words it uses), or Nothing when none fits well.</summary>
+    Friend Shared Function ClosestSample(text As String) As (File As String, Title As String)
+        Dim t = If(text, "").ToLowerInvariant()
+        Dim bestFile As String = Nothing, bestTitle As String = Nothing, bestScore = 0
+        For Each k In KindSamples
+            Dim score = 0
+            For Each w In k.Words
+                Dim n = 0, i = t.IndexOf(w, StringComparison.Ordinal)
+                While i >= 0 AndAlso n < 6
+                    n += 1 : i = t.IndexOf(w, i + w.Length, StringComparison.Ordinal)
+                End While
+                score += n
+            Next
+            If score > bestScore Then bestScore = score : bestFile = k.File : bestTitle = k.Title
+        Next
+        If bestScore < 3 Then Return (Nothing, Nothing)
+        Return (bestFile, bestTitle)
+    End Function
+
+    ''' <summary>The closest sample game as a compact example for the prompt, if it fits in what the AI can read.</summary>
+    Private Function KindExample(a As Dictionary(Of String, Object), rules As String, used As Integer, hasBoard As Boolean) As String
+        Dim k = ClosestSample(Json.Stringify(a) & " " & rules)
+        If k.File Is Nothing OrElse (hasBoard AndAlso k.File = "hero-crawl.json") Then Return ""
+        Dim f = Path.Combine(AppSettings.AppDir, "Samples", k.File)
+        If Not File.Exists(f) Then Return ""
+        Dim txt As String
+        Try
+            txt = Json.Stringify(Json.Parse(File.ReadAllText(f)), False)
+        Catch
+            Return ""
+        End Try
+        ' leave room for the answer (about a third of what fits)
+        If Engine Is Nothing OrElse used + txt.Length > Engine.ContextChars * 2 \ 3 Then Return ""
+        Say("  using the sample game " & k.File & " as an example (" & k.Title & ")")
+        Return vbLf & vbLf & "=== EXAMPLE OF A SIMILAR KIND OF GAME (" & k.Title & ") — copy its patterns where they fit, not its content ===" & vbLf & txt
+    End Function
+
     Private Async Function WriteFullRules(a As Dictionary(Of String, Object), rules As String) As Task(Of String)
         Dim hasBoard = AutoBuilder.HasBoard(a)
         Dim sys = RulesPrompt.SystemPrompt()
@@ -1138,6 +1187,7 @@ Public Class AutoBuilder
             Dim f = Path.Combine(AppSettings.AppDir, "Samples", "dungeon-dash-board.json")
             If File.Exists(f) Then sys &= vbLf & vbLf & "=== COMPLETE BOARD EXAMPLE (move, reveal rooms, fight) ===" & vbLf & File.ReadAllText(f)
         End If
+        sys &= KindExample(a, rules, sys.Length + rules.Length + 4000, hasBoard)
         Dim user As New StringBuilder()
         user.AppendLine("Write the complete game definition (one JSON object) for this game.")
         user.AppendLine("Use the pictures listed below for the cards (""image"") and pieces when they match. Keep every card's effect in ""onPlay"" (or the right event).")

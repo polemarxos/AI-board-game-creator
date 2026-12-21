@@ -1,0 +1,1016 @@
+{
+ "format": "bgs-1",
+ "id": "unolite",
+ "title": {
+  "en": "Colour Match (Uno-like sample)",
+  "el": "Ταίριαξε Χρώμα (δείγμα τύπου Uno)"
+ },
+ "players": {
+  "min": 2,
+  "max": 6
+ },
+ "theme": {
+  "music": "jazz",
+  "bg": "#232a3d",
+  "accent": "#e6b220",
+  "cardRatio": 1.4
+ },
+ "vars": {
+  "colour": {
+   "start": "red",
+   "label": {
+    "en": "Colour",
+    "el": "Χρώμα"
+   },
+   "show": true
+  },
+  "direction": 1
+ },
+ "playerVars": {},
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "refillFrom": "discard",
+   "refillKeepTop": true,
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "discard",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Discard",
+    "el": "Πεταμένες"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "red0",
+   "name": {
+    "en": "Red 0",
+    "el": "κόκκινο 0"
+   },
+   "count": 1,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "0",
+    "num": 0
+   }
+  },
+  {
+   "id": "red1",
+   "name": {
+    "en": "Red 1",
+    "el": "κόκκινο 1"
+   },
+   "count": 2,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "1",
+    "num": 1
+   }
+  },
+  {
+   "id": "red2",
+   "name": {
+    "en": "Red 2",
+    "el": "κόκκινο 2"
+   },
+   "count": 2,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "2",
+    "num": 2
+   }
+  },
+  {
+   "id": "red3",
+   "name": {
+    "en": "Red 3",
+    "el": "κόκκινο 3"
+   },
+   "count": 2,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "3",
+    "num": 3
+   }
+  },
+  {
+   "id": "red4",
+   "name": {
+    "en": "Red 4",
+    "el": "κόκκινο 4"
+   },
+   "count": 2,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "4",
+    "num": 4
+   }
+  },
+  {
+   "id": "red5",
+   "name": {
+    "en": "Red 5",
+    "el": "κόκκινο 5"
+   },
+   "count": 2,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "5",
+    "num": 5
+   }
+  },
+  {
+   "id": "redskip",
+   "name": {
+    "en": "Red Skip",
+    "el": "κόκκινο Πήδα"
+   },
+   "count": 1,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "skip",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player loses their turn",
+    "el": "Ο επόμενος χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} is skipped",
+      "el": "Ο {p:next(me)} χάνει τη σειρά"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "redrev",
+   "name": {
+    "en": "Red Reverse",
+    "el": "κόκκινο Αντίστροφα"
+   },
+   "count": 1,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "rev",
+    "num": 20
+   },
+   "text": {
+    "en": "Play goes the other way",
+    "el": "Η σειρά αλλάζει φορά"
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "var": "direction",
+     "value": "-direction"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "The direction changes",
+      "el": "Αλλάζει η φορά"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "playerCount == 2",
+     "then": [
+      {
+       "op": "nextPlayer",
+       "player": "me"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "redd2",
+   "name": {
+    "en": "Red +2",
+    "el": "κόκκινο +2"
+   },
+   "count": 1,
+   "color": "#d64541",
+   "props": {
+    "col": "red",
+    "face": "d2",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player draws 2 and loses their turn",
+    "el": "Ο επόμενος τραβάει 2 και χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "move",
+     "from": "deck",
+     "to": "hand",
+     "toOf": "next(me)",
+     "count": 2
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} draws 2",
+      "el": "Ο {p:next(me)} τραβάει 2"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "green0",
+   "name": {
+    "en": "Green 0",
+    "el": "πράσινο 0"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "0",
+    "num": 0
+   }
+  },
+  {
+   "id": "green1",
+   "name": {
+    "en": "Green 1",
+    "el": "πράσινο 1"
+   },
+   "count": 2,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "1",
+    "num": 1
+   }
+  },
+  {
+   "id": "green2",
+   "name": {
+    "en": "Green 2",
+    "el": "πράσινο 2"
+   },
+   "count": 2,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "2",
+    "num": 2
+   }
+  },
+  {
+   "id": "green3",
+   "name": {
+    "en": "Green 3",
+    "el": "πράσινο 3"
+   },
+   "count": 2,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "3",
+    "num": 3
+   }
+  },
+  {
+   "id": "green4",
+   "name": {
+    "en": "Green 4",
+    "el": "πράσινο 4"
+   },
+   "count": 2,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "4",
+    "num": 4
+   }
+  },
+  {
+   "id": "green5",
+   "name": {
+    "en": "Green 5",
+    "el": "πράσινο 5"
+   },
+   "count": 2,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "5",
+    "num": 5
+   }
+  },
+  {
+   "id": "greenskip",
+   "name": {
+    "en": "Green Skip",
+    "el": "πράσινο Πήδα"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "skip",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player loses their turn",
+    "el": "Ο επόμενος χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} is skipped",
+      "el": "Ο {p:next(me)} χάνει τη σειρά"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "greenrev",
+   "name": {
+    "en": "Green Reverse",
+    "el": "πράσινο Αντίστροφα"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "rev",
+    "num": 20
+   },
+   "text": {
+    "en": "Play goes the other way",
+    "el": "Η σειρά αλλάζει φορά"
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "var": "direction",
+     "value": "-direction"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "The direction changes",
+      "el": "Αλλάζει η φορά"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "playerCount == 2",
+     "then": [
+      {
+       "op": "nextPlayer",
+       "player": "me"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greend2",
+   "name": {
+    "en": "Green +2",
+    "el": "πράσινο +2"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green",
+    "face": "d2",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player draws 2 and loses their turn",
+    "el": "Ο επόμενος τραβάει 2 και χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "move",
+     "from": "deck",
+     "to": "hand",
+     "toOf": "next(me)",
+     "count": 2
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} draws 2",
+      "el": "Ο {p:next(me)} τραβάει 2"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "blue0",
+   "name": {
+    "en": "Blue 0",
+    "el": "μπλε 0"
+   },
+   "count": 1,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "0",
+    "num": 0
+   }
+  },
+  {
+   "id": "blue1",
+   "name": {
+    "en": "Blue 1",
+    "el": "μπλε 1"
+   },
+   "count": 2,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "1",
+    "num": 1
+   }
+  },
+  {
+   "id": "blue2",
+   "name": {
+    "en": "Blue 2",
+    "el": "μπλε 2"
+   },
+   "count": 2,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "2",
+    "num": 2
+   }
+  },
+  {
+   "id": "blue3",
+   "name": {
+    "en": "Blue 3",
+    "el": "μπλε 3"
+   },
+   "count": 2,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "3",
+    "num": 3
+   }
+  },
+  {
+   "id": "blue4",
+   "name": {
+    "en": "Blue 4",
+    "el": "μπλε 4"
+   },
+   "count": 2,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "4",
+    "num": 4
+   }
+  },
+  {
+   "id": "blue5",
+   "name": {
+    "en": "Blue 5",
+    "el": "μπλε 5"
+   },
+   "count": 2,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "5",
+    "num": 5
+   }
+  },
+  {
+   "id": "blueskip",
+   "name": {
+    "en": "Blue Skip",
+    "el": "μπλε Πήδα"
+   },
+   "count": 1,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "skip",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player loses their turn",
+    "el": "Ο επόμενος χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} is skipped",
+      "el": "Ο {p:next(me)} χάνει τη σειρά"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "bluerev",
+   "name": {
+    "en": "Blue Reverse",
+    "el": "μπλε Αντίστροφα"
+   },
+   "count": 1,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "rev",
+    "num": 20
+   },
+   "text": {
+    "en": "Play goes the other way",
+    "el": "Η σειρά αλλάζει φορά"
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "var": "direction",
+     "value": "-direction"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "The direction changes",
+      "el": "Αλλάζει η φορά"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "playerCount == 2",
+     "then": [
+      {
+       "op": "nextPlayer",
+       "player": "me"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "blued2",
+   "name": {
+    "en": "Blue +2",
+    "el": "μπλε +2"
+   },
+   "count": 1,
+   "color": "#3b6fd1",
+   "props": {
+    "col": "blue",
+    "face": "d2",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player draws 2 and loses their turn",
+    "el": "Ο επόμενος τραβάει 2 και χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "move",
+     "from": "deck",
+     "to": "hand",
+     "toOf": "next(me)",
+     "count": 2
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} draws 2",
+      "el": "Ο {p:next(me)} τραβάει 2"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "yellow0",
+   "name": {
+    "en": "Yellow 0",
+    "el": "κίτρινο 0"
+   },
+   "count": 1,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "0",
+    "num": 0
+   }
+  },
+  {
+   "id": "yellow1",
+   "name": {
+    "en": "Yellow 1",
+    "el": "κίτρινο 1"
+   },
+   "count": 2,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "1",
+    "num": 1
+   }
+  },
+  {
+   "id": "yellow2",
+   "name": {
+    "en": "Yellow 2",
+    "el": "κίτρινο 2"
+   },
+   "count": 2,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "2",
+    "num": 2
+   }
+  },
+  {
+   "id": "yellow3",
+   "name": {
+    "en": "Yellow 3",
+    "el": "κίτρινο 3"
+   },
+   "count": 2,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "3",
+    "num": 3
+   }
+  },
+  {
+   "id": "yellow4",
+   "name": {
+    "en": "Yellow 4",
+    "el": "κίτρινο 4"
+   },
+   "count": 2,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "4",
+    "num": 4
+   }
+  },
+  {
+   "id": "yellow5",
+   "name": {
+    "en": "Yellow 5",
+    "el": "κίτρινο 5"
+   },
+   "count": 2,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "5",
+    "num": 5
+   }
+  },
+  {
+   "id": "yellowskip",
+   "name": {
+    "en": "Yellow Skip",
+    "el": "κίτρινο Πήδα"
+   },
+   "count": 1,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "skip",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player loses their turn",
+    "el": "Ο επόμενος χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} is skipped",
+      "el": "Ο {p:next(me)} χάνει τη σειρά"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "yellowrev",
+   "name": {
+    "en": "Yellow Reverse",
+    "el": "κίτρινο Αντίστροφα"
+   },
+   "count": 1,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "rev",
+    "num": 20
+   },
+   "text": {
+    "en": "Play goes the other way",
+    "el": "Η σειρά αλλάζει φορά"
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "var": "direction",
+     "value": "-direction"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "The direction changes",
+      "el": "Αλλάζει η φορά"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "playerCount == 2",
+     "then": [
+      {
+       "op": "nextPlayer",
+       "player": "me"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yellowd2",
+   "name": {
+    "en": "Yellow +2",
+    "el": "κίτρινο +2"
+   },
+   "count": 1,
+   "color": "#e6b220",
+   "props": {
+    "col": "yellow",
+    "face": "d2",
+    "num": 20
+   },
+   "text": {
+    "en": "Next player draws 2 and loses their turn",
+    "el": "Ο επόμενος τραβάει 2 και χάνει τη σειρά"
+   },
+   "onPlay": [
+    {
+     "op": "move",
+     "from": "deck",
+     "to": "hand",
+     "toOf": "next(me)",
+     "count": 2
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:next(me)} draws 2",
+      "el": "Ο {p:next(me)} τραβάει 2"
+     }
+    },
+    {
+     "op": "nextPlayer",
+     "player": "next(next(me))"
+    }
+   ]
+  },
+  {
+   "id": "wild",
+   "name": {
+    "en": "Wild",
+    "el": "Μπαλαντέρ"
+   },
+   "count": 4,
+   "color": "#333",
+   "props": {
+    "col": "wild",
+    "face": "wild",
+    "num": 50
+   },
+   "text": {
+    "en": "Choose the colour",
+    "el": "Διάλεξε χρώμα"
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "value",
+     "list": "['red','green','blue','yellow']",
+     "as": "nc",
+     "prompt": {
+      "en": "Choose the colour",
+      "el": "Διάλεξε χρώμα"
+     },
+     "labels": {
+      "red": {
+       "en": "Red",
+       "el": "κόκκινο"
+      },
+      "green": {
+       "en": "Green",
+       "el": "πράσινο"
+      },
+      "blue": {
+       "en": "Blue",
+       "el": "μπλε"
+      },
+      "yellow": {
+       "en": "Yellow",
+       "el": "κίτρινο"
+      }
+     },
+     "bot": "count(zone('hand'), c => c.col == it)"
+    },
+    {
+     "op": "set",
+     "var": "colour",
+     "value": "nc"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} chooses {nc}",
+      "el": "Ο {p:me} διαλέγει {nc}"
+     }
+    }
+   ]
+  }
+ ],
+ "startZone": "deck",
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "deck"
+  },
+  {
+   "op": "deal",
+   "from": "deck",
+   "to": "hand",
+   "count": 7
+  },
+  {
+   "op": "move",
+   "from": "deck",
+   "to": "discard"
+  },
+  {
+   "op": "set",
+   "var": "colour",
+   "value": "top('discard').col == 'wild' ? 'red' : top('discard').col"
+  }
+ ],
+ "turn": [
+  {
+   "op": "let",
+   "name": "ok",
+   "value": "filter(zone('hand'), c => c.col == 'wild' || c.col == colour || c.face == top('discard').face)"
+  },
+  {
+   "op": "if",
+   "cond": "len(ok) == 0",
+   "then": [
+    {
+     "op": "move",
+     "from": "deck",
+     "to": "hand",
+     "as": "drawn"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} draws a card",
+      "el": "Ο {p:me} τραβάει κάρτα"
+     }
+    },
+    {
+     "op": "set",
+     "local": "ok",
+     "value": "filter([drawn], c => c != null && (c.col == 'wild' || c.col == colour || c.face == top('discard').face))"
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "len(ok) > 0",
+   "then": [
+    {
+     "op": "choose",
+     "kind": "card",
+     "list": "ok",
+     "as": "played",
+     "prompt": {
+      "en": "Play a card",
+      "el": "Παίξε μια κάρτα"
+     },
+     "bot": "it.num + (it.col == colour ? 1 : 0)"
+    },
+    {
+     "op": "move",
+     "cards": "played",
+     "to": "discard"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} plays {c:played}",
+      "el": "Ο {p:me} παίζει {c:played}"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "played.col != 'wild'",
+     "then": [
+      {
+       "op": "set",
+       "var": "colour",
+       "value": "played.col"
+      }
+     ]
+    },
+    {
+     "op": "trigger",
+     "card": "played"
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "any(players(), p => count(zone('hand', p)) == 0)",
+  "winners": "filter(players(), p => count(zone('hand', p)) == 0)"
+ },
+ "bot": {
+  "eval": "1 - count(zone('hand')) / 15"
+ },
+ "rulesText": {
+  "en": "Play a card of the same colour or symbol. Wild cards change the colour. Skip, Reverse and +2 change who plays next. First to empty their hand wins.",
+  "el": "Παίξε κάρτα ίδιου χρώματος ή συμβόλου. Οι μπαλαντέρ αλλάζουν χρώμα. Πήδα, Αντίστροφα και +2 αλλάζουν ποιος παίζει. Νικά όποιος αδειάσει πρώτος το χέρι του."
+ }
+}

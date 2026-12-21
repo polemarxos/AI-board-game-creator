@@ -1,0 +1,802 @@
+{
+ "format": "bgs-1",
+ "id": "courtassassin",
+ "title": {
+  "en": "Court Intrigue (reaction-card sample)",
+  "el": "Ίντριγκες στην Αυλή (δείγμα με κάρτα αντίδρασης)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "medieval",
+  "bg": "#2a1424",
+  "accent": "#e0b45a",
+  "cardRatio": 1.4
+ },
+ "vars": {
+  "goal": 4
+ },
+ "playerVars": {
+  "tokens": {
+   "start": 0,
+   "label": {
+    "en": "Tokens",
+    "el": "Μάρκες"
+   },
+   "icon": "❤"
+  },
+  "protected": {
+   "start": false,
+   "label": {
+    "en": "Protected",
+    "el": "Προστατευμένος"
+   },
+   "icon": "🛡",
+   "flag": true
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "aside",
+   "scope": "shared",
+   "show": "count",
+   "label": {
+    "en": "Set aside",
+    "el": "Στην άκρη"
+   }
+  },
+  {
+   "id": "faceup",
+   "scope": "shared",
+   "show": "all",
+   "label": {
+    "en": "Removed",
+    "el": "Αφαιρεμένες"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  },
+  {
+   "id": "played",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Played",
+    "el": "Παιγμένες"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "guard",
+   "name": {
+    "en": "Guard",
+    "el": "Φρουρός"
+   },
+   "count": 5,
+   "props": {
+    "value": 1
+   },
+   "text": {
+    "en": "Name a non-Guard card and choose another player. If that player has that card, they are out.",
+    "el": "Ονόμασε μια κάρτα (όχι Φρουρό) και διάλεξε παίκτη. Αν την έχει, αποκλείεται."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Guard: choose a player",
+      "el": "Φρουρός: διάλεξε παίκτη"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No one can be targeted.",
+        "el": "Κανένας στόχος."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "choose",
+       "kind": "type",
+       "list": "['priest','baron','handmaid','prince','king','countess','princess']",
+       "as": "guess",
+       "prompt": {
+        "en": "Name a card",
+        "el": "Ονόμασε μια κάρτα"
+       },
+       "bot": "it == 'princess' ? 0.3 : it == 'priest' || it == 'baron' || it == 'handmaid' || it == 'prince' ? 1 : 0.5"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} guesses {guess} for {p:target}",
+        "el": "{p:me} μαντεύει {guess} για {p:target}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "any(zone('hand', target), c => c.type == guess)",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Correct! {p:target} is out.",
+          "el": "Σωστά! {p:target} αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "target",
+         "to": "played",
+         "toOf": "target",
+         "pick": "all"
+        },
+        {
+         "op": "eliminate",
+         "player": "target"
+        }
+       ],
+       "else": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Wrong guess.",
+          "el": "Λάθος."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "priest",
+   "name": {
+    "en": "Priest",
+    "el": "Ιερέας"
+   },
+   "count": 2,
+   "props": {
+    "value": 2
+   },
+   "text": {
+    "en": "Look at another player's hand.",
+    "el": "Δες το χέρι ενός άλλου παίκτη."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Priest: look at whose hand?",
+      "el": "Ιερέας: ποιανού το χέρι;"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "zone('hand', target)",
+       "to": "[me]",
+       "text": {
+        "en": "{p:target}'s hand",
+        "el": "Το χέρι του {p:target}"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} looks at {p:target}'s hand",
+        "el": "{p:me} κοιτάζει το χέρι του {p:target}"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "baron",
+   "name": {
+    "en": "Baron",
+    "el": "Βαρόνος"
+   },
+   "count": 2,
+   "props": {
+    "value": 3
+   },
+   "text": {
+    "en": "Compare hands with another player; the lower value is out.",
+    "el": "Σύγκρινε χέρια με άλλον παίκτη· η μικρότερη αξία αποκλείεται."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Baron: compare with whom?",
+      "el": "Βαρόνος: σύγκριση με ποιον;"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "concat(zone('hand', me), zone('hand', target))",
+       "to": "[me, target]",
+       "text": {
+        "en": "Baron: {p:me} vs {p:target}",
+        "el": "Βαρόνος: {p:me} vs {p:target}"
+       }
+      },
+      {
+       "op": "let",
+       "name": "a",
+       "value": "top('hand', me).value"
+      },
+      {
+       "op": "let",
+       "name": "b",
+       "value": "top('hand', target).value"
+      },
+      {
+       "op": "if",
+       "cond": "a > b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:target} loses the comparison and is out.",
+          "el": "{p:target} χάνει τη σύγκριση και αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "target",
+         "to": "played",
+         "toOf": "target",
+         "pick": "all"
+        },
+        {
+         "op": "eliminate",
+         "player": "target"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "b > a",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} loses the comparison and is out.",
+          "el": "{p:me} χάνει τη σύγκριση και αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "me",
+         "to": "played",
+         "toOf": "me",
+         "pick": "all"
+        },
+        {
+         "op": "eliminate",
+         "player": "me"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "a == b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Tie — nothing happens.",
+          "el": "Ισοπαλία — τίποτα."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "handmaid",
+   "name": {
+    "en": "Handmaid",
+    "el": "Υπηρέτρια"
+   },
+   "count": 2,
+   "props": {
+    "value": 4
+   },
+   "text": {
+    "en": "Until your next turn, ignore effects of other players' cards.",
+    "el": "Μέχρι τον επόμενο γύρο σου, δεν σε αγγίζουν οι κάρτες των άλλων."
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "pvar": "protected",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "prince",
+   "name": {
+    "en": "Prince",
+    "el": "Πρίγκιπας"
+   },
+   "count": 2,
+   "props": {
+    "value": 5
+   },
+   "text": {
+    "en": "Choose any player (including yourself) to discard their hand and draw a new card.",
+    "el": "Διάλεξε παίκτη (και εσένα) να πετάξει το χέρι του και να τραβήξει νέο."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(active(), p => p == me || !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Prince: who discards?",
+      "el": "Πρίγκιπας: ποιος πετάει;"
+     }
+    },
+    {
+     "op": "move",
+     "from": "hand",
+     "fromOf": "target",
+     "to": "played",
+     "toOf": "target",
+     "pick": "all",
+     "as": "gone"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:target} discards {c:gone}",
+      "el": "{p:target} πετάει {c:gone}"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "len(ofType(gone, 'princess')) > 0",
+     "then": [
+      {
+       "op": "eliminate",
+       "player": "target"
+      }
+     ],
+     "else": [
+      {
+       "op": "if",
+       "cond": "count('deck') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "deck",
+         "to": "hand",
+         "toOf": "target"
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "from": "aside",
+         "to": "hand",
+         "toOf": "target"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "king",
+   "name": {
+    "en": "King",
+    "el": "Βασιλιάς"
+   },
+   "count": 1,
+   "props": {
+    "value": 6
+   },
+   "text": {
+    "en": "Trade hands with another player.",
+    "el": "Αντάλλαξε χέρι με άλλον παίκτη."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "King: trade with whom?",
+      "el": "Βασιλιάς: ανταλλαγή με ποιον;"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "let",
+       "name": "mine",
+       "value": "zone('hand', me)"
+      },
+      {
+       "op": "let",
+       "name": "theirs",
+       "value": "zone('hand', target)"
+      },
+      {
+       "op": "move",
+       "cards": "mine",
+       "to": "hand",
+       "toOf": "target"
+      },
+      {
+       "op": "move",
+       "cards": "theirs",
+       "to": "hand",
+       "toOf": "me"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} trades hands with {p:target}",
+        "el": "{p:me} ανταλλάσσει χέρι με {p:target}"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "countess",
+   "name": {
+    "en": "Countess",
+    "el": "Κόμισσα"
+   },
+   "count": 1,
+   "props": {
+    "value": 7
+   },
+   "text": {
+    "en": "If you have the King or Prince in your hand, you must play the Countess.",
+    "el": "Αν έχεις Βασιλιά ή Πρίγκιπα, πρέπει να παίξεις την Κόμισσα."
+   }
+  },
+  {
+   "id": "princess",
+   "name": {
+    "en": "Princess",
+    "el": "Πριγκίπισσα"
+   },
+   "count": 1,
+   "props": {
+    "value": 8
+   },
+   "text": {
+    "en": "If you discard the Princess, you are out.",
+    "el": "Αν πετάξεις την Πριγκίπισσα, αποκλείεσαι."
+   },
+   "onPlay": [
+    {
+     "op": "move",
+     "from": "hand",
+     "to": "played",
+     "pick": "all"
+    },
+    {
+     "op": "eliminate",
+     "player": "me"
+    }
+   ]
+  },
+  {
+   "id": "assassin",
+   "name": {
+    "en": "Assassin",
+    "el": "Δολοφόνος"
+   },
+   "count": 1,
+   "props": {
+    "value": 0
+   },
+   "text": {
+    "en": "If a Guard chooses you while this is in your hand, the Guard's player is out instead. Then discard this and draw.",
+    "el": "Αν σε διαλέξει Φρουρός ενώ την έχεις στο χέρι, αποκλείεται αυτός. Μετά πέτα την και τράβα."
+   },
+   "onChosen": [
+    {
+     "op": "if",
+     "cond": "by != null && typeOf(by) == 'guard'",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "[card]",
+       "text": {
+        "en": "{p:me} reveals the Assassin!",
+        "el": "Ο {p:me} αποκαλύπτει τον Δολοφόνο!"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:chooser} is out — the Assassin strikes",
+        "el": "Ο {p:chooser} αποκλείεται — χτυπά ο Δολοφόνος"
+       }
+      },
+      {
+       "op": "move",
+       "from": "hand",
+       "fromOf": "chooser",
+       "to": "played",
+       "toOf": "chooser",
+       "pick": "all"
+      },
+      {
+       "op": "eliminate",
+       "player": "chooser"
+      },
+      {
+       "op": "move",
+       "cards": "[card]",
+       "to": "played"
+      },
+      {
+       "op": "if",
+       "cond": "count('deck') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "deck",
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "op": "cancel"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "setup": [
+  {
+   "op": "set",
+   "var": "goal",
+   "value": "playerCount == 2 ? 7 : playerCount == 3 ? 5 : 4"
+  }
+ ],
+ "round": {
+  "setup": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "move",
+      "from": "hand",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     },
+     {
+      "op": "move",
+      "from": "played",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     }
+    ]
+   },
+   {
+    "op": "move",
+    "from": "aside",
+    "to": "deck",
+    "pick": "all"
+   },
+   {
+    "op": "move",
+    "from": "faceup",
+    "to": "deck",
+    "pick": "all"
+   },
+   {
+    "op": "revive"
+   },
+   {
+    "op": "set",
+    "pvar": "protected",
+    "of": "players()",
+    "value": false
+   },
+   {
+    "op": "shuffle",
+    "zone": "deck"
+   },
+   {
+    "op": "move",
+    "from": "deck",
+    "to": "aside"
+   },
+   {
+    "op": "if",
+    "cond": "playerCount == 2",
+    "then": [
+     {
+      "op": "move",
+      "from": "deck",
+      "to": "faceup",
+      "count": 3
+     }
+    ]
+   },
+   {
+    "op": "deal",
+    "from": "deck",
+    "to": "hand",
+    "count": 1
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "Round {round} begins.",
+     "el": "Ξεκινά ο γύρος {round}."
+    }
+   }
+  ],
+  "end": "len(active()) <= 1 || count('deck') == 0",
+  "after": [
+   {
+    "op": "let",
+    "name": "ws",
+    "value": "best(active(), p => top('hand', p).value)"
+   },
+   {
+    "op": "if",
+    "cond": "len(ws) > 1",
+    "then": [
+     {
+      "op": "let",
+      "name": "ws",
+      "value": "best(ws, p => sum(zone('played', p), c => c.value))"
+     }
+    ]
+   },
+   {
+    "op": "forEach",
+    "list": "active()",
+    "as": "p",
+    "do": [
+     {
+      "op": "reveal",
+      "cards": "zone('hand', p)"
+     }
+    ]
+   },
+   {
+    "op": "add",
+    "pvar": "tokens",
+    "of": "ws",
+    "value": 1
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "{p:ws} wins the round!",
+     "el": "{p:ws} κερδίζει τον γύρο!"
+    }
+   },
+   {
+    "op": "nextPlayer",
+    "player": "first(ws)"
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "set",
+   "pvar": "protected",
+   "value": false
+  },
+  {
+   "op": "move",
+   "from": "deck",
+   "to": "hand"
+  },
+  {
+   "op": "choose",
+   "kind": "card",
+   "from": "hand",
+   "as": "played",
+   "filter": "!(any(zone('hand'), c => c.type == 'countess') && (it.type == 'king' || it.type == 'prince'))",
+   "prompt": {
+    "en": "Play a card",
+    "el": "Παίξε μια κάρτα"
+   },
+   "bot": "it.type == 'princess' ? -10 : -it.value"
+  },
+  {
+   "op": "move",
+   "cards": "played",
+   "to": "played"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} plays {c:played}",
+    "el": "{p:me} παίζει {c:played}"
+   }
+  },
+  {
+   "op": "trigger",
+   "card": "played"
+  }
+ ],
+ "end": {
+  "when": "any(players(), p => p.tokens >= goal)",
+  "winners": "filter(players(), p => p.tokens >= goal)"
+ },
+ "bot": {
+  "horizon": "round",
+  "eval": "me.tokens",
+  "delta": true
+ }
+}

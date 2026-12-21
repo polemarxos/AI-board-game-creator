@@ -1,0 +1,1489 @@
+{
+ "format": "bgs-1",
+ "id": "gemtraders",
+ "title": {
+  "en": "Gem Traders (resources, market and trading sample)",
+  "el": "Έμποροι Πολύτιμων Λίθων (δείγμα με πόρους, αγορά και ανταλλαγές)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "medieval",
+  "bg": "#2b2333",
+  "accent": "#e3b04b"
+ },
+ "vars": {
+  "goal": {
+   "start": 12,
+   "label": {
+    "en": "Points to win",
+    "el": "Πόντοι για νίκη"
+   },
+   "show": true
+  }
+ },
+ "playerVars": {
+  "ruby": {
+   "start": 0,
+   "label": {
+    "en": "Ruby",
+    "el": "Ρουμπίνι"
+   },
+   "icon": "🔴"
+  },
+  "sapph": {
+   "start": 0,
+   "label": {
+    "en": "Sapphire",
+    "el": "Ζαφείρι"
+   },
+   "icon": "🔵"
+  },
+  "emer": {
+   "start": 0,
+   "label": {
+    "en": "Emerald",
+    "el": "Σμαράγδι"
+   },
+   "icon": "🟢"
+  },
+  "points": {
+   "start": 0,
+   "label": {
+    "en": "Points",
+    "el": "Πόντοι"
+   },
+   "icon": "★"
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Mines",
+    "el": "Ορυχεία"
+   }
+  },
+  {
+   "id": "market",
+   "scope": "shared",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Market",
+    "el": "Αγορά"
+   }
+  },
+  {
+   "id": "owned",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Owned",
+    "el": "Δικά μου"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "m1",
+   "name": {
+    "en": "Mine 1",
+    "el": "Ορυχείο 1"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 0,
+    "cs": 0,
+    "ce": 2,
+    "pts": 0,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 0🔴 0🔵 2🟢 · 0★ · gives sapph",
+    "el": "Κόστος 0🔴 0🔵 2🟢 · 0★"
+   }
+  },
+  {
+   "id": "m2",
+   "name": {
+    "en": "Mine 2",
+    "el": "Ορυχείο 2"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 0,
+    "cs": 0,
+    "ce": 3,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 0🔴 0🔵 3🟢 · 0★ · gives emer",
+    "el": "Κόστος 0🔴 0🔵 3🟢 · 0★"
+   }
+  },
+  {
+   "id": "m3",
+   "name": {
+    "en": "Mine 3",
+    "el": "Ορυχείο 3"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 0,
+    "cs": 1,
+    "ce": 1,
+    "pts": 0,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 0🔴 1🔵 1🟢 · 0★ · gives ruby",
+    "el": "Κόστος 0🔴 1🔵 1🟢 · 0★"
+   }
+  },
+  {
+   "id": "m4",
+   "name": {
+    "en": "Mine 4",
+    "el": "Ορυχείο 4"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 0,
+    "cs": 1,
+    "ce": 2,
+    "pts": 0,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 0🔴 1🔵 2🟢 · 0★ · gives sapph",
+    "el": "Κόστος 0🔴 1🔵 2🟢 · 0★"
+   }
+  },
+  {
+   "id": "m5",
+   "name": {
+    "en": "Mine 5",
+    "el": "Ορυχείο 5"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 0,
+    "cs": 1,
+    "ce": 3,
+    "pts": 1,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 0🔴 1🔵 3🟢 · 1★ · gives emer",
+    "el": "Κόστος 0🔴 1🔵 3🟢 · 1★"
+   }
+  },
+  {
+   "id": "m6",
+   "name": {
+    "en": "Mine 6",
+    "el": "Ορυχείο 6"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 0,
+    "cs": 2,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 0🔴 2🔵 0🟢 · 0★ · gives ruby",
+    "el": "Κόστος 0🔴 2🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m7",
+   "name": {
+    "en": "Mine 7",
+    "el": "Ορυχείο 7"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 0,
+    "cs": 2,
+    "ce": 1,
+    "pts": 0,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 0🔴 2🔵 1🟢 · 0★ · gives sapph",
+    "el": "Κόστος 0🔴 2🔵 1🟢 · 0★"
+   }
+  },
+  {
+   "id": "m8",
+   "name": {
+    "en": "Mine 8",
+    "el": "Ορυχείο 8"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 0,
+    "cs": 2,
+    "ce": 2,
+    "pts": 1,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 0🔴 2🔵 2🟢 · 1★ · gives emer",
+    "el": "Κόστος 0🔴 2🔵 2🟢 · 1★"
+   }
+  },
+  {
+   "id": "m9",
+   "name": {
+    "en": "Mine 9",
+    "el": "Ορυχείο 9"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 0,
+    "cs": 2,
+    "ce": 3,
+    "pts": 2,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 0🔴 2🔵 3🟢 · 2★ · gives ruby",
+    "el": "Κόστος 0🔴 2🔵 3🟢 · 2★"
+   }
+  },
+  {
+   "id": "m10",
+   "name": {
+    "en": "Mine 10",
+    "el": "Ορυχείο 10"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 0,
+    "cs": 3,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 0🔴 3🔵 0🟢 · 0★ · gives sapph",
+    "el": "Κόστος 0🔴 3🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m11",
+   "name": {
+    "en": "Mine 11",
+    "el": "Ορυχείο 11"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 0,
+    "cs": 3,
+    "ce": 1,
+    "pts": 1,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 0🔴 3🔵 1🟢 · 1★ · gives emer",
+    "el": "Κόστος 0🔴 3🔵 1🟢 · 1★"
+   }
+  },
+  {
+   "id": "m12",
+   "name": {
+    "en": "Mine 12",
+    "el": "Ορυχείο 12"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 0,
+    "cs": 3,
+    "ce": 2,
+    "pts": 2,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 0🔴 3🔵 2🟢 · 2★ · gives ruby",
+    "el": "Κόστος 0🔴 3🔵 2🟢 · 2★"
+   }
+  },
+  {
+   "id": "m13",
+   "name": {
+    "en": "Mine 13",
+    "el": "Ορυχείο 13"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 0,
+    "cs": 3,
+    "ce": 3,
+    "pts": 3,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 0🔴 3🔵 3🟢 · 3★ · gives sapph",
+    "el": "Κόστος 0🔴 3🔵 3🟢 · 3★"
+   }
+  },
+  {
+   "id": "m14",
+   "name": {
+    "en": "Mine 14",
+    "el": "Ορυχείο 14"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 1,
+    "cs": 0,
+    "ce": 1,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 1🔴 0🔵 1🟢 · 0★ · gives emer",
+    "el": "Κόστος 1🔴 0🔵 1🟢 · 0★"
+   }
+  },
+  {
+   "id": "m15",
+   "name": {
+    "en": "Mine 15",
+    "el": "Ορυχείο 15"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 1,
+    "cs": 0,
+    "ce": 2,
+    "pts": 0,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 1🔴 0🔵 2🟢 · 0★ · gives ruby",
+    "el": "Κόστος 1🔴 0🔵 2🟢 · 0★"
+   }
+  },
+  {
+   "id": "m16",
+   "name": {
+    "en": "Mine 16",
+    "el": "Ορυχείο 16"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 1,
+    "cs": 0,
+    "ce": 3,
+    "pts": 1,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 1🔴 0🔵 3🟢 · 1★ · gives sapph",
+    "el": "Κόστος 1🔴 0🔵 3🟢 · 1★"
+   }
+  },
+  {
+   "id": "m17",
+   "name": {
+    "en": "Mine 17",
+    "el": "Ορυχείο 17"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 1,
+    "cs": 1,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 1🔴 1🔵 0🟢 · 0★ · gives emer",
+    "el": "Κόστος 1🔴 1🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m18",
+   "name": {
+    "en": "Mine 18",
+    "el": "Ορυχείο 18"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 1,
+    "cs": 1,
+    "ce": 1,
+    "pts": 0,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 1🔴 1🔵 1🟢 · 0★ · gives ruby",
+    "el": "Κόστος 1🔴 1🔵 1🟢 · 0★"
+   }
+  },
+  {
+   "id": "m19",
+   "name": {
+    "en": "Mine 19",
+    "el": "Ορυχείο 19"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 1,
+    "cs": 1,
+    "ce": 2,
+    "pts": 1,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 1🔴 1🔵 2🟢 · 1★ · gives sapph",
+    "el": "Κόστος 1🔴 1🔵 2🟢 · 1★"
+   }
+  },
+  {
+   "id": "m20",
+   "name": {
+    "en": "Mine 20",
+    "el": "Ορυχείο 20"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 1,
+    "cs": 1,
+    "ce": 3,
+    "pts": 2,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 1🔴 1🔵 3🟢 · 2★ · gives emer",
+    "el": "Κόστος 1🔴 1🔵 3🟢 · 2★"
+   }
+  },
+  {
+   "id": "m21",
+   "name": {
+    "en": "Mine 21",
+    "el": "Ορυχείο 21"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 1,
+    "cs": 2,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 1🔴 2🔵 0🟢 · 0★ · gives ruby",
+    "el": "Κόστος 1🔴 2🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m22",
+   "name": {
+    "en": "Mine 22",
+    "el": "Ορυχείο 22"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 1,
+    "cs": 2,
+    "ce": 1,
+    "pts": 1,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 1🔴 2🔵 1🟢 · 1★ · gives sapph",
+    "el": "Κόστος 1🔴 2🔵 1🟢 · 1★"
+   }
+  },
+  {
+   "id": "m23",
+   "name": {
+    "en": "Mine 23",
+    "el": "Ορυχείο 23"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 1,
+    "cs": 2,
+    "ce": 2,
+    "pts": 2,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 1🔴 2🔵 2🟢 · 2★ · gives emer",
+    "el": "Κόστος 1🔴 2🔵 2🟢 · 2★"
+   }
+  },
+  {
+   "id": "m24",
+   "name": {
+    "en": "Mine 24",
+    "el": "Ορυχείο 24"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 1,
+    "cs": 2,
+    "ce": 3,
+    "pts": 3,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 1🔴 2🔵 3🟢 · 3★ · gives ruby",
+    "el": "Κόστος 1🔴 2🔵 3🟢 · 3★"
+   }
+  },
+  {
+   "id": "m25",
+   "name": {
+    "en": "Mine 25",
+    "el": "Ορυχείο 25"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 1,
+    "cs": 3,
+    "ce": 0,
+    "pts": 1,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 1🔴 3🔵 0🟢 · 1★ · gives sapph",
+    "el": "Κόστος 1🔴 3🔵 0🟢 · 1★"
+   }
+  },
+  {
+   "id": "m26",
+   "name": {
+    "en": "Mine 26",
+    "el": "Ορυχείο 26"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 1,
+    "cs": 3,
+    "ce": 1,
+    "pts": 2,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 1🔴 3🔵 1🟢 · 2★ · gives emer",
+    "el": "Κόστος 1🔴 3🔵 1🟢 · 2★"
+   }
+  },
+  {
+   "id": "m27",
+   "name": {
+    "en": "Mine 27",
+    "el": "Ορυχείο 27"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 1,
+    "cs": 3,
+    "ce": 2,
+    "pts": 3,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 1🔴 3🔵 2🟢 · 3★ · gives ruby",
+    "el": "Κόστος 1🔴 3🔵 2🟢 · 3★"
+   }
+  },
+  {
+   "id": "m28",
+   "name": {
+    "en": "Mine 28",
+    "el": "Ορυχείο 28"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 2,
+    "cs": 0,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 2🔴 0🔵 0🟢 · 0★ · gives sapph",
+    "el": "Κόστος 2🔴 0🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m29",
+   "name": {
+    "en": "Mine 29",
+    "el": "Ορυχείο 29"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 2,
+    "cs": 0,
+    "ce": 1,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 2🔴 0🔵 1🟢 · 0★ · gives emer",
+    "el": "Κόστος 2🔴 0🔵 1🟢 · 0★"
+   }
+  },
+  {
+   "id": "m30",
+   "name": {
+    "en": "Mine 30",
+    "el": "Ορυχείο 30"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 2,
+    "cs": 0,
+    "ce": 2,
+    "pts": 1,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 2🔴 0🔵 2🟢 · 1★ · gives ruby",
+    "el": "Κόστος 2🔴 0🔵 2🟢 · 1★"
+   }
+  },
+  {
+   "id": "m31",
+   "name": {
+    "en": "Mine 31",
+    "el": "Ορυχείο 31"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 2,
+    "cs": 0,
+    "ce": 3,
+    "pts": 2,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 2🔴 0🔵 3🟢 · 2★ · gives sapph",
+    "el": "Κόστος 2🔴 0🔵 3🟢 · 2★"
+   }
+  },
+  {
+   "id": "m32",
+   "name": {
+    "en": "Mine 32",
+    "el": "Ορυχείο 32"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 2,
+    "cs": 1,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 2🔴 1🔵 0🟢 · 0★ · gives emer",
+    "el": "Κόστος 2🔴 1🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m33",
+   "name": {
+    "en": "Mine 33",
+    "el": "Ορυχείο 33"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 2,
+    "cs": 1,
+    "ce": 1,
+    "pts": 1,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 2🔴 1🔵 1🟢 · 1★ · gives ruby",
+    "el": "Κόστος 2🔴 1🔵 1🟢 · 1★"
+   }
+  },
+  {
+   "id": "m34",
+   "name": {
+    "en": "Mine 34",
+    "el": "Ορυχείο 34"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 2,
+    "cs": 1,
+    "ce": 2,
+    "pts": 2,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 2🔴 1🔵 2🟢 · 2★ · gives sapph",
+    "el": "Κόστος 2🔴 1🔵 2🟢 · 2★"
+   }
+  },
+  {
+   "id": "m35",
+   "name": {
+    "en": "Mine 35",
+    "el": "Ορυχείο 35"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 2,
+    "cs": 1,
+    "ce": 3,
+    "pts": 3,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 2🔴 1🔵 3🟢 · 3★ · gives emer",
+    "el": "Κόστος 2🔴 1🔵 3🟢 · 3★"
+   }
+  },
+  {
+   "id": "m36",
+   "name": {
+    "en": "Mine 36",
+    "el": "Ορυχείο 36"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 2,
+    "cs": 2,
+    "ce": 0,
+    "pts": 1,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 2🔴 2🔵 0🟢 · 1★ · gives ruby",
+    "el": "Κόστος 2🔴 2🔵 0🟢 · 1★"
+   }
+  },
+  {
+   "id": "m37",
+   "name": {
+    "en": "Mine 37",
+    "el": "Ορυχείο 37"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 2,
+    "cs": 2,
+    "ce": 1,
+    "pts": 2,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 2🔴 2🔵 1🟢 · 2★ · gives sapph",
+    "el": "Κόστος 2🔴 2🔵 1🟢 · 2★"
+   }
+  },
+  {
+   "id": "m38",
+   "name": {
+    "en": "Mine 38",
+    "el": "Ορυχείο 38"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 2,
+    "cs": 2,
+    "ce": 2,
+    "pts": 3,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 2🔴 2🔵 2🟢 · 3★ · gives emer",
+    "el": "Κόστος 2🔴 2🔵 2🟢 · 3★"
+   }
+  },
+  {
+   "id": "m39",
+   "name": {
+    "en": "Mine 39",
+    "el": "Ορυχείο 39"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 2,
+    "cs": 3,
+    "ce": 0,
+    "pts": 2,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 2🔴 3🔵 0🟢 · 2★ · gives ruby",
+    "el": "Κόστος 2🔴 3🔵 0🟢 · 2★"
+   }
+  },
+  {
+   "id": "m40",
+   "name": {
+    "en": "Mine 40",
+    "el": "Ορυχείο 40"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 2,
+    "cs": 3,
+    "ce": 1,
+    "pts": 3,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 2🔴 3🔵 1🟢 · 3★ · gives sapph",
+    "el": "Κόστος 2🔴 3🔵 1🟢 · 3★"
+   }
+  },
+  {
+   "id": "m41",
+   "name": {
+    "en": "Mine 41",
+    "el": "Ορυχείο 41"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 3,
+    "cs": 0,
+    "ce": 0,
+    "pts": 0,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 3🔴 0🔵 0🟢 · 0★ · gives emer",
+    "el": "Κόστος 3🔴 0🔵 0🟢 · 0★"
+   }
+  },
+  {
+   "id": "m42",
+   "name": {
+    "en": "Mine 42",
+    "el": "Ορυχείο 42"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 3,
+    "cs": 0,
+    "ce": 1,
+    "pts": 1,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 3🔴 0🔵 1🟢 · 1★ · gives ruby",
+    "el": "Κόστος 3🔴 0🔵 1🟢 · 1★"
+   }
+  },
+  {
+   "id": "m43",
+   "name": {
+    "en": "Mine 43",
+    "el": "Ορυχείο 43"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 3,
+    "cs": 0,
+    "ce": 2,
+    "pts": 2,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 3🔴 0🔵 2🟢 · 2★ · gives sapph",
+    "el": "Κόστος 3🔴 0🔵 2🟢 · 2★"
+   }
+  },
+  {
+   "id": "m44",
+   "name": {
+    "en": "Mine 44",
+    "el": "Ορυχείο 44"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 3,
+    "cs": 0,
+    "ce": 3,
+    "pts": 3,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 3🔴 0🔵 3🟢 · 3★ · gives emer",
+    "el": "Κόστος 3🔴 0🔵 3🟢 · 3★"
+   }
+  },
+  {
+   "id": "m45",
+   "name": {
+    "en": "Mine 45",
+    "el": "Ορυχείο 45"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 3,
+    "cs": 1,
+    "ce": 0,
+    "pts": 1,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 3🔴 1🔵 0🟢 · 1★ · gives ruby",
+    "el": "Κόστος 3🔴 1🔵 0🟢 · 1★"
+   }
+  },
+  {
+   "id": "m46",
+   "name": {
+    "en": "Mine 46",
+    "el": "Ορυχείο 46"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 3,
+    "cs": 1,
+    "ce": 1,
+    "pts": 2,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 3🔴 1🔵 1🟢 · 2★ · gives sapph",
+    "el": "Κόστος 3🔴 1🔵 1🟢 · 2★"
+   }
+  },
+  {
+   "id": "m47",
+   "name": {
+    "en": "Mine 47",
+    "el": "Ορυχείο 47"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 3,
+    "cs": 1,
+    "ce": 2,
+    "pts": 3,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 3🔴 1🔵 2🟢 · 3★ · gives emer",
+    "el": "Κόστος 3🔴 1🔵 2🟢 · 3★"
+   }
+  },
+  {
+   "id": "m48",
+   "name": {
+    "en": "Mine 48",
+    "el": "Ορυχείο 48"
+   },
+   "count": 1,
+   "color": "#c0392b",
+   "props": {
+    "cr": 3,
+    "cs": 2,
+    "ce": 0,
+    "pts": 2,
+    "bonus": "ruby"
+   },
+   "text": {
+    "en": "Cost 3🔴 2🔵 0🟢 · 2★ · gives ruby",
+    "el": "Κόστος 3🔴 2🔵 0🟢 · 2★"
+   }
+  },
+  {
+   "id": "m49",
+   "name": {
+    "en": "Mine 49",
+    "el": "Ορυχείο 49"
+   },
+   "count": 1,
+   "color": "#2e6fd1",
+   "props": {
+    "cr": 3,
+    "cs": 2,
+    "ce": 1,
+    "pts": 3,
+    "bonus": "sapph"
+   },
+   "text": {
+    "en": "Cost 3🔴 2🔵 1🟢 · 3★ · gives sapph",
+    "el": "Κόστος 3🔴 2🔵 1🟢 · 3★"
+   }
+  },
+  {
+   "id": "m50",
+   "name": {
+    "en": "Mine 50",
+    "el": "Ορυχείο 50"
+   },
+   "count": 1,
+   "color": "#3c9d5d",
+   "props": {
+    "cr": 3,
+    "cs": 3,
+    "ce": 0,
+    "pts": 3,
+    "bonus": "emer"
+   },
+   "text": {
+    "en": "Cost 3🔴 3🔵 0🟢 · 3★ · gives emer",
+    "el": "Κόστος 3🔴 3🔵 0🟢 · 3★"
+   }
+  }
+ ],
+ "startZone": "deck",
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "deck"
+  },
+  {
+   "op": "move",
+   "from": "deck",
+   "to": "market",
+   "count": 4
+  }
+ ],
+ "turn": [
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "act",
+   "prompt": {
+    "en": "Your turn",
+    "el": "Η σειρά σου"
+   },
+   "bot": "it == 'buy' ? 3 : it == 'take' ? 2 : 1",
+   "options": [
+    {
+     "id": "take",
+     "label": {
+      "en": "Take 2 different gems",
+      "el": "Πάρε 2 διαφορετικά πετράδια"
+     },
+     "do": [
+      {
+       "op": "choose",
+       "kind": "cards",
+       "list": "['ruby','sapph','emer']",
+       "min": 2,
+       "max": 2,
+       "as": "two",
+       "labels": {
+        "ruby": {
+         "en": "Ruby",
+         "el": "Ρουμπίνι"
+        },
+        "sapph": {
+         "en": "Sapphire",
+         "el": "Ζαφείρι"
+        },
+        "emer": {
+         "en": "Emerald",
+         "el": "Σμαράγδι"
+        }
+       },
+       "prompt": {
+        "en": "Choose 2 gems",
+        "el": "Διάλεξε 2 πετράδια"
+       },
+       "bot": "-pv(me, it)"
+      },
+      {
+       "op": "forEach",
+       "list": "two",
+       "as": "gm",
+       "do": [
+        {
+         "op": "switch",
+         "on": "gm",
+         "cases": {
+          "ruby": [
+           {
+            "op": "add",
+            "pvar": "ruby",
+            "value": 1
+           }
+          ],
+          "sapph": [
+           {
+            "op": "add",
+            "pvar": "sapph",
+            "value": 1
+           }
+          ],
+          "emer": [
+           {
+            "op": "add",
+            "pvar": "emer",
+            "value": 1
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} takes {two}",
+        "el": "Ο {p:me} παίρνει {two}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "buy",
+     "label": {
+      "en": "Buy a mine",
+      "el": "Αγόρασε ορυχείο"
+     },
+     "if": "any(zone('market'), c => me.ruby >= max(0, c.cr - count(filter(zone('owned'), o => o.bonus == 'ruby'))) && me.sapph >= max(0, c.cs - count(filter(zone('owned'), o => o.bonus == 'sapph'))) && me.emer >= max(0, c.ce - count(filter(zone('owned'), o => o.bonus == 'emer'))))",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "card",
+       "list": "filter(zone('market'), c => me.ruby >= max(0, c.cr - count(filter(zone('owned'), o => o.bonus == 'ruby'))) && me.sapph >= max(0, c.cs - count(filter(zone('owned'), o => o.bonus == 'sapph'))) && me.emer >= max(0, c.ce - count(filter(zone('owned'), o => o.bonus == 'emer'))))",
+       "as": "m",
+       "prompt": {
+        "en": "Buy which mine?",
+        "el": "Ποιο ορυχείο;"
+       },
+       "bot": "it.pts * 3 + 1"
+      },
+      {
+       "op": "add",
+       "pvar": "ruby",
+       "value": "-max(0, m.cr - count(filter(zone('owned'), o => o.bonus == 'ruby')))"
+      },
+      {
+       "op": "add",
+       "pvar": "sapph",
+       "value": "-max(0, m.cs - count(filter(zone('owned'), o => o.bonus == 'sapph')))"
+      },
+      {
+       "op": "add",
+       "pvar": "emer",
+       "value": "-max(0, m.ce - count(filter(zone('owned'), o => o.bonus == 'emer')))"
+      },
+      {
+       "op": "move",
+       "cards": "[m]",
+       "to": "owned"
+      },
+      {
+       "op": "add",
+       "pvar": "points",
+       "value": "m.pts"
+      },
+      {
+       "op": "if",
+       "cond": "count('deck') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "deck",
+         "to": "market"
+        }
+       ]
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} buys {c:m}",
+        "el": "Ο {p:me} αγοράζει {c:m}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "trade",
+     "label": {
+      "en": "Offer a trade",
+      "el": "Πρότεινε ανταλλαγή"
+     },
+     "if": "me.ruby + me.sapph + me.emer > 0",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "value",
+       "list": "filter(['ruby','sapph','emer'], k => pv(me, k) > 0)",
+       "labels": {
+        "ruby": {
+         "en": "Ruby",
+         "el": "Ρουμπίνι"
+        },
+        "sapph": {
+         "en": "Sapphire",
+         "el": "Ζαφείρι"
+        },
+        "emer": {
+         "en": "Emerald",
+         "el": "Σμαράγδι"
+        }
+       },
+       "as": "give",
+       "prompt": {
+        "en": "Give one…",
+        "el": "Δίνω ένα…"
+       },
+       "bot": "pv(me, it)"
+      },
+      {
+       "op": "choose",
+       "kind": "value",
+       "list": "filter(['ruby','sapph','emer'], k => k != give)",
+       "labels": {
+        "ruby": {
+         "en": "Ruby",
+         "el": "Ρουμπίνι"
+        },
+        "sapph": {
+         "en": "Sapphire",
+         "el": "Ζαφείρι"
+        },
+        "emer": {
+         "en": "Emerald",
+         "el": "Σμαράγδι"
+        }
+       },
+       "as": "want",
+       "prompt": {
+        "en": "…for one",
+        "el": "…για ένα"
+       },
+       "bot": "-pv(me, it)"
+      },
+      {
+       "op": "choose",
+       "kind": "player",
+       "list": "filter(others(), p => pv(p, want) > 0)",
+       "as": "with",
+       "prompt": {
+        "en": "Offer to whom?",
+        "el": "Σε ποιον;"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "with != null",
+       "then": [
+        {
+         "op": "choose",
+         "player": "with",
+         "kind": "option",
+         "as": "ans",
+         "prompt": {
+          "en": "{p:me} offers 1 {give} for 1 {want}",
+          "el": "Ο {p:me} προσφέρει 1 {give} για 1 {want}"
+         },
+         "bot": "it == 'yes' ? (pv(me, want) > 2 ? 1 : 0) : 0.5",
+         "options": [
+          {
+           "id": "yes",
+           "label": {
+            "en": "Accept",
+            "el": "Δέχομαι"
+           }
+          },
+          {
+           "id": "no",
+           "label": {
+            "en": "Decline",
+            "el": "Αρνούμαι"
+           }
+          }
+         ]
+        },
+        {
+         "op": "if",
+         "cond": "ans == 'yes'",
+         "then": [
+          {
+           "op": "switch",
+           "on": "give",
+           "cases": {
+            "ruby": [
+             {
+              "op": "add",
+              "pvar": "ruby",
+              "value": -1
+             },
+             {
+              "op": "add",
+              "pvar": "ruby",
+              "of": "with",
+              "value": 1
+             }
+            ],
+            "sapph": [
+             {
+              "op": "add",
+              "pvar": "sapph",
+              "value": -1
+             },
+             {
+              "op": "add",
+              "pvar": "sapph",
+              "of": "with",
+              "value": 1
+             }
+            ],
+            "emer": [
+             {
+              "op": "add",
+              "pvar": "emer",
+              "value": -1
+             },
+             {
+              "op": "add",
+              "pvar": "emer",
+              "of": "with",
+              "value": 1
+             }
+            ]
+           }
+          },
+          {
+           "op": "switch",
+           "on": "want",
+           "cases": {
+            "ruby": [
+             {
+              "op": "add",
+              "pvar": "ruby",
+              "value": 1
+             },
+             {
+              "op": "add",
+              "pvar": "ruby",
+              "of": "with",
+              "value": -1
+             }
+            ],
+            "sapph": [
+             {
+              "op": "add",
+              "pvar": "sapph",
+              "value": 1
+             },
+             {
+              "op": "add",
+              "pvar": "sapph",
+              "of": "with",
+              "value": -1
+             }
+            ],
+            "emer": [
+             {
+              "op": "add",
+              "pvar": "emer",
+              "value": 1
+             },
+             {
+              "op": "add",
+              "pvar": "emer",
+              "of": "with",
+              "value": -1
+             }
+            ]
+           }
+          },
+          {
+           "op": "log",
+           "text": {
+            "en": "{p:with} accepts the trade",
+            "el": "Ο {p:with} δέχεται"
+           }
+          }
+         ],
+         "else": [
+          {
+           "op": "log",
+           "text": {
+            "en": "{p:with} declines",
+            "el": "Ο {p:with} αρνείται"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "any(players(), p => p.points >= goal) || (count('market') == 0) || turnNo >= 200",
+  "winners": "best(players(), p => p.points)"
+ },
+ "bot": {
+  "eval": "me.points / goal"
+ },
+ "rulesText": {
+  "en": "Take gems, buy mines from the market (each mine you own makes its gem cheaper), or trade gems with another player. First to the goal wins.",
+  "el": "Πάρε πετράδια, αγόρασε ορυχεία (κάθε ορυχείο κάνει φθηνότερο το πετράδι του) ή κάνε ανταλλαγή. Νικά όποιος φτάσει πρώτος τον στόχο."
+ }
+}

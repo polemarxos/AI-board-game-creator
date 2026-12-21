@@ -12,6 +12,7 @@
     if (G.BGS_AUTOTEST) return;
     try { def = await (await fetch('game/game.json', { cache: 'no-store' })).json(); }
     catch (e) { document.body.innerHTML = '<p style="padding:20px">game/game.json could not be loaded: ' + esc(e.message) + '</p>'; return; }
+    try { const pv = def && def.playerVars || {}; if (Object.keys(pv).some(k => pv[k] && pv[k].sheet)) $('#bSheet').classList.remove('hide'); } catch (e) { }
     if (def.script) await new Promise(r => { const s = document.createElement('script'); s.src = 'game/' + def.script; s.onload = r; s.onerror = r; document.head.appendChild(s); });
     I = G.BGS.Engine.info(def);
     I18N.init(def); if (def.strings) for (const l in def.strings) I18N.add(l, def.strings[l]);
@@ -444,7 +445,7 @@
   function varBadges(vars, defs) {
     let s = '';
     for (const k in vars) {
-      const D = defs[k]; if (!D || D.show === false || (D.label == null && D.icon == null && !D.show)) continue;
+      const D = defs[k]; if (!D || D.show === false || D.sheet || (D.label == null && D.icon == null && !D.show)) continue;
       const v = vars[k];
       if (D.flag) { if (v) s += '<span class="var">' + esc(D.icon || '') + ' ' + esc(tx(D.label)) + '</span>'; continue; }
       if (typeof v === 'object' && v !== null) continue;
@@ -608,9 +609,16 @@
         c.classList.add('can'); el.appendChild(c);
         if (o.t && !o.id) el.appendChild(h('span', '', esc(tx(cardDef(o.t).name))));
         c.onclick = () => { if (ch.kind === 'cards') { const i = selected.indexOf(k); if (i >= 0) selected.splice(i, 1); else if (selected.length < ch.max) selected.push(k); openSheet(ch); drawPromptButtons(ch); } else send(k); };
-      } else if (o.p != null) { el = h('button', 'btn', '<span class="av" style="background:' + COLORS[o.p % COLORS.length] + '">' + esc((view.players[o.p].name || '?')[0]) + '</span> ' + esc(pname(o.p))); el.onclick = () => send(k); }
+      } else if (o.p != null) {
+        el = h('button', 'btn' + (selected.includes(k) ? ' main' : ''), '<span class="av" style="background:' + COLORS[o.p % COLORS.length] + '">' + esc((view.players[o.p].name || '?')[0]) + '</span> ' + esc(pname(o.p)));
+        el.onclick = () => { if (ch.kind === 'cards') { const i = selected.indexOf(k); if (i >= 0) selected.splice(i, 1); else if (selected.length < ch.max) selected.push(k); openSheet(ch); drawPromptButtons(ch); } else send(k); };
+      }
       else if (o.n != null) { el = h('button', 'btn', esc(o.n)); el.style.minWidth = '22%'; el.onclick = () => send(k); }
-      else { el = h('button', 'btn', (o.img ? '<img src="game/' + esc(o.img) + '" style="height:1.4em;vertical-align:middle"> ' : '') + esc(tx(o.label))); el.onclick = () => send(k); }
+      else {
+        el = h('button', 'btn' + (selected.includes(k) ? ' main' : ''), (o.img ? '<img src="game/' + esc(o.img) + '" style="height:1.4em;vertical-align:middle"> ' : '') + esc(tx(o.label)));
+        // several values (e.g. dice to keep): tap to select, then Confirm
+        el.onclick = () => { if (ch.kind === 'cards') { const i = selected.indexOf(k); if (i >= 0) selected.splice(i, 1); else if (selected.length < ch.max) selected.push(k); openSheet(ch); drawPromptButtons(ch); } else send(k); };
+      }
       box.appendChild(el);
     });
     const row = h('div', 'row');
@@ -677,6 +685,19 @@
   /* ---------- menus ---------- */
   function wire() {
     $$('[data-go]').forEach(b => b.onclick = () => home());
+    // score sheet: player values marked "sheet": true, one row per value, one column per player (e.g. Yahtzee boxes)
+    $('#bSheet').onclick = () => {
+      if (!view) return;
+      const keys = Object.keys(I.pvars).filter(k => I.pvars[k].sheet);
+      const o = $('#overlay'); overlayQ.unshift(() => {
+        let t = '<h2>' + esc(T('sheet')) + '</h2><table class="sheet"><tr><th></th>' + view.players.map(P => '<th>' + esc(P.name) + '</th>').join('') + '</tr>';
+        for (const k of keys) {
+          const D = I.pvars[k];
+          t += '<tr><td>' + esc(D.icon || '') + ' ' + esc(tx(D.label || k)) + '</td>' + view.players.map(P => { const v = P.vars[k]; return '<td>' + (v == null || v === '' ? '–' : esc(v === true ? '✓' : v === false ? '✗' : v)) + '</td>'; }).join('') + '</tr>';
+        }
+        o.innerHTML = t + '</table>'; return 0;
+      }); nextOverlay();
+    };
     $('#bLog').onclick = () => {
       const o = $('#overlay'); overlayQ.unshift(() => {
         o.innerHTML = '<h2>' + esc(T('log')) + '</h2>';

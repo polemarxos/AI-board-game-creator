@@ -1,0 +1,136 @@
+{
+ "format": "bgs-1",
+ "id": "connectfour",
+ "title": {
+  "en": "Four in a Row (grid sample)",
+  "el": "Τέσσερα στη Σειρά (δείγμα με ταμπλό)"
+ },
+ "players": {
+  "min": 2,
+  "max": 2
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#1b2a4a",
+  "accent": "#f2c14e"
+ },
+ "vars": {
+  "winner": -1
+ },
+ "playerVars": {},
+ "zones": [
+  {
+   "id": "none",
+   "scope": "shared",
+   "hidden": true
+  }
+ ],
+ "cards": [],
+ "board": {
+  "type": "grid",
+  "width": 7,
+  "height": 6
+ },
+ "pieces": [
+  {
+   "id": "disc",
+   "name": {
+    "en": "Disc",
+    "el": "Πούλι"
+   },
+   "perPlayer": true,
+   "count": 21,
+   "icon": "●"
+  }
+ ],
+ "turn": [
+  {
+   "op": "choose",
+   "kind": "value",
+   "list": "filter(range(0, 6), x => pieceAt(space(x, 0)) == null)",
+   "as": "col",
+   "labels": {
+    "0": {
+     "en": "Column 1",
+     "el": "Στήλη 1"
+    },
+    "1": {
+     "en": "Column 2",
+     "el": "Στήλη 2"
+    },
+    "2": {
+     "en": "Column 3",
+     "el": "Στήλη 3"
+    },
+    "3": {
+     "en": "Column 4",
+     "el": "Στήλη 4"
+    },
+    "4": {
+     "en": "Column 5",
+     "el": "Στήλη 5"
+    },
+    "5": {
+     "en": "Column 6",
+     "el": "Στήλη 6"
+    },
+    "6": {
+     "en": "Column 7",
+     "el": "Στήλη 7"
+    }
+   },
+   "prompt": {
+    "en": "Drop a disc in a column",
+    "el": "Ρίξε πούλι σε στήλη"
+   },
+   "bot": "3 - abs(it - 3)"
+  },
+  {
+   "op": "let",
+   "name": "y",
+   "value": "max(filter(range(0, 5), r => pieceAt(space(col, r)) == null))"
+  },
+  {
+   "op": "let",
+   "name": "dest",
+   "value": "space(col, y)"
+  },
+  {
+   "op": "place",
+   "piece": "first(filter(piecesOf(me, 'disc'), pc => pc.at == null))",
+   "at": "dest"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} drops a disc in column {col + 1}",
+    "el": "Ο {p:me} ρίχνει πούλι στη στήλη {col + 1}"
+   }
+  },
+  {
+   "op": "if",
+   "cond": "any([[1,0],[0,1],[1,1],[1,-1]], d => 1 + len(takeWhile(ray(dest, d[0], d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) + len(takeWhile(ray(dest, -d[0], -d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) >= 4)",
+   "then": [
+    {
+     "op": "win",
+     "players": "[me]",
+     "text": {
+      "en": "{p:me} has four in a row!",
+      "el": "Ο {p:me} έχει τέσσερα στη σειρά!"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "len(filter(range(0, 6), x => pieceAt(space(x, 0)) == null)) == 0",
+  "winners": "[]"
+ },
+ "bot": {
+  "eval": "0.5"
+ },
+ "rulesText": {
+  "en": "Drop discs into columns; they fall to the lowest free square. Four of yours in a line (across, down or diagonal) wins.",
+  "el": "Ρίξε πούλια στις στήλες· πέφτουν στο χαμηλότερο ελεύθερο τετράγωνο. Τέσσερα δικά σου στη σειρά (οριζόντια, κάθετα ή διαγώνια) κερδίζουν."
+ }
+}
