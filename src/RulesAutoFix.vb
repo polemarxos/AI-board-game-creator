@@ -36,6 +36,19 @@ Public NotInheritable Class RulesAutoFix
             Dim n = ReplaceInExpressions(g, bad, repl)
             If n > 0 Then changed += n : done.Add("'" & bad & "' → '" & repl & "' (" & n & " place" & If(n = 1, "", "s") & ")")
         Next
+        ' 1b. a value saved with as/local in one part (e.g. a card) but read in another part (e.g. at the round's end):
+        '     it becomes a game variable — saved right after it is chosen, emptied when a new round starts
+        Dim locals = RulesValidator.LocalNamesOf(g)
+        Dim globals = RulesValidator.GlobalNamesOf(g)
+        For Each m As Match In Regex.Matches(problems, "Unknown name '([^']+)'", RegexOptions.IgnoreCase)
+            Dim nm = m.Groups(1).Value
+            If globals.Contains(nm) OrElse Not locals.Contains(nm) Then Continue For
+            Dim n = PromoteToGameVar(g, nm)
+            If n > 0 Then
+                changed += n : done.Add("'" & nm & "' is now kept as a game variable (it was only saved inside one part of the rules)")
+                globals.Add(nm)
+            End If
+        Next
         ' 2. unknown zones and procs (exact text values)
         For Each m As Match In Regex.Matches(problems, "unknown (?:start )?zone '([^']+)'", RegexOptions.IgnoreCase)
             Dim bad = m.Groups(1).Value
@@ -66,6 +79,55 @@ Public NotInheritable Class RulesAutoFix
             If n > 0 Then changed += n : done.Add("'=' → '==' in " & expr)
         Next
         Return If(changed > 0, Json.Stringify(g), Nothing)
+    End Function
+
+    ''' <summary>Makes a game variable of a name saved with as/local/let: declares it, saves it right after every op that
+    ''' saves it locally (not inside forEach/repeat, whose names live only in their loop), and empties it at the start
+    ''' of each round. Returns how many places changed.</summary>
+    Friend Shared Function PromoteToGameVar(g As Dictionary(Of String, Object), nm As String) As Integer
+        Dim n = 0
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(v As Object)
+                   Dim l = Json.Arr(v)
+                   If l IsNot Nothing Then
+                       Dim i = 0
+                       While i < l.Count
+                           Dim d = Json.Obj(l(i))
+                           If d IsNot Nothing Then
+                               Dim op = Json.Str(d, "op")
+                               Dim saves = (Json.Str(d, "as") = nm AndAlso op <> "forEach" AndAlso op <> "repeat") OrElse Json.Str(d, "local") = nm OrElse (op = "let" AndAlso Json.Str(d, "name") = nm)
+                               If saves Then
+                                   Dim nextD = If(i + 1 < l.Count, Json.Obj(l(i + 1)), Nothing)
+                                   If Not (nextD IsNot Nothing AndAlso Json.Str(nextD, "op") = "set" AndAlso Json.Str(nextD, "var") = nm) Then
+                                       l.Insert(i + 1, Json.NewObj("op", "set", "var", nm, "value", nm))
+                                       n += 1
+                                       i += 1
+                                   End If
+                               End If
+                           End If
+                           walk(l(i))
+                           i += 1
+                       End While
+                       Return
+                   End If
+                   Dim dd = Json.Obj(v)
+                   If dd IsNot Nothing Then
+                       For Each k In dd.Keys.ToList() : walk(dd(k)) : Next
+                   End If
+               End Sub
+        walk(g)
+        If n = 0 Then Return 0
+        Dim vars = Json.Obj(Json.GetV(g, "vars"))
+        If vars Is Nothing Then vars = New Dictionary(Of String, Object) : g("vars") = vars
+        If Not vars.ContainsKey(nm) Then vars(nm) = Nothing
+        ' a choice belongs to its round: start every round without it
+        Dim rnd = Json.Obj(Json.GetV(g, "round"))
+        If rnd IsNot Nothing Then
+            Dim rs = Json.Arr(Json.GetV(rnd, "setup"))
+            If rs Is Nothing Then rs = New List(Of Object) : rnd("setup") = rs
+            rs.Insert(0, Json.NewObj("op", "set", "var", nm, "value", "null"))
+        End If
+        Return n
     End Function
 
     ''' <summary>The one known word close to the wrong one (same apart from capitals, or 1–2 letters different for longer

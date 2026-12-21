@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.13.1 — fixes from a user's log
+- **A value chosen by a card and read later is fixed at once.** Example from Love Letter Premium: the Jester's chosen
+  player (`jesterTarget`) was saved only inside the Jester card, but the round's end reads it → "Unknown name
+  'jesterTarget'" in every test game and games that never ended. The rules check now finds this before any test
+  game ("saved with as/local in another part … only exists there"), and the Studio fixes it without the AI: the
+  value becomes a game variable, saved right after the choice and emptied when a new round starts. The AI that writes
+  special card rules is also told how to keep a value for later.
+- **The rulebook check no longer lists rules that match** (the AI sometimes listed a rule and then wrote "(Matches.)").
+- **Update check blocked by a firewall:** instead of "An attempt was made to access a socket in a way forbidden by its
+  access permissions", the Studio says that a firewall or security program blocks it and what to allow.
+
 ## 1.13.0 — checked and tidied
 - **Rules (advanced) → Fix problems / Change… no longer overflow the AI's memory** on big games: they now use the same
   size-safe way as the automatic build (long rules are changed by small edits).

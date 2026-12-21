@@ -923,6 +923,7 @@ Public Class AutoBuilder
             req.AppendLine("This game was made from the rulebook below. Some cards do something special: write each one's effect as ops for ""onPlay"" (me = the player who played it, card = the card).")
             req.AppendLine("Follow the card text and the rulebook EXACTLY. Use only the zones, variables and procs below (or add player variables in ""playerVars"").")
             req.AppendLine("If a card works at the end of the round (not when played), put those ops in ""roundEnd"": they run after the round winners are known (local ""ws"" = list of round winners; you may change it with set local ws).")
+            req.AppendLine("A value saved with ""as"" or ""local"" exists only inside the ops where it was saved: roundEnd and other cards cannot read it. To remember something for later (e.g. the player a card chose), save it in a player variable (add it to ""playerVars"" and use set with player/var).")
             req.AppendLine("Reply JSON {""cards"": {""<card id>"": [ops]}, ""playerVars"": {}, ""roundEnd"": []}.")
             req.AppendLine().AppendLine("=== GAME PARTS ===").AppendLine(Json.Stringify(parts, False))
             req.AppendLine().AppendLine("=== HOW THE OTHER CARDS ARE WRITTEN ===").AppendLine(Json.Stringify(examples, False))
@@ -1010,6 +1011,9 @@ Public Class AutoBuilder
             ' the same words on both sides is not a difference
             Dim key = Function(x As String) Regex.Replace(x.ToLowerInvariant().Replace("rulebook says", "").Replace("–", " to ").Replace("-", " to "), "[^\p{L}\p{N}]+", "")
             If key(Json.Str(m, "book")) = key(Json.Str(m, "built")) Then Continue For
+            ' the AI sometimes lists a rule and then writes that it matches
+            Dim builtSays = Json.Str(m, "built")
+            If Regex.IsMatch(builtSays, "\((?:this |it )?match(?:es)?\b|\bactually a match\b|\bthis matches\b|\bmatches the (?:rule)?book\b", RegexOptions.IgnoreCase) Then Continue For
             Dim line = Json.Str(m, "what").Trim() & ": the rulebook says " & Json.Str(m, "book").Trim().TrimEnd("."c) & "; the game: " & Json.Str(m, "built").Trim().TrimEnd("."c) & "."
             If Not L.Contains(line) Then L.Add(line)
         Next

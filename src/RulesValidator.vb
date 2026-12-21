@@ -32,6 +32,9 @@ Public NotInheritable Class RulesValidator
     <ThreadStatic> Private Shared knownNames As HashSet(Of String)
     <ThreadStatic> Private Shared namesAreErrors As Boolean
     <ThreadStatic> Private Shared knownZones As HashSet(Of String)
+    ' names saved with as/local/let: in the block being checked, and anywhere (for a clearer message)
+    <ThreadStatic> Private Shared blockNames As HashSet(Of String)
+    <ThreadStatic> Private Shared anyLocalNames As HashSet(Of String)
 
     ''' <summary>Every bare name the engine can know at some point: built-in names, game variables (also ones made by
     ''' "set var"), zones, and the names ops store values under (as / name / local / args). Over-generous on purpose,
@@ -62,6 +65,60 @@ Public NotInheritable Class RulesValidator
                    End If
                End Sub
         walk(g)
+        Return N
+    End Function
+
+    ''' <summary>Names usable everywhere: built-in names, game variables (also ones made by "set var"), zones and the
+    ''' values passed with "args" (to procs and card events).</summary>
+    Public Shared Function GlobalNamesOf(g As Dictionary(Of String, Object)) As HashSet(Of String)
+        Dim N As New HashSet(Of String)(StringComparer.Ordinal) From {"me", "turnPlayer", "round", "turnNo", "playerCount", "card", "it", "roll", "choice", "true", "false", "null"}
+        For Each k In If(Json.Obj(Json.GetV(g, "vars")), New Dictionary(Of String, Object)).Keys : N.Add(k) : Next
+        For Each z In If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object))
+            Dim id = Json.Str(Json.Obj(z), "id")
+            If id <> "" Then N.Add(id)
+        Next
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(v As Object)
+                   Dim d = Json.Obj(v)
+                   If d IsNot Nothing Then
+                       For Each kv In d
+                           If kv.Key = "var" AndAlso TypeOf kv.Value Is String Then N.Add(CStr(kv.Value))
+                           If kv.Key = "args" AndAlso Json.Obj(kv.Value) IsNot Nothing Then
+                               For Each a In Json.Obj(kv.Value).Keys : N.Add(a) : Next
+                           End If
+                           walk(kv.Value)
+                       Next
+                       Return
+                   End If
+                   Dim l = Json.Arr(v)
+                   If l IsNot Nothing Then
+                       For Each x In l : walk(x) : Next
+                   End If
+               End Sub
+        walk(g)
+        Return N
+    End Function
+
+    ''' <summary>Names a block of ops saves for itself (as / local / let). The engine starts every block — setup, a turn,
+    ''' round.after, a proc, a card's onPlay… — with its own empty set of these, so they cannot be read in another block.</summary>
+    Public Shared Function LocalNamesOf(block As Object) As HashSet(Of String)
+        Dim N As New HashSet(Of String)(StringComparer.Ordinal)
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(v As Object)
+                   Dim d = Json.Obj(v)
+                   If d IsNot Nothing Then
+                       For Each kv In d
+                           If (kv.Key = "as" OrElse kv.Key = "local" OrElse (kv.Key = "name" AndAlso Json.Str(d, "op") = "let")) AndAlso TypeOf kv.Value Is String Then N.Add(CStr(kv.Value))
+                           walk(kv.Value)
+                       Next
+                       Return
+                   End If
+                   Dim l = Json.Arr(v)
+                   If l IsNot Nothing Then
+                       For Each x In l : walk(x) : Next
+                   End If
+               End Sub
+        walk(block)
         Return N
     End Function
 
@@ -98,7 +155,9 @@ Public NotInheritable Class RulesValidator
         End Try
         If g Is Nothing Then Err("JSON", "The file must be one { … } object.") : Return L
         If Json.Str(g, "format") <> "bgs-1" Then Warn("format", "should be ""bgs-1""")
-        knownNames = NamesOf(g)
+        knownNames = GlobalNamesOf(g)
+        anyLocalNames = LocalNamesOf(g)
+        blockNames = New HashSet(Of String)(StringComparer.Ordinal)
         knownZones = New HashSet(Of String)(If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object)).Select(Function(z) Json.Str(Json.Obj(z), "id")), StringComparer.Ordinal)
         namesAreErrors = Json.Str(g, "script") = "" AndAlso (gameDir Is Nothing OrElse Not File.Exists(Path.Combine(gameDir, "custom.js")))
         Dim id = Json.Str(g, "id")
@@ -157,8 +216,10 @@ Public NotInheritable Class RulesValidator
                 Dim img = Json.Str(c, "image")
                 If img <> "" AndAlso gameDir IsNot Nothing AndAlso Not File.Exists(Path.Combine(gameDir, img.Replace("/"c, Path.DirectorySeparatorChar))) Then Warn(w, "image not found: " & img)
                 For Each ev In c.Keys.Where(Function(k) k.StartsWith("on"))
+                    blockNames = LocalNamesOf(Json.GetV(c, ev))
                     Ops(Json.GetV(c, ev), w & "." & ev, zones, procs, L)
                 Next
+                blockNames = New HashSet(Of String)(StringComparer.Ordinal)
             Next
         End If
         If (cl Is Nothing OrElse cl.Count = 0) AndAlso zones.Count > 0 Then Warn("cards", "there are no cards (fine for pure dice games)")
@@ -201,19 +262,28 @@ Public NotInheritable Class RulesValidator
         End If
 
         ' flow
+        blockNames = LocalNamesOf(Json.GetV(g, "setup"))
         Ops(Json.GetV(g, "setup"), "setup", zones, procs, L)
         Dim rnd = Json.Obj(Json.GetV(g, "round"))
         If rnd IsNot Nothing Then
+            blockNames = LocalNamesOf(Json.GetV(rnd, "setup"))
             Ops(Json.GetV(rnd, "setup"), "round.setup", zones, procs, L)
+            blockNames = LocalNamesOf(Json.GetV(rnd, "after"))
             Ops(Json.GetV(rnd, "after"), "round.after", zones, procs, L)
             If Json.GetV(rnd, "end") Is Nothing Then Err("round.end", "a round needs an end condition")
+            blockNames = New HashSet(Of String)(StringComparer.Ordinal)
             Expr(Json.GetV(rnd, "end"), "round.end", L)
         End If
         If Json.GetV(g, "turn") Is Nothing Then Err("turn", "missing — what does a player do on their turn?")
+        blockNames = LocalNamesOf(Json.GetV(g, "turn"))
         Ops(Json.GetV(g, "turn"), "turn", zones, procs, L)
         If procs IsNot Nothing Then
-            For Each kv In procs : Ops(kv.Value, "procs." & kv.Key, zones, procs, L) : Next
+            For Each kv In procs
+                blockNames = LocalNamesOf(kv.Value)
+                Ops(kv.Value, "procs." & kv.Key, zones, procs, L)
+            Next
         End If
+        blockNames = New HashSet(Of String)(StringComparer.Ordinal)
         Dim en = Json.Obj(Json.GetV(g, "end"))
         If en Is Nothing Then
             Warn("end", "no end condition — the game can only end with a 'win' op")
@@ -342,7 +412,13 @@ Public NotInheritable Class RulesValidator
         End If
         If knownNames IsNot Nothing Then
             For Each n In BareNames(s)
-                If Not knownNames.Contains(n) Then L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "' (not a game variable, zone or saved value) in: " & s})
+                If knownNames.Contains(n) OrElse (blockNames IsNot Nothing AndAlso blockNames.Contains(n)) Then Continue For
+                If anyLocalNames IsNot Nothing AndAlso anyLocalNames.Contains(n) Then
+                    L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "' here: it is saved with as/local in another part of the rules and only exists there. " &
+                                          "To use it here, save it in a game variable (set var) or a player variable — in: " & s})
+                Else
+                    L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "' (not a game variable, zone or saved value) in: " & s})
+                End If
             Next
         End If
     End Sub

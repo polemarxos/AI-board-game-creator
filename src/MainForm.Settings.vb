@@ -414,8 +414,14 @@ Partial Public Class MainForm
             Log("The Studio closes now and starts again in the new version.")
             Application.Exit()
         Catch ex As Exception
-            If manual Then MessageBox.Show(Me, "Could not check for updates: " & ex.Message, "Updates")
-            Log("Update check: " & ex.Message)
+            ' "access a socket in a way forbidden" (Windows error 10013) = a firewall or security program blocks the Studio
+            Dim msg = ex.Message
+            Dim se = TryCast(If(TryCast(ex, Net.Sockets.SocketException), ex.InnerException), Net.Sockets.SocketException)
+            If (se IsNot Nothing AndAlso se.ErrorCode = 10013) OrElse msg.Contains("forbidden by its access permissions") Then
+                msg = "a firewall or security program blocks the Studio from the internet. Allow BoardGameStudio.exe (outgoing, to github.com) — for example in Windows Firewall or Simple Firewall — or update by hand from the GitHub page."
+            End If
+            If manual Then MessageBox.Show(Me, "Could not check for updates: " & msg, "Updates")
+            Log("Update check: " & msg)
         End Try
     End Sub
 End Class
