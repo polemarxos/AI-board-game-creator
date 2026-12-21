@@ -774,7 +774,7 @@ Partial Public NotInheritable Class Blueprints
                                 "rnEn", Json.NewObj("start", rnEn, "hidden", True), "rnEl", Json.NewObj("start", rnEl, "hidden", True), "rc", Json.NewObj("start", rc, "hidden", True))
         ' how sure a player is that a claim is false: all copies of that role are already visible to them
         Dim seen = "(count(zone('roles', me), x => x.type == role) + sum(players(), q => count(zone('lost', q), x => x.type == role)) >= get(rc, role))"
-        Dim seenBr = seen.Replace("role", "br")
+        Dim seenBr = seen.Replace("x.type == role", "x.type == br").Replace("get(rc, role)", "get(rc, br)")
         g("procs") = JO("{" &
             "`lose`:[{`op`:`if`,`cond`:`count(zone('roles', p)) > 0`,`then`:[" &
             "  {`op`:`choose`,`player`:`p`,`kind`:`card`,`from`:`roles`,`of`:`p`,`as`:`lc`,`prompt`:{`en`:`You lose an influence: turn over one of your cards`,`el`:`Χάνεις μια επιρροή: γύρισε μία κάρτα σου`},`bot`:`-it.worth`}," &

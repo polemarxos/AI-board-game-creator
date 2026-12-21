@@ -21,6 +21,8 @@
   after them.
 - **Check before start:** low disk space and a missing browser for the tests are reported at the start; graphics
   memory used by other programs (games, browsers…) is measured and the AI plans with what is really free.
+- **Fixed (found by the new check):** in the *bluff* game type, computer players could not judge a challenge of a
+  block (their hint looked at a zone that does not exist).
 - **Long rulebook check:** the build says at once whether the rulebook fits the AI's memory whole or will be summarised
   in parts, and suggests a bigger model or an online AI for very long rulebooks.
 
