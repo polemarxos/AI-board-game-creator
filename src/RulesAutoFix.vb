@@ -35,6 +35,9 @@ Public NotInheritable Class RulesAutoFix
                 changed += 1 : done.Add("card '" & Json.Str(c, "id") & "': its effect uses chooser/by, so it is now a reaction (onChosen)")
             Next
         End If
+        ' 0b. card types written by name instead of id
+        Dim tn = FixCardTypeNames(g)
+        If tn.Count > 0 Then changed += tn.Count : done.Add("card type names → ids: " & String.Join(", ", tn))
         ' 1. unknown bare names in expressions
         For Each m As Match In Regex.Matches(problems, "Unknown name '([^']+)'", RegexOptions.IgnoreCase)
             Dim bad = m.Groups(1).Value
@@ -95,6 +98,64 @@ Public NotInheritable Class RulesAutoFix
     ''' <summary>Makes a game variable of a name saved with as/local/let: declares it, saves it right after every op that
     ''' saves it locally (not inside forEach/repeat, whose names live only in their loop), and empties it at the start
     ''' of each round. Returns how many places changed.</summary>
+    ''' <summary>Card types written by name in expressions ("typeOf(by) == 'guard'", "c.type == 'Guard'") become their
+    ''' ids ('c1_guard'). Returns what changed, in words.</summary>
+    Public Shared Function FixCardTypeNames(g As Dictionary(Of String, Object)) As List(Of String)
+        Dim done As New List(Of String)
+        Dim cards = If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object)).Select(Function(o) Json.Obj(o)).Where(Function(c) c IsNot Nothing AndAlso Json.Str(c, "id") <> "").ToList()
+        If cards.Count = 0 Then Return done
+        Dim ids = New HashSet(Of String)(cards.Select(Function(c) Json.Str(c, "id")), StringComparer.Ordinal)
+        Dim norm = Function(x As String) Regex.Replace(If(x, "").ToLowerInvariant(), "[^a-z0-9]+", "")
+        Dim resolve = Function(lit As String) As String
+                          If ids.Contains(lit) Then Return Nothing
+                          Dim n = norm(lit)
+                          If n = "" Then Return Nothing
+                          Dim hits = cards.Where(Function(c)
+                                                     Dim nm = Json.GetV(c, "name")
+                                                     Dim en = If(TypeOf nm Is String, CStr(nm), Json.Str(Json.Obj(nm), "en"))
+                                                     Dim cid = Json.Str(c, "id")
+                                                     Return norm(en) = n OrElse norm(Regex.Replace(cid, "^c\d+_", "")) = n OrElse norm(cid) = n
+                                                 End Function).ToList()
+                          Return If(hits.Count = 1, Json.Str(hits(0), "id"), Nothing)
+                      End Function
+        Dim pats = {"((?:\.type|\.t|typeOf\([^()]*\))\s*(?:==|!=)\s*)'([^']*)'", "'([^']*)'(\s*(?:==|!=)\s*(?:[A-Za-z_$][\w$]*\.type\b|typeOf\())"}
+        Dim fixStr = Function(s As String) As String
+                         Dim r = Regex.Replace(s, pats(0), Function(m)
+                                                              Dim t = resolve(m.Groups(2).Value)
+                                                              If t Is Nothing Then Return m.Value
+                                                              done.Add("'" & m.Groups(2).Value & "' → '" & t & "'")
+                                                              Return m.Groups(1).Value & "'" & t & "'"
+                                                          End Function)
+                         Return Regex.Replace(r, pats(1), Function(m)
+                                                              Dim t = resolve(m.Groups(1).Value)
+                                                              If t Is Nothing Then Return m.Value
+                                                              done.Add("'" & m.Groups(1).Value & "' → '" & t & "'")
+                                                              Return "'" & t & "'" & m.Groups(2).Value
+                                                          End Function)
+                     End Function
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(node As Object)
+                   Dim d = Json.Obj(node)
+                   If d IsNot Nothing Then
+                       For Each k In d.Keys.ToList()
+                           If TypeOf d(k) Is String Then
+                               If k <> "id" Then d(k) = fixStr(CStr(d(k)))
+                           Else
+                               walk(d(k))
+                           End If
+                       Next
+                       Return
+                   End If
+                   Dim l = Json.Arr(node)
+                   If l Is Nothing Then Return
+                   For i = 0 To l.Count - 1
+                       If TypeOf l(i) Is String Then l(i) = fixStr(CStr(l(i))) Else walk(l(i))
+                   Next
+               End Sub
+        walk(g)
+        Return done.Distinct().ToList()
+    End Function
+
     Friend Shared Function PromoteToGameVar(g As Dictionary(Of String, Object), nm As String) As Integer
         Dim n = 0
         Dim walk As Action(Of Object) = Nothing

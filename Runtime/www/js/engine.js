@@ -446,6 +446,8 @@
   function push(st, p, c, extra) { const f = Object.assign({ p, i: 0, c }, extra || {}); st.stack.push(f); return f; }
   function finishFrame(def, st, A, fr) {
     if (st.onFrameEnd && fr.card) { try { st.onFrameEnd(fr); } catch (e) { } } // tests: a card's effect has finished
+    // "forceTarget" lasts until the next card's effect has finished
+    if (fr.fx && fr.own && !fr.react && fr.card && fr.card !== st.forceBy && st.vars.forceTarget != null && !fr.each && !fr.loop) { st.vars.forceTarget = null; st.forceBy = null; }
     if (fr.each) {
       fr.each.k++;
       if (fr.each.k < fr.each.list.length) { st.ctxs[fr.c].v[fr.each.as] = fr.each.list[fr.each.k]; fr.i = 0; return; }
@@ -469,6 +471,7 @@
         return;
       case 'roundStart':
         st.flow = 'turnStart';
+        if (st.vars.forceTarget != null) { st.vars.forceTarget = null; st.forceBy = null; }
         if (R) {
           st.round++;
           A.event({ k: 'round', n: st.round });
@@ -553,7 +556,10 @@
           obj[key] = v;
         };
         if (op.pvar) { for (const p of toList(op.of === undefined ? A.me(c) : E(op.of))) { const P = st.players[p]; if (!P) throw new Error('set pvar: not a player: ' + p); apply(P.vars, op.pvar); } }
-        else if (op.var) { if (op.key !== undefined) { const o = st.vars[op.var] && typeof st.vars[op.var] === 'object' ? st.vars[op.var] : (st.vars[op.var] = {}); apply(o, String(E(op.key))); } else apply(st.vars, op.var); }
+        else if (op.var) {
+          // "forceTarget": the next card played must choose this player when it chooses players (the Sycophant)
+          if (op.var === 'forceTarget') { let f = null; for (let k = st.stack.length - 1; k >= 0; k--) if (st.stack[k].fx && st.stack[k].card) { f = st.stack[k].card; break; } st.forceBy = f; }
+          if (op.key !== undefined) { const o = st.vars[op.var] && typeof st.vars[op.var] === 'object' ? st.vars[op.var] : (st.vars[op.var] = {}); apply(o, String(E(op.key))); } else apply(st.vars, op.var); }
         else if (op.local || op.name) { const n = op.local || op.name; const r = A.ctxVar(c, n); const holder = r.ok ? r.c.v : st.ctxs[c].v; apply(holder, n); }
         else if (op.card) { for (const id of toList(E(op.card))) { const C = st.cards[id]; if (!C) throw new Error('set card: not a card'); C.v = C.v || {}; apply(C.v, op.prop); } }
         else if (op.space) { for (const id of toList(E(op.space))) { if (!isSpace(id) || !A.board().spaces[id]) throw new Error('set space: not a space: ' + id); st.sv[id] = st.sv[id] || {}; apply(st.sv[id], op.prop); } A.event({ k: 'board' }); }
@@ -776,10 +782,12 @@
     } else if (kind === 'players') { // several players (e.g. a team for a mission): answered like "cards", gives a list
       let L = op.list !== undefined ? toList(E(op.list)) : A.active();
       if (op.filter) L = L.filter(p => X.truthy(E(op.filter, p)));
-      return { kind: 'cards', vals: L, disp: L.map(p => ({ p })) };
+      const T = targetRules(st, A, L, chooser, op, true);
+      return { kind: 'cards', vals: T.L, disp: T.L.map(p => ({ p })), must: T.must };
     } else if (kind === 'player') {
       let L = op.list !== undefined ? toList(E(op.list)) : A.active().filter(p => p !== chooser);
       if (op.filter) L = L.filter(p => X.truthy(E(op.filter, p)));
+      L = targetRules(st, A, L, chooser, op, false).L;
       vals = L; disp = L.map(p => ({ p }));
     } else if (kind === 'option' || kind === 'action') {
       (op.options || []).forEach((o, k) => {
@@ -810,6 +818,24 @@
     return { kind, vals, disp };
   }
 
+  /* Players chosen by a card's effect: never players who are out of the round; never players protected by another
+     card ("protected" player value, e.g. the Handmaid), except the chooser; and when a card set "forceTarget" (e.g. the
+     Sycophant), the next card that chooses players must choose that player. "anyone": true turns this off. */
+  function targetRules(st, A, L, chooser, op, several) {
+    if (op.anyone) return { L, must: null };
+    let fx = null;
+    for (let k = st.stack.length - 1; k >= 0; k--) if (st.stack[k].fx && st.stack[k].card) { fx = st.stack[k]; break; }
+    if (!fx) return { L, must: null };
+    L = L.filter(p => typeof p !== 'number' || !st.players[p] || !st.players[p].out);
+    if (A.I.pvars.protected) L = L.filter(p => typeof p !== 'number' || p === chooser || !st.players[p] || !X.truthy(st.players[p].vars.protected));
+    const f = st.vars.forceTarget;
+    if (f != null && fx.card !== st.forceBy && L.includes(f)) {
+      if (!several) return { L: [f], must: null };
+      return { L, must: f };
+    }
+    return { L, must: null };
+  }
+
   function doChoose(def, st, A, op, path, c) {
     const E = src => A.eval(src, c);
     const who = op.players !== undefined ? toList(E(op.players)) : [op.player === undefined ? A.me(c) : E(op.player)];
@@ -833,7 +859,7 @@
       if (op.auto !== false && !optional && ch.vals.length === 1 && ch.kind !== 'cards') { P.ans[p] = { v: ch.vals[0], auto: 1 }; continue; }
       if (op.auto !== false && !optional && ch.kind === 'cards' && ch.vals.length === min && min === max) { P.ans[p] = { v: ch.vals.slice(), auto: 1 }; continue; }
       P.who.push(p);
-      P.per[p] = { vals: ch.vals, disp: ch.disp, min, max, optional };
+      P.per[p] = { vals: ch.vals, disp: ch.disp, min, max, optional, must: ch.must == null ? null : ch.must };
     }
     st.pending = P;
     if (!P.who.length) resolvePending(def, st, A);
@@ -896,6 +922,7 @@
       if (s.size !== a.length || a.some(i => !Number.isInteger(i) || i < 0 || i >= R.vals.length)) return 'bad selection';
       if (a.length < R.min || a.length > R.max) return 'choose ' + (R.min === R.max ? R.min : R.min + '–' + R.max);
       v = a.map(i => R.vals[i]);
+      if (R.must != null && !v.includes(R.must)) v = v.length ? v.slice(0, -1).concat([R.must]) : [R.must]; // the forced player is always among them
     } else {
       if (!Number.isInteger(a) || a < 0 || a >= R.vals.length) return 'bad choice';
       v = R.vals[a];

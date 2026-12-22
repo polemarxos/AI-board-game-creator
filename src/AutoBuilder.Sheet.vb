@@ -29,6 +29,8 @@ Partial Public Class AutoBuilder
         Public GameEnd As String = ""
         ''' <summary>True when the designer looked at it and accepted it.</summary>
         Public Confirmed As Boolean
+        ''' <summary>Shown above the sheet when something looks wrong (not saved).</summary>
+        Public Warning As String = ""
 
         Public Function ToJson() As Dictionary(Of String, Object)
             Return Json.NewObj("minPlayers", CDbl(MinPlayers), "maxPlayers", CDbl(MaxPlayers), "confirmed", Confirmed,
@@ -68,6 +70,54 @@ Partial Public Class AutoBuilder
         End Function
 
         ''' <summary>Copies of an item with np players (Nothing when the text does not say).</summary>
+        ''' <summary>How many cards are in play for each number of players, e.g. "2–4 players: 16 cards · 5–8 players: 26 cards".</summary>
+        Public Function CardTotals() As String
+            Dim cards = Items.Where(Function(i) i.Kind = "card").ToList()
+            If cards.Count = 0 Then Return ""
+            Dim parts As New List(Of String)
+            Dim startNp = MinPlayers, last As Integer? = Nothing, lastKnown = True
+            For np = MinPlayers To MaxPlayers + 1
+                Dim tot As Integer? = Nothing, known = True
+                If np <= MaxPlayers Then
+                    Dim t = 0
+                    For Each i In cards
+                        Dim c = CopiesFor(i.Copies, np)
+                        If c Is Nothing Then known = False Else t += c.Value
+                    Next
+                    tot = t
+                End If
+                If np > MinPlayers AndAlso (np > MaxPlayers OrElse tot <> last OrElse known <> lastKnown) Then
+                    parts.Add(If(startNp = np - 1, startNp.ToString(), startNp & "–" & (np - 1)) & " players: " & last.Value & If(lastKnown, "", "+") & " cards")
+                    startNp = np
+                End If
+                last = tot : lastKnown = known
+            Next
+            Return String.Join(" · ", parts)
+        End Function
+
+        ''' <summary>A warning when the cards on the sheet add up to less than a deck size the rulebook mentions
+        ''' ("all 32 of the cards"), e.g. copies the rulebook lists only on its reference cards. "" = nothing odd.</summary>
+        Public Function TotalsWarning(rules As String) As String
+            If String.IsNullOrEmpty(rules) Then Return ""
+            Dim cards = Items.Where(Function(i) i.Kind = "card").ToList()
+            If cards.Count = 0 Then Return ""
+            Dim mentioned As New HashSet(Of Integer)
+            For Each m As Match In Regex.Matches(rules, "(?:\ball\s+(?:of\s+the\s+)?)?\b(\d{1,3})\s+(?:of\s+the\s+|game\s+|playing\s+|action\s+)?cards\b", RegexOptions.IgnoreCase)
+                mentioned.Add(Integer.Parse(m.Groups(1).Value))
+            Next
+            If mentioned.Count = 0 Then Return ""
+            Dim tot = 0, known = True
+            For Each i In cards
+                Dim c = CopiesFor(i.Copies, MaxPlayers)
+                If c Is Nothing Then known = False Else tot += c.Value
+            Next
+            If Not known OrElse tot = 0 OrElse mentioned.Contains(tot) Then Return ""
+            Dim big = mentioned.Where(Function(n) n > tot AndAlso n <= tot * 2).DefaultIfEmpty(0).Max()
+            If big = 0 Then Return ""
+            Return "With " & MaxPlayers & " players the cards on the sheet add up to " & tot & ", but the rulebook speaks of " & big & " cards — " &
+                   (big - tot) & " copies may be missing (the rulebook may list them only on its reference cards or the card pictures)."
+        End Function
+
         Public Shared Function CopiesFor(copies As String, np As Integer) As Integer?
             Dim c = If(copies, "").Trim()
             If Regex.IsMatch(c, "^\d+$") Then Return Integer.Parse(c)
@@ -93,6 +143,63 @@ Partial Public Class AutoBuilder
     End Function
 
     ''' <summary>The game sheet of this game, or Nothing.</summary>
+    ''' <summary>The copies on the game sheet are what the cards of the design get (the AI that writes the design often
+    ''' forgets that some cards are used only with more players). Returns what changed, in words.</summary>
+    Friend Shared Function ApplySheetCounts(d As GameDesign, sheet As GameSheet) As List(Of String)
+        Dim done As New List(Of String)
+        If d Is Nothing OrElse sheet Is Nothing Then Return done
+        Dim norm = Function(x As String) Regex.Replace(If(x, "").ToLowerInvariant(), "[^\p{L}\p{N}]+", "")
+        Dim items = sheet.Items.Where(Function(i) i.Kind = "card" AndAlso i.Copies <> "").ToList()
+        For Each c In d.Cards
+            Dim n = norm(c.NameEn)
+            If n = "" Then Continue For
+            Dim it = items.FirstOrDefault(Function(i) norm(i.Name) = n)
+            If it Is Nothing Then
+                ' "Guard" on the sheet for "Guard (Odette)" in the design, or the other way round — only when exactly one fits
+                Dim close = items.Where(Function(i) norm(i.Name).Length >= 4 AndAlso (n.StartsWith(norm(i.Name)) OrElse norm(i.Name).StartsWith(n))).ToList()
+                If close.Count = 1 AndAlso d.Cards.Where(Function(o) norm(o.NameEn).StartsWith(norm(close(0).Name)) OrElse norm(close(0).Name).StartsWith(norm(o.NameEn))).Count() = 1 Then it = close(0)
+            End If
+            If it Is Nothing Then Continue For
+            Dim per As New List(Of Integer)
+            For np = d.MinPlayers To Math.Max(d.MinPlayers, d.MaxPlayers)
+                Dim v = GameSheet.CopiesFor(it.Copies, np)
+                If v Is Nothing Then per = Nothing : Exit For
+                per.Add(v.Value)
+            Next
+            If per Is Nothing OrElse per.All(Function(v) v = 0) Then Continue For
+            Dim newCount = per(0)
+            Dim newMap As New Dictionary(Of String, Integer)
+            For k = 1 To per.Count - 1
+                If per(k) <> per(k - 1) Then newMap((d.MinPlayers + k).ToString()) = per(k)
+            Next
+            ' what the design gives now, for every number of players
+            Dim had As New List(Of Integer)
+            For np = d.MinPlayers To Math.Max(d.MinPlayers, d.MaxPlayers)
+                had.Add(DesignCopies(c, np))
+            Next
+            If had.SequenceEqual(per) Then Continue For
+            c.Count = newCount : c.CountByPlayers = newMap
+            done.Add(c.NameEn & ": " & it.Copies)
+        Next
+        Return done
+    End Function
+
+    ''' <summary>Copies of a design card with this many players (the way the Game Maker compiles it).</summary>
+    Friend Shared Function DesignCopies(c As DesignCard, np As Integer) As Integer
+        If c.CountByPlayers.Count = 0 Then Return Math.Max(1, c.Count)
+        Dim keys = c.CountByPlayers.Keys.Select(Function(k) CInt(k)).Where(Function(k) k <= np).ToList()
+        If keys.Count = 0 Then Return Math.Max(0, c.Count)
+        Return c.CountByPlayers(keys.Max().ToString())
+    End Function
+
+    ''' <summary>The game sheet's copies go into the design before it is saved (see ApplySheetCounts).</summary>
+    Private Sub UseSheetCounts(d As GameDesign)
+        Dim sh = LoadSheet()
+        If sh Is Nothing Then Return
+        Dim ch = ApplySheetCounts(d, sh)
+        If ch.Count > 0 Then Say("  copies of " & ch.Count & " card(s) set from the game sheet: " & String.Join("; ", ch))
+    End Sub
+
     Friend Function LoadSheet() As GameSheet
         Try
             If File.Exists(SheetFile()) Then Return GameSheet.FromJson(Json.Obj(Json.Parse(File.ReadAllText(SheetFile()))))
@@ -137,6 +244,10 @@ Partial Public Class AutoBuilder
         Dim a = AnalysisOrDefault()
         Dim pl = Json.Obj(Json.GetV(a, "players"))
         If pl IsNot Nothing AndAlso Json.Num(pl, "min", 0) > 0 Then sh.MinPlayers = CInt(Json.Num(pl, "min")) : sh.MaxPlayers = Math.Max(sh.MinPlayers, CInt(Json.Num(pl, "max", sh.MinPlayers)))
+        Dim tw = sh.TotalsWarning(rules)
+        If sh.CardTotals() <> "" Then Say("  cards in play: " & sh.CardTotals())
+        If tw <> "" Then Say("  ⚠ " & tw)
+        sh.Warning = tw
         If AskSheet IsNot Nothing AndAlso S.AskWhenUnclear Then
             Say("Please check the game sheet (the numbers matter most)…")
             Dim checkedSheet = Await AskSheet(sh)

@@ -130,6 +130,8 @@ Every step is an object with `"op"`. Player fields (`of`, `fromOf`, `toOf`, `pla
   - `card` one card — from a zone (`from` + `of`) or a `list` expression; `blind: true` shows the backs (pick blindly)
   - `cards` several cards, `min`, `max`. With a `list` of plain values (dice results) it picks several of them, e.g. the dice to keep
   - `player` — `list` (default: active players except the chooser), `filter`
+  - In a card's effect, `player` and `players` never offer players who are out of the round, nor players whose `protected` player value is true (except the chooser) — no need to filter them yourself. `"anyone": true` turns this off.
+  - `{"op": "set", "var": "forceTarget", "value": "target"}` (the Sycophant): the NEXT card whose effect chooses players must choose that player; it is cleared after that card and at the start of a round.
   - `players` several players, `min`, `max` (pick a team); `as` gets a list of seats
   - `type` — a card type name, `list` of type ids (default all); good for "name a card"
   - `value` — any `list` of values; `labels: {"3": {"en": "three"}}`
@@ -229,7 +231,7 @@ Pattern — co-op adventure: after the last hero (`if me == last(active())`), `f
 - Push your luck: `{"op": "repeat", "while": "go", "do": [ roll …, choose action roll/stop that sets local go false ]}`
 - Simultaneous secret choice: `{"op": "choose", "players": "active()", "kind": "card", "from": "hand", "as": "bids"}` then `forEach` players using `bids[p]`.
 - Round winner gets a token and starts next round: in `round.after` → `add pvar tokens of ws`, `nextPlayer first(ws)`.
-- Reaction card (Assassin): `"onChosen": [{"op": "if", "cond": "typeOf(by) == 'guard'", "then": [ …punish chooser…, {"op": "cancel"} ]}]`. See `Samples/court-assassin.json`.
+- Reaction card (Assassin): `"onChosen": [{"op": "if", "cond": "typeOf(by) == 'guard'", "then": [ …punish chooser…, {"op": "cancel"} ]}]`. See `Samples/court-assassin.json` ('guard' there is the Guard card's id — use the card id of your game, e.g. 'c1_guard').
 - Reverse / Skip (Uno): var `direction` = 1; Reverse `set var direction value -direction`; Skip `nextPlayer next(next(me))`. Play only matching cards with a `filter`; the deck `refillFrom` the discard with `refillKeepTop`. See `Samples/uno-lite.json`.
 - Dice keep and reroll (Yahtzee): `roll` 5 → `repeat` up to 2 more times: `choose kind cards list "dice" min 0 max 5 optional` = the dice to keep, roll the rest, `concat` them. Score boxes are `playerVars` with `"start": null, "sheet": true` and one `action` option per box with `"if": "me.fives == null"`. See `Samples/dice-sheet.json`.
 - Drafting (Sushi Go): everyone picks at once (`choose players "active()" kind card from hand as picks`), then `forEach` player: move `picks[p]` to their table, move the rest of the hand to `pass` of `left(p)`; then move every `pass` to `hand`. See `Samples/sushi-draft.json`.

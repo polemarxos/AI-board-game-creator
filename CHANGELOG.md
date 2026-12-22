@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.18.0 — 2026-12-22
+
+Fixes for rule mistakes found in a real Love Letter Premium build. Each fix works for every game, not only that one.
+
+### Fixed
+- **Cards used only with more players were in every game.** "1 copy, 1 from 5 players" now means "only from 5 players on".
+- **Card copies now follow the game sheet.** After the AI writes the cards, every card gets the copies on the game sheet, for every number of players. Your own "Change it" requests about copies are left alone.
+- **Cards named by name instead of id** (`typeOf(by) == 'guard'` where the card is `c1_guard`) never matched, so the Assassin never worked. These are now corrected automatically. The rules check reports the ones it cannot correct.
+- The Assassin example given to the AI said 'guard' without explaining that it is a card id; it now explains this.
+
+### Added
+- **Choosing players in a card's effect follows the usual rules automatically.** Players who are out of the round are never offered. Players protected by another card (the Handmaid) are never offered either, except the one choosing. `"anyone": true` turns this off.
+- **`forceTarget` (the Sycophant):** the next card that chooses players must choose that player. The AI learns it from a new tested example.
+- **The game sheet shows how many cards are in play** for every number of players, and it warns when that adds up to less than the rulebook says (for example 26 instead of 32 because the reference cards were not read).
+
 ## 1.17.2 — 2026-12-22
 
 ### Changed

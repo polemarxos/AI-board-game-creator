@@ -211,6 +211,11 @@ Public Module Program
                 Case "--compile"
                     ' Game Maker design (design.json or an example name) -> game.json
                     Dim d = If(File.Exists(args(1)), GameDesign.Load(args(1)), GameDesign.Example(args(1)))
+                    If args.Length > 3 AndAlso File.Exists(args(3)) Then ' --compile design.json game.json game-sheet.json: copies from the sheet
+                        For Each ch In AutoBuilder.ApplySheetCounts(d, AutoBuilder.GameSheet.FromJson(Json.Obj(Json.Parse(File.ReadAllText(args(3))))))
+                            Console.WriteLine("sheet: " & ch)
+                        Next
+                    End If
                     Dim gj = d.Compile(GameProject.Slug(Path.GetFileNameWithoutExtension(args(1))), Json.NewObj("en", args(1), "el", args(1)), Nothing)
                     For Each pr In d.Problems() : Console.WriteLine("problem: " & pr) : Next
                     File.WriteAllText(args(2), Json.Stringify(gj))

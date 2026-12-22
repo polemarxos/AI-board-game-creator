@@ -435,11 +435,31 @@ Partial Public Class MainForm
             plRow.Controls.Add(plMin)
             plRow.Controls.Add(New Label() With {.Text = "to", .AutoSize = True, .Margin = New Padding(3, 6, 3, 0)})
             plRow.Controls.Add(plMax)
+            Dim totals As New Label() With {.AutoSize = True, .Margin = New Padding(24, 6, 3, 0), .ForeColor = Color.DimGray}
+            plRow.Controls.Add(totals)
+            If sh.Warning <> "" Then
+                top.Height = 92 : top.Text &= vbLf & "⚠ " & sh.Warning : top.ForeColor = Color.DarkRed
+            End If
             Dim grid As New DataGridView() With {.Dock = DockStyle.Fill, .AllowUserToAddRows = True, .AllowUserToDeleteRows = True, .RowHeadersWidth = 24,
                                                  .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, .BackgroundColor = Color.White}
             grid.Columns.Add("name", "Component") : grid.Columns.Add("kind", "Kind") : grid.Columns.Add("copies", "Copies") : grid.Columns.Add("note", "Note")
             grid.Columns(0).FillWeight = 28 : grid.Columns(1).FillWeight = 10 : grid.Columns(2).FillWeight = 22 : grid.Columns(3).FillWeight = 40
             For Each it In sh.Items : grid.Rows.Add(it.Name, it.Kind, it.Copies, it.Note) : Next
+            ' how many cards are in play for each number of players, kept up to date while the copies are changed
+            Dim showTotals = Sub()
+                                 Dim t As New AutoBuilder.GameSheet With {.MinPlayers = CInt(Math.Min(plMin.Value, plMax.Value)), .MaxPlayers = CInt(Math.Max(plMin.Value, plMax.Value))}
+                                 For Each row As DataGridViewRow In grid.Rows
+                                     If row.IsNewRow Then Continue For
+                                     t.Items.Add(New AutoBuilder.SheetItem With {.Name = Convert.ToString(row.Cells(0).Value), .Kind = Convert.ToString(row.Cells(1).Value).Trim().ToLowerInvariant(), .Copies = Convert.ToString(row.Cells(2).Value).Trim()})
+                                 Next
+                                 Dim ct = t.CardTotals()
+                                 totals.Text = If(ct = "", "", "Cards in play — " & ct)
+                             End Sub
+            showTotals()
+            AddHandler grid.CellEndEdit, Sub(o, e) showTotals()
+            AddHandler grid.RowsRemoved, Sub(o, e) showTotals()
+            AddHandler plMin.ValueChanged, Sub(o, e) showTotals()
+            AddHandler plMax.ValueChanged, Sub(o, e) showTotals()
             Dim mk = Function(title As String, txt As String) As TextBox
                          Return New TextBox() With {.Multiline = True, .ScrollBars = ScrollBars.Vertical, .Text = txt, .Dock = DockStyle.Fill, .Font = New Font("Segoe UI", 9.5F)}
                      End Function

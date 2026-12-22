@@ -141,6 +141,10 @@ Public Class GameDesign
                     .CustomText = Json.Str(c, "customText"), .Ops = Json.Arr(Json.GetV(c, "ops")),
                     .MustPlayWith = If(Json.Arr(Json.GetV(c, "mustPlayWith")), New List(Of Object)).Select(Function(x) CStr(x)).Where(Function(x) x.Trim() <> "").ToList(),
                     .CountByPlayers = IntMap(Json.Obj(Json.GetV(c, "countByPlayers")))})
+                ' "count 1, from 5 players: 1" says nothing new — it means the card is used only from 5 players on
+                Dim dc = g.Cards(g.Cards.Count - 1)
+                If dc.CountByPlayers.Count > 0 AndAlso dc.Count > 0 AndAlso dc.CountByPlayers.Values.All(Function(v) v = dc.Count) AndAlso
+                   dc.CountByPlayers.Keys.Select(Function(k) CInt(k)).Min() > g.MinPlayers Then dc.Count = 0
             Next
         End If
         ' "1 copy, and 1 copy from 5 players" can only mean "1 copy, but only from 5 players on" (the AI often writes it so):
@@ -314,6 +318,13 @@ Public Class GameDesign
     End Function
 
     Public Function Compile(id As String, title As Dictionary(Of String, Object), theme As Dictionary(Of String, Object)) As Dictionary(Of String, Object)
+        Dim g = CompileRaw(id, title, theme)
+        ' the AI's card effects often name card types by their name ('guard') instead of their id ('c1_guard')
+        RulesAutoFix.FixCardTypeNames(g)
+        Return g
+    End Function
+
+    Private Function CompileRaw(id As String, title As Dictionary(Of String, Object), theme As Dictionary(Of String, Object)) As Dictionary(Of String, Object)
         Dim g As New Dictionary(Of String, Object)
         g("format") = "bgs-1"
         g("id") = id

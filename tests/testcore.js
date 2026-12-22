@@ -76,10 +76,35 @@ ok(rc.tests.cc.fails === 0 && rc.tests.cc.games === 6, 'cardCount and typeCount 
 const seen = { plays: {}, opts: {} }; let xe = 0;
 for (let g = 0; g < 6; g++) { const x = TC.playOne(ll, 3, g, 'easy', '', { seen }); if (x.err) xe++; }
 ok(xe === 0 && Object.keys(seen.plays).length >= 6, 'explorer players play without errors and play most cards');
+// card effects: no players out of the round, no protected players (except the chooser), and "forceTarget" (Sycophant)
+{
+  const E = BGS.Engine;
+  const tg = { format: 'bgs-1', id: 'tg', title: { en: 'tg' }, players: { min: 4, max: 4 },
+    playerVars: { protected: { start: false }, hit: { start: 0 } },
+    zones: [{ id: 'deck', scope: 'shared', show: 'count' }, { id: 'hand', scope: 'player', show: 'owner' }, { id: 'played', scope: 'shared', show: 'all' }],
+    startZone: 'deck',
+    cards: [
+      { id: 'poke', count: 3, onPlay: [{ op: 'choose', kind: 'player', list: 'players()', as: 't' }, { op: 'add', pvar: 'hit', of: 't', value: 1 }] },
+      { id: 'syc', count: 1, onPlay: [{ op: 'choose', kind: 'player', list: 'active()', as: 'target' }, { op: 'set', var: 'forceTarget', value: 'target' }] }],
+    setup: [{ op: 'set', pvar: 'protected', of: '0', value: true }, { op: 'eliminate', player: '3' }],
+    turn: [{ op: 'move', from: 'deck', to: 'hand', as: 'c' }, { op: 'move', cards: 'c', to: 'played' }, { op: 'trigger', card: 'c' }, { op: 'nextPlayer' }],
+    end: { when: "count('deck') == 0", winners: 'players()' } };
+  const st = E.create(tg, [{}, {}, {}, {}], 1);
+  E.step(tg, st);
+  const P0 = st.pending; // player 0 plays the Sycophant
+  ok(P0 && P0.per[0].vals.join() === '0,1,2', 'card effects: a player out of the round is not offered');
+  E.answer(tg, st, 0, P0.per[0].vals.indexOf(2)); E.step(tg, st);
+  // player 1's poke must choose player 2 (the only choice, so it is answered at once)
+  ok(st.players[2].vars.hit === 1, 'forceTarget: the next card chooses the forced player');
+  const P2 = st.pending; // the next poke: forceTarget is gone; player 0 is protected, player 3 is out
+  const w = P2 && P2.who[0];
+  ok(P2 && P2.per[w].vals.join() === '1,2', 'forceTarget is cleared after one card; protected players are not offered (the chooser is)');
+}
 // every tested example must still be what its sample game does
 const pats = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'patterns.json'), 'utf8'));
 ok(pats.length >= 20, 'patterns.json has ' + pats.length + ' examples');
 for (const p of pats) {
+  if (p.from === 'engine') continue; // engine features, tested above
   const g = fs.readFileSync(path.join(root, 'Samples', p.from + '.json'), 'utf8');
   const sample = JSON.stringify(JSON.parse(g));
   const ops = Array.isArray(p.ops) ? p.ops : [p.ops];

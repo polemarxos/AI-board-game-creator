@@ -423,6 +423,7 @@ Partial Public Class MainForm
         For Each it In {({"Guard", "card", "2-4: 5; 5-8: 8", "1"}), ({"Priest", "card", "2", "2"}), ({"Count", "card", "2-4: 0; 5-8: 2", "5, only with 5-8 players"}), ({"Assassin", "card", "2-4: 0; 5-8: 1", "0"}), ({"Token of affection", "token", "25", ""})}
             sh.Items.Add(New AutoBuilder.SheetItem With {.Name = it(0), .Kind = it(1), .Copies = it(2), .Note = it(3)})
         Next
+        sh.Warning = sh.TotalsWarning("Shuffle these 16 cards. With 5 to 8 players, assemble all 32 of the cards into a deck.")
         BeginInvoke(New Action(Sub() ShowSheetDialog(sh)))
     End Sub
 

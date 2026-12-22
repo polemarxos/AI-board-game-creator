@@ -439,7 +439,7 @@
 "assassin"
 ],
 "from": "court-assassin",
-"note": "Put these ops in \"onChosen\", not \"onPlay\".",
+"note": "Put these ops in \"onChosen\", not \"onPlay\". 'guard' is the id of the Guard card in that sample: use the id of the card in YOUR game (e.g. 'c1_guard').",
 "ops": [
 {
 "op": "if",
@@ -2399,6 +2399,44 @@
 "if": "count('deck') + count('discard') == 0 && len(can) == 0"
 }
 ]
+}
+]
+},
+{
+"id": "force-target",
+"title": "The next card that chooses players must choose this player (Sycophant)",
+"words": [
+"sycophant",
+"must choose",
+"has to choose",
+"next card played",
+"forced to choose",
+"must target"
+],
+"from": "engine",
+"note": "Set the game value forceTarget; the engine makes the NEXT card's player choice include that player, then clears it. Players out of the round, and players protected by another card, are never offered by card effects anyway.",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "active()",
+"as": "target",
+"prompt": {
+"en": "Choose a player (including yourself)",
+"el": "Διάλεξε παίκτη (και εσύ)"
+}
+},
+{
+"op": "set",
+"var": "forceTarget",
+"value": "target"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} chooses {p:target}: the next card must choose them.",
+"el": "{p:me} διαλέγει {p:target}: η επόμενη κάρτα πρέπει να τον διαλέξει."
+}
 }
 ]
 }

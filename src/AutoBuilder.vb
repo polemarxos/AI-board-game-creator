@@ -899,6 +899,7 @@ Partial Public Class AutoBuilder
                 Continue For
             End If
             Await WriteCustomCards(d, rules)
+            UseSheetCounts(d)
             d.Save(Path.Combine(P.Folder, "design.json"))
             Dim title = Json.Obj(Json.GetV(a, "title"))
             Return Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
@@ -1443,6 +1444,8 @@ Partial Public Class AutoBuilder
             If d.ExtraPlayerVars.Count = 0 Then d.ExtraPlayerVars = cur.ExtraPlayerVars
             If d.RoundEndOps Is Nothing Then d.RoundEndOps = cur.RoundEndOps
             If redo.Count > 0 Then Await WriteCustomCards(d, rules, redo)
+            ' the sheet's copies win, unless the designer asked for other copies themselves
+            If request.StartsWith("Make the game follow the rulebook") OrElse Not Regex.IsMatch(request, "\b(cop(y|ies)|count|cards?|deck|αντίγραφ|κάρτ|τράπουλ)", RegexOptions.IgnoreCase) Then UseSheetCounts(d)
             d.Save(dj)
             Dim title = Json.Obj(Json.GetV(a, "title"))
             text = Json.Stringify(d.Compile(GameProject.Slug(P.Name), If(title, Json.NewObj("en", P.Name, "el", P.Name)), Nothing))
