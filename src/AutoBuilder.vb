@@ -963,6 +963,7 @@ Public Class AutoBuilder
             req.AppendLine("Follow the card text and the rulebook EXACTLY. Use only the zones, variables and procs below (or add player variables in ""playerVars"").")
             req.AppendLine("If a card works at the end of the round (not when played), put those ops in ""roundEnd"": they run after the round winners are known (local ""ws"" = list of round winners; you may change it with set local ws).")
             req.AppendLine("A card that does nothing when played but counts later (e.g. ""if this card is in your discard pile…"", ""at the round's end…"") still needs ops: write them in ""roundEnd"" and mention its card id there (for example zone('discard', p) has a card of that type).")
+            req.AppendLine("A card that works when ANOTHER player chooses its holder (e.g. ""if a player chooses you with a Guard…"") is a reaction: its ops run at that moment, while it is in the holder's hand. In them me = the holder, card = this card, chooser = the player who chose, by = the card they played (typeOf(by) == '<card id>'). End with {""op"": ""cancel""} to stop the rest of the chooser's card. Use chooser and by ONLY in such reaction cards.")
             req.AppendLine("Every step is a JSON object with ""op"" — no text lines or comments inside the lists.")
             req.AppendLine("A value saved with ""as"" or ""local"" exists only inside the ops where it was saved: roundEnd and other cards cannot read it. To remember something for later (e.g. the player a card chose), save it in a player variable (add it to ""playerVars"" and use set with player/var).")
             req.AppendLine("Reply JSON {""cards"": {""<card id>"": [ops]}, ""playerVars"": {}, ""roundEnd"": []}.")
@@ -1244,6 +1245,62 @@ Public Class AutoBuilder
         Return Json.Stringify(g)
     End Function
 
+    ''' <summary>Merges a changes-only answer into a design (as JSON): "set" = top-level settings that change,
+    ''' "cards" = only the cards that change (just the changed keys) or new cards (complete), "remove" = names of cards to take out.
+    ''' Returns how many things changed.</summary>
+    Friend Shared Function MergeDesignChanges(cur As Dictionary(Of String, Object), ans As Dictionary(Of String, Object), notes As List(Of String)) As Integer
+        Dim n = 0
+        Dim sets = Json.Obj(Json.GetV(ans, "set"))
+        If sets IsNot Nothing Then
+            For Each kv In sets
+                If kv.Key = "cards" OrElse kv.Key = "format" Then Continue For
+                Dim oldObj = Json.Obj(Json.GetV(cur, kv.Key)), newObj = Json.Obj(kv.Value)
+                If oldObj IsNot Nothing AndAlso newObj IsNot Nothing AndAlso kv.Key <> "tokensByPlayers" Then
+                    ' "end", "dice": change only the keys given
+                    For Each x In newObj : oldObj(x.Key) = x.Value : Next
+                Else
+                    cur(kv.Key) = kv.Value
+                End If
+                notes.Add("setting " & kv.Key) : n += 1
+            Next
+        End If
+        Dim cards = If(Json.Arr(Json.GetV(cur, "cards")), New List(Of Object))
+        cur("cards") = cards
+        Dim find = Function(nm As String) cards.Select(Function(o) Json.Obj(o)).FirstOrDefault(Function(o) o IsNot Nothing AndAlso String.Equals(Json.Str(o, "nameEn").Trim(), nm.Trim(), StringComparison.OrdinalIgnoreCase))
+        For Each o In If(Json.Arr(Json.GetV(ans, "remove")), New List(Of Object))
+            Dim old = find(If(TryCast(o, String), Json.Str(Json.Obj(o), "nameEn")))
+            If old IsNot Nothing Then cards.Remove(old) : notes.Add("removed " & Json.Str(old, "nameEn")) : n += 1
+        Next
+        For Each o In If(Json.Arr(Json.GetV(ans, "cards")), New List(Of Object))
+            Dim c = Json.Obj(o)
+            If c Is Nothing OrElse Json.Str(c, "nameEn").Trim() = "" Then Continue For
+            Dim old = find(Json.Str(c, "nameEn"))
+            If old Is Nothing Then
+                cards.Add(c) : notes.Add("new card " & Json.Str(c, "nameEn")) : n += 1
+                Continue For
+            End If
+            ' "from N players" given again replaces the old copies by number of players
+            If c.ContainsKey("fromPlayers") AndAlso Not c.ContainsKey("countByPlayers") Then old.Remove("countByPlayers")
+            For Each kv In c
+                If kv.Key = "ops" OrElse kv.Key = "nameEn" Then Continue For
+                old(kv.Key) = kv.Value
+            Next
+            notes.Add("changed " & Json.Str(c, "nameEn")) : n += 1
+        Next
+        Return n
+    End Function
+
+    ''' <summary>The design as the AI sees it when changing it: the special cards' written ops are left out (they are kept unless the card's rule changes).</summary>
+    Private Shared Function DesignForChange(d As GameDesign) As String
+        Dim j = d.ToJson()
+        For Each o In If(Json.Arr(Json.GetV(j, "cards")), New List(Of Object))
+            Dim c = Json.Obj(o)
+            If c IsNot Nothing Then c.Remove("ops") : c.Remove("image")
+        Next
+        j.Remove("roundEndOps") : j.Remove("format")
+        Return Json.Stringify(j, False)
+    End Function
+
     ''' <summary>Changes the game source (settings, design or rules) as asked and returns the new rules text (not saved as the game yet).</summary>
     Private Async Function ChangeText(request As String, a As Dictionary(Of String, Object), rules As String) As Task(Of String)
         Dim bp = Path.Combine(P.Folder, "blueprint.json")
@@ -1264,11 +1321,32 @@ Public Class AutoBuilder
         ElseIf File.Exists(dj) Then
             Say("Changing the Game Maker design…")
             Dim cur = GameDesign.Load(dj)
-            Dim q = "Change this Game Maker design as asked. Keep everything else exactly the same. Reply with the complete new design (same keys; keep ""ops"" of cards you do not change)." & vbLf & vbLf &
+            ' only the changes come back (a full design is thousands of words: half an hour with a big model on a PC)
+            Dim q = "Change this Game Maker design as asked. Reply ONLY with what changes, as JSON:" & vbLf &
+                    "{""set"": {<top-level settings that change, e.g. ""maxPlayers"": 8, ""end"": {""deckEmpty"": true}>}," & vbLf &
+                    " ""cards"": [{""nameEn"": ""<existing card>"", <only the keys that change, e.g. ""count"": 0, ""fromPlayers"": 5, ""countByPlayers"": {""5"": 2}>}, <a new card: all its keys>]," & vbLf &
+                    " ""remove"": [""<name of a card to take out>""]}" & vbLf &
+                    "Leave out everything that stays the same. Name cards exactly as in the current design." & vbLf & vbLf &
                     DesignHelp() & vbLf &
-                    "=== WHAT TO CHANGE ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & Json.Stringify(cur.ToJson()) &
+                    "=== WHAT TO CHANGE ===" & vbLf & request & vbLf & vbLf & "=== CURRENT DESIGN ===" & vbLf & DesignForChange(cur) &
                     If(rules <> "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules, "")
-            Dim d = GameDesign.FromJson(Await AskJson("You change board game designs. Answer only with JSON.", q))
+            Dim ans = Await AskJson("You change board game designs. Answer only with JSON.", q)
+            Dim merged = cur.ToJson()
+            Dim notes As New List(Of String)
+            Dim changed As Integer
+            If Json.Arr(Json.GetV(ans, "cards")) IsNot Nothing AndAlso Json.GetV(ans, "set") Is Nothing AndAlso Json.GetV(ans, "remove") Is Nothing AndAlso
+               (Json.GetV(ans, "style") IsNot Nothing OrElse Json.GetV(ans, "handSize") IsNot Nothing) Then
+                ' a complete design anyway: merge it card by card (keeps the written ops of cards whose rule did not change)
+                Dim sets As New Dictionary(Of String, Object)
+                For Each kv In ans
+                    If kv.Key <> "cards" Then sets(kv.Key) = kv.Value
+                Next
+                changed = MergeDesignChanges(merged, Json.NewObj("set", sets, "cards", ans("cards")), notes)
+            Else
+                changed = MergeDesignChanges(merged, ans, notes)
+            End If
+            Say(If(changed = 0, "  the AI changed nothing.", "  " & String.Join(", ", notes.Take(12)) & If(notes.Count > 12, " …", "") & "."))
+            Dim d = GameDesign.FromJson(merged)
             Normalize(d)
             MatchPictures(d)
             ' a special card whose rule did not change keeps its ops; changed or new ones are written again

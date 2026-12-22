@@ -73,6 +73,25 @@ Public Module Program
                     Console.WriteLine(If(ab.Success, "RESULT: OK", "RESULT: problems remain") & If(String.IsNullOrEmpty(ab.ApkPath), "", " · APK " & ab.ApkPath))
                     Ai.Unload()
                     Return If(ab.Success, 0, 2)
+                Case "--merge-design"
+                    ' design.json + a changes-only answer → merged design (what a design change does without the AI)
+                    Dim cur = GameDesign.Load(args(1)).ToJson()
+                    Dim notes As New List(Of String)
+                    Dim n = AutoBuilder.MergeDesignChanges(cur, Json.Obj(Json.Parse(File.ReadAllText(args(2)))), notes)
+                    Dim d = GameDesign.FromJson(cur)
+                    d.Save(args(3))
+                    Console.WriteLine(n & " change(s): " & String.Join(", ", notes))
+                    Console.WriteLine(d.Describe())
+                    Return 0
+                Case "--autofix"
+                    ' the quick fixes without the AI: game.json → fixed game.json (problems from the rules check)
+                    Dim txt = File.ReadAllText(args(1))
+                    Dim probs = String.Join(vbLf, RulesValidator.Check(txt, Path.GetDirectoryName(args(1))).Select(Function(i) i.ToString()))
+                    Dim done As New List(Of String)
+                    Dim fixedTxt = RulesAutoFix.TryFix(txt, probs, done)
+                    If fixedTxt IsNot Nothing Then File.WriteAllText(args(2), fixedTxt)
+                    Console.WriteLine(If(done.Count = 0, "nothing fixed", String.Join(vbLf, done)))
+                    Return 0
                 Case "--closest"
                     ' which sample game the AI gets as an extra example for a rulebook text file
                     Dim k = AutoBuilder.ClosestSample(File.ReadAllText(args(1)))

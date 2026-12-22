@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.15.2 — faster "Fix" for Game Maker games, Assassin-type cards
+- **Fix / Fix all / Tell the AI what's wrong / the test-fix rounds are much faster on Game Maker games.** The AI used to
+  write the whole design again for every change (all cards with their special rules, thousands of words: 30–40 minutes
+  with a 27B model on a PC). Now it answers with only what changes (e.g. 5 card counts), which the Studio merges into
+  the design; the special rules of cards it does not touch are kept. The log shows what changed.
+- **Fewer false "differs from the rulebook" items about card counts:** the checker read "0 (1 from 5 players)" as "no
+  copies". The game is now described in plain words ("0 copies with 2–4 players, 1 copy with 5–8 players").
+- **Reaction cards in Game Maker games** (Love Letter's Assassin: "if a player chooses you with a Guard…"): a special
+  card whose rule uses `chooser` / `by` now runs when its holder is chosen (`onChosen`) instead of crashing every game
+  with "Unknown name 'chooser'" (the games never ended). The AI is told how to write such cards, the quick fixer moves
+  them without the AI, and the rules check says where `chooser` / `by` may be used.
+
 ## 1.15.1 — installer
 - New `BoardGameStudio-Setup-1.15.1.exe`: installs the Studio in its own folder (only for you, no administrator needed; you can choose another drive), with a Start menu entry and an uninstaller that asks before deleting your games and models. The portable zip is still there; both update themselves.
 

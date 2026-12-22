@@ -413,6 +413,10 @@ Public NotInheritable Class RulesValidator
         End If
         If knownNames IsNot Nothing Then
             For Each n In BareNames(s)
+                If (n = "chooser" OrElse n = "by") AndAlso Not where.Contains(".onChosen") Then
+                    L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "': it exists only in a card's reaction ""onChosen"" (when another player chooses its holder) — in: " & s})
+                    Continue For
+                End If
                 If knownNames.Contains(n) OrElse (blockNames IsNot Nothing AndAlso blockNames.Contains(n)) Then Continue For
                 If anyLocalNames IsNot Nothing AndAlso anyLocalNames.Contains(n) Then
                     L.Add(New Issue With {.IsError = namesAreErrors, .Where = where, .Text = "Unknown name '" & n & "' here: it is saved with as/local in another part of the rules and only exists there. " &

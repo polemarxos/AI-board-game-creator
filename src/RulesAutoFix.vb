@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Text.RegularExpressions
 
@@ -24,6 +24,17 @@ Public NotInheritable Class RulesAutoFix
         Dim procs = If(Json.Obj(Json.GetV(g, "procs")), New Dictionary(Of String, Object)).Keys.ToList()
         Dim changed = 0
 
+        ' 0. a card effect that reads chooser/by is a reaction: it belongs in "onChosen" (run when another player chooses its holder)
+        If Regex.IsMatch(problems, "Unknown name '(chooser|by)'") Then
+            For Each o In If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object))
+                Dim c = Json.Obj(o)
+                If c Is Nothing OrElse c.ContainsKey("onChosen") Then Continue For
+                Dim ops = Json.Arr(Json.GetV(c, "onPlay"))
+                If ops Is Nothing OrElse Not GameDesign.IsReaction(ops) Then Continue For
+                c.Remove("onPlay") : c("onChosen") = ops
+                changed += 1 : done.Add("card '" & Json.Str(c, "id") & "': its effect uses chooser/by, so it is now a reaction (onChosen)")
+            Next
+        End If
         ' 1. unknown bare names in expressions
         For Each m As Match In Regex.Matches(problems, "Unknown name '([^']+)'", RegexOptions.IgnoreCase)
             Dim bad = m.Groups(1).Value

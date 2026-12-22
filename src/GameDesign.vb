@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Text.RegularExpressions
@@ -282,6 +282,37 @@ Public Class GameDesign
     End Property
 
     ''' <summary>Builds the full game definition. theme/title/id come from the existing game.json (kept).</summary>
+    ''' <summary>True when the ops read "chooser" or "by" (the names a reaction gets): then they belong in "onChosen",
+    ''' run when another player chooses the card's holder (e.g. the Assassin against a Guard).</summary>
+    Friend Shared Function IsReaction(ops As List(Of Object)) As Boolean
+        If ops Is Nothing OrElse ops.Count = 0 Then Return False
+        Dim found = False
+        Dim walk As Action(Of Object) = Nothing
+        walk = Sub(v As Object)
+                   If found Then Return
+                   Dim s = TryCast(v, String)
+                   If s IsNot Nothing Then
+                       If System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(s, "'[^']*'", "''"), "(?<![\w$.])(chooser|by)(?![\w$])") Then found = True
+                       Return
+                   End If
+                   Dim d = Json.Obj(v)
+                   If d IsNot Nothing Then
+                       For Each kv In d
+                           ' words shown to players are not rules
+                           If kv.Key = "text" OrElse kv.Key = "prompt" OrElse kv.Key = "label" OrElse kv.Key = "labels" OrElse kv.Key = "name" Then Continue For
+                           walk(kv.Value)
+                       Next
+                       Return
+                   End If
+                   Dim l = Json.Arr(v)
+                   If l IsNot Nothing Then
+                       For Each x In l : walk(x) : Next
+                   End If
+               End Sub
+        walk(ops)
+        Return found
+    End Function
+
     Public Function Compile(id As String, title As Dictionary(Of String, Object), theme As Dictionary(Of String, Object)) As Dictionary(Of String, Object)
         Dim g As New Dictionary(Of String, Object)
         g("format") = "bgs-1"
@@ -367,7 +398,7 @@ Public Class GameDesign
             Dim te = CardTextEn(c), tl = CardTextEl(c)
             If te <> "" Then cd("text") = T(te, tl)
             Dim fx = If(c.Effect = "custom", If(c.Ops, New List(Of Object)), EffectOps(c, ids(i), ids, pile, perPlayerPile, colours))
-            If fx.Count > 0 Then cd("onPlay") = fx
+            If fx.Count > 0 Then cd(If(c.Effect = "custom" AndAlso IsReaction(fx), "onChosen", "onPlay")) = fx
             ' what the card does in this game (hold a card in the app to see it)
             Dim ruleEn As String, ruleEl As String
             If c.Effect = "custom" Then
@@ -775,7 +806,12 @@ Public Class GameDesign
         End If
         For Each c In Cards
             Dim cnt = c.Count.ToString()
-            If c.CountByPlayers.Count > 0 Then cnt &= " (" & String.Join(", ", c.CountByPlayers.Select(Function(kv) kv.Value & " from " & kv.Key & " players")) & ")"
+            If c.CountByPlayers.Count > 0 Then
+                ' plain words per group of player counts, so "0 (1 from 5)" is not read as "no copies"
+                Dim card = c
+                Dim per = Enumerable.Range(MinPlayers, Math.Max(1, MaxPlayers - MinPlayers + 1)).Select(Function(np) Tuple.Create(np, CopiesFor(card, np))).ToList()
+                cnt = String.Join(", ", per.GroupBy(Function(t) t.Item2).Select(Function(gr) gr.Key & If(gr.Key = 1, " copy", " copies") & " with " & gr.First().Item1 & If(gr.Count() > 1, "–" & gr.Last().Item1, "") & " players"))
+            End If
             Dim what As String
             If c.Effect = "custom" Then
                 what = If(c.Ops IsNot Nothing AndAlso c.Ops.Count > 0, "special: " & If(c.CustomText <> "", c.CustomText, c.TextEn), "NO EFFECT (its special rule could not be written)")
@@ -784,7 +820,7 @@ Public Class GameDesign
             Else
                 what = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
             End If
-            sb.Append("- " & c.NameEn & " ×" & cnt & ", number " & c.Value & ": " & what.TrimEnd("."c) & ".")
+            sb.Append("- " & c.NameEn & If(c.CountByPlayers.Count > 0, ": " & cnt, " ×" & cnt) & ", number " & c.Value & ": " & what.TrimEnd("."c) & ".")
             If c.MustPlayWith.Count > 0 Then sb.Append(" If you ever have this card and " & String.Join(" or ", c.MustPlayWith) & " in your hand, you must discard (play) this card.")
             sb.AppendLine()
         Next
