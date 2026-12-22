@@ -241,6 +241,7 @@ Partial Public Class MainForm
         hCards.Enabled = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
         hReport.Enabled = has AndAlso Not busy AndAlso File.Exists(Path.Combine(If(proj?.Folder, ""), "autobuild", "playtest-report.txt"))
         If Not busy Then ShowDifferences()
+        hDiffRow.Visible = Not busy ' the old list goes away while the game is being built; the new one comes back after
         If has AndAlso Not busy Then
             Dim ab As New AutoBuilder(S, proj)
             Dim fm = ab.FirstMissingStage()
@@ -503,6 +504,7 @@ Partial Public Class MainForm
         SaveAll(False)
         Dim eng = Await GetEngine()
         If eng Is Nothing Then SetStatus("Ready") : Return
+        If Not continueRun Then ClearOldDifferences()
         BeginBusy("Building " & proj.Name & " with " & eng.Name & "…")
         Dim name = proj.Name
         Try
@@ -525,6 +527,20 @@ Partial Public Class MainForm
     End Sub
 
     Private lastApk As String
+
+    ''' <summary>A new build from the rulebook: the differences found in the old rules no longer apply (the new rules get their own check).
+    ''' Reports from playing ("From play: …") are kept.</summary>
+    Private Sub ClearOldDifferences()
+        Try
+            Dim f = Path.Combine(proj.Folder, "autobuild", "rule-check.txt")
+            If Not File.Exists(f) Then Return
+            Dim keep = File.ReadAllLines(f).Where(Function(x) x.Trim().StartsWith("From play:")).ToList()
+            If keep.Count = 0 Then File.Delete(f) Else File.WriteAllText(f, String.Join(vbLf, keep) & vbLf)
+        Catch ex As Exception
+            ErrorLog.Problem("clear old differences", ex)
+        End Try
+        diffKey = Nothing
+    End Sub
 
     ''' <summary>Builds the open game (from the start or where it stopped) and shows the result; returns a short summary.
     ''' Errors and "Stop" are thrown to the caller.</summary>

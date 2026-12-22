@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.2 — 2026-12-22
+
+### Changed
+- **Build my game clears the old "rules may differ from the rulebook" list.** Those differences were about the old rules. The new rules get their own check, and its list appears when the build ends. Reports from playing ("From play: …") are kept.
+- While the Studio is building or fixing, the list is hidden, so its Fix buttons cannot be pressed during a build.
+
 ## 1.17.1 — 2026-12-22
 
 ### Fixed
