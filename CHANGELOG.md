@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.20.0 — 2026-12-23
+
+Following the rulebook to the letter: every rule is counted, checked, tested and shown.
+
+### Added
+- **Numbered rule list.** In step 2 the rulebook is cut into numbered single rules (R1, R2, …).
+  - Special cases ("if the deck is empty…", ties) and every card's effect each get their own item.
+  - The list goes with every question to the AI, so no rule is forgotten.
+  - A rule list that makes a question too long for the AI's memory is left out of the questions; the rules are still checked one by one.
+- **Rule-by-rule check.** After the rules are written, every numbered rule is checked on its own against the game (done, missing or different). Missing and different rules go to the differences list with **Fix this**.
+- **Rule tests for every numbered rule.** The tests are written from the rule list by a checker that does not see how the game was made, so a mistake in the rules is not "tested" as right. Special cases and card effects become exact-situation tests. Each test keeps the number of its rule.
+- **An independent checker AI** (Settings → AI → "Check the rules and write the tests with the online AI").
+- **📋 Rules review** (Home screen):
+  - Every numbered rule appears next to what the game does: the card's rule, the deck size for each number of players, or the matching sentence of the game's rules.
+  - Each rule shows its check and tests: ✔ done and tested, ⚠ not tested, ✖ missing, different or failing.
+  - Tick **Right** or write **Your correction**; **Fix** changes only those rules and the ✖ ones.
+  - A filter shows only the problems, the untested rules or the special cases.
+  - **A sample game…** shows one computer game written out in full, from the last test games.
+- **The build result and the Health check** show the rule coverage ("42 numbered rules: 35 ✔ · 4 ⚠ · 3 ✖").
+- **Card pictures against the rulebook.** Before the rules are written, the text read from the card pictures is compared with the rulebook. Where they really disagree (an older edition of the cards), or a reference card shows copies the game sheet does not have ("Guard ×8"), you are asked which one is right. The answers go to the decisions and the game sheet.
+- **New ready-made card effects**, which the AI uses instead of writing code:
+  - higher value is out (Dowager Queen)
+  - guess a number to gain a token, and the player may redraw (Bishop)
+  - the next card must choose a player (Sycophant)
+  - look at up to n hands (Baroness)
+  - two players switch hands (Cardinal)
+  - bet on the round's winner (Jester)
+  - a token when knocked out with the card in front of you (Constable)
+  - a trap against guessing cards (Assassin)
+- **New card values for the end of a round:** *endValue* (the Princess beats the Bishop) and *endBonus* (+1 for each Count in front of you).
+- **Engine:** cards can react when their owner is knocked out (`onOut`).
+- **⭐ Keep as a reference game** (Rules review). An approved game is saved with its rulebook, rules and the tests that passed. It then:
+  - becomes a benchmark game (Help → Benchmark the AI builds it again and checks it)
+  - is the example for a new game with mostly the same cards
+  - has its card rules kept as learned examples
+- **The benchmark** has a 9th game, Court Premium (2–8 players, 16/32 cards, all the special cards).
+- **A Court Premium sample game** that uses all the new effects, with exact-situation tests in CI.
+
+### Fixed
+- The 1.18 check for card types reported piece types (`x.type == 'hero'` on a board) as unknown cards. Piece types now count as types, and the automatic name fix never changes them.
+
 ## 1.19.0 — 2026-12-23
 
 ### Added

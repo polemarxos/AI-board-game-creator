@@ -22,9 +22,14 @@ Partial Public Class AutoBuilder
     Public RulesEngine As AiEngine
     ''' <summary>True while the rules are written or fixed (then RulesEngine answers, if there is one).</summary>
     Private rulesPhase As Boolean
+    ''' <summary>Optional: the independent checker (rule-by-rule check, rule tests); Nothing = Engine.</summary>
+    Public CheckEngine As AiEngine
+    ''' <summary>True while the checker works (then CheckEngine answers, else Engine — never RulesEngine, which wrote the rules).</summary>
+    Private checkPhase As Boolean
     ''' <summary>The AI that answers now.</summary>
     Private ReadOnly Property CurrentEngine As AiEngine
         Get
+            If checkPhase Then Return If(CheckEngine, Engine)
             Return If(rulesPhase AndAlso RulesEngine IsNot Nothing, RulesEngine, Engine)
         End Get
     End Property
@@ -110,7 +115,8 @@ Partial Public Class AutoBuilder
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
         ' the reading steps keep the AI's answers: a step whose input did not change is not asked again
-        Dim realEngine = Engine, realRules = RulesEngine
+        Dim realEngine = Engine, realRules = RulesEngine, realCheck = CheckEngine
+        If CheckEngine IsNot Nothing Then CheckEngine = New CachedAiEngine(CheckEngine, WorkFile("ai-answers-check"))
         Dim saved = TryCast(Engine, CachedAiEngine)
         If saved Is Nothing Then saved = New CachedAiEngine(Engine, WorkFile("ai-answers")) : Engine = saved
         Dim savedRules As CachedAiEngine = Nothing
@@ -121,7 +127,7 @@ Partial Public Class AutoBuilder
         Try
             Await RunAllStages(fromStage, saved, savedRules)
         Finally
-            Engine = realEngine : RulesEngine = realRules : rulesPhase = False
+            Engine = realEngine : RulesEngine = realRules : CheckEngine = realCheck : rulesPhase = False : checkPhase = False
             If saved.Hits > 0 Then Say("⏩ " & saved.Hits & " AI answer(s) reused, because their input did not change (the button 'Forget the AI's answers' asks everything again).")
             SpeedTip(realEngine)
         End Try
@@ -173,6 +179,7 @@ Partial Public Class AutoBuilder
                         Await Understand()
                         Await FindUnclearRules()
                         Await MakeGameSheet()
+                        Await MakeLedger()
                     Case 2 : Await Pictures()
                     Case 3 : Await WriteRules()
                     Case 4 : Await TestAndFix()
@@ -805,6 +812,7 @@ Partial Public Class AutoBuilder
     End Function
 
     Private Async Function WriteRules() As Task
+        Await PicturesVsBook()
         Dim a = Analysis()
         Dim rules = Await RulesText()
         Dim text As String = Nothing
@@ -962,11 +970,13 @@ Partial Public Class AutoBuilder
         sb.AppendLine("  fromPlayers (optional): the card is used only from this number of players on (e.g. 5 for a 5–8 player expansion card); then count = its copies in that bigger game.")
         sb.AppendLine("  Without fromPlayers: count = copies with the FEWEST players. Cards used only with more players (e.g. a 5–8 player expansion): count 0 and countByPlayers {""5"": copies} — never count 1 for them. When the number of copies changes with more players, give countByPlayers too. Check: the deck size for each number of players must be what the rulebook says.")
         sb.AppendLine("  A card that says ""name a number"" uses effect guessNumber; ""name a card"" uses guess.")
+        sb.AppendLine("  endValue (optional): the value it counts as ONLY when hands are compared at the end of a round (e.g. 9.5 for a Princess that beats a 9 there); endBonus (optional): added to the hand value at the end of a round for each copy in front of its owner (e.g. 1 for the Count); trapFrom (effect trap only): names of the cards it answers.")
         sb.AppendLine("  image (from the picture list, or """"), effect, n, textEn, textEl, mustPlayWith (names of cards that force this card to be played when held together, e.g. [""King"", ""Prince""]), customText}.")
         sb.AppendLine("effect is one of:")
         For Each e In GameDesign.Effects
             sb.AppendLine("  " & e.Id & " — " & e.Title & If(e.UsesN, " (n = how many)", "") & If(e.TextEn <> "", ": " & e.TextEn.Replace("{n}", "n"), ""))
         Next
+        sb.AppendLine("Prefer these ready, tested effects to ""custom"" whenever one does exactly what the card says (they handle protected players, players who are out and empty decks correctly).")
         sb.AppendLine("Use an effect only when it does EXACTLY what the card says. Otherwise use ""custom"" and put the card's full rule in customText (the Studio writes it).")
         sb.AppendLine("Write textEn/textEl (the card's real text) whenever it differs from the effect description.")
         Return sb.ToString()
@@ -1135,6 +1145,8 @@ Partial Public Class AutoBuilder
         For Each o In If(Json.Arr(Json.GetV(ans, "mismatches")), New List(Of Object))
             Dim m = Json.Obj(o)
             If m Is Nothing OrElse Json.Str(m, "book").Trim() = "" Then Continue For
+            ' "the rulebook says R7": a small model copies a rule number instead of the rule; the numbered rules are checked one by one below
+            If Regex.IsMatch(Json.Str(m, "book").Trim(), "^\(?R\d+\)?\.?$", RegexOptions.IgnoreCase) Then Continue For
             ' the same words on both sides is not a difference
             Dim key = Function(x As String) Regex.Replace(x.ToLowerInvariant().Replace("rulebook says", "").Replace("–", " to ").Replace("-", " to "), "[^\p{L}\p{N}]+", "")
             If key(Json.Str(m, "book")) = key(Json.Str(m, "built")) Then Continue For
@@ -1144,6 +1156,18 @@ Partial Public Class AutoBuilder
             Dim line = Json.Str(m, "what").Trim() & ": the rulebook says " & Json.Str(m, "book").Trim().TrimEnd("."c) & "; the game: " & Json.Str(m, "built").Trim().TrimEnd("."c) & "."
             If Not L.Contains(line) Then L.Add(line)
         Next
+        ' then every numbered rule on its own (the checker, not the AI that wrote the rules)
+        If LoadLedger().Count > 0 Then
+            Dim wasCheck = checkPhase
+            checkPhase = True
+            Try
+                For Each ln In Await CheckLedger(built)
+                    If Not L.Contains(ln) Then L.Add(ln)
+                Next
+            Finally
+                checkPhase = wasCheck
+            End Try
+        End If
         Return L
     End Function
 
@@ -1241,9 +1265,11 @@ Partial Public Class AutoBuilder
 
     ''' <summary>The closest sample game as a compact example for the prompt, if it fits in what the AI can read.</summary>
     Private Function KindExample(a As Dictionary(Of String, Object), rules As String, used As Integer, hasBoard As Boolean) As String
-        Dim k = ClosestSample(Json.Stringify(a) & " " & rules)
+        ' a game the designer approved with mostly the same cards is the best example; else the closest sample game
+        Dim k = References.Closest(rules)
+        If k.File Is Nothing Then k = ClosestSample(Json.Stringify(a) & " " & rules)
         If k.File Is Nothing OrElse (hasBoard AndAlso k.File = "hero-crawl.json") Then Return ""
-        Dim f = Path.Combine(AppSettings.AppDir, "Samples", k.File)
+        Dim f = If(Path.IsPathRooted(k.File), k.File, Path.Combine(AppSettings.AppDir, "Samples", k.File))
         If Not File.Exists(f) Then Return ""
         Dim txt As String
         Try
@@ -1253,7 +1279,7 @@ Partial Public Class AutoBuilder
         End Try
         ' leave room for the answer (about a third of what fits)
         If CurrentEngine Is Nothing OrElse used + txt.Length > CurrentEngine.ContextChars * 2 \ 3 Then Return ""
-        Say("  using the sample game " & k.File & " as an example (" & k.Title & ")")
+        Say("  using " & If(Path.IsPathRooted(k.File), "a reference game", "the sample game " & k.File) & " as an example (" & k.Title & ")")
         Return vbLf & vbLf & "=== EXAMPLE OF A SIMILAR KIND OF GAME (" & k.Title & ") — copy its patterns where they fit, not its content ===" & vbLf & txt
     End Function
 
@@ -1528,7 +1554,7 @@ Partial Public Class AutoBuilder
         Dim causeRounds As New Dictionary(Of String, Integer)     ' AI rounds spent on each cause
         Dim asked As New HashSet(Of String)
         Dim designerSays As New Dictionary(Of String, String)     ' the designer's answer for a cause
-        Dim jobJs = Function() Json.NewObj("tests", tests, "cov", True, "explore", True)
+        Dim jobJs = Function() Json.NewObj("tests", tests, "cov", True, "explore", True, "sample", True)
         Try
             If File.Exists(stateFile) Then
                 Dim st = Json.Obj(Json.Parse(File.ReadAllText(stateFile)))
@@ -2025,6 +2051,13 @@ Partial Public Class AutoBuilder
         Else
             L.Add(New HealthItem("info", "The rules were not checked against the rulebook (made before 1.6, or by hand)."))
         End If
+        ' 4b. the numbered rules, one by one
+        Dim cs = CoverageSummary()
+        If cs <> "" Then
+            Dim cv = Coverage()
+            Dim bad = cv.Where(Function(x) x.Status <> "ok" AndAlso x.Status <> "untested").Count()
+            L.Add(New HealthItem(If(bad > 0, "warn", If(cv.Any(Function(x) x.Status = "untested"), "info", "ok")), cs & " — see 📋 Rules review."))
+        End If
         Dim dec = WorkFile("decisions.txt")
         If File.Exists(dec) Then
             Dim n = File.ReadAllLines(dec).Count(Function(x) x.Trim() <> "")
@@ -2149,6 +2182,8 @@ Partial Public Class AutoBuilder
         If sheet IsNot Nothing Then
             sb.AppendLine().AppendLine("=== GAME SHEET (" & If(sheet.Confirmed, "checked by the designer — follow it exactly, above all the numbers", "filled in by the AI from the rulebook, not checked — where it differs, the rulebook is right") & ") ===").AppendLine(sheet.ToText().Trim())
         End If
+        Dim led = If(leanExtras, "", LedgerForAi(Math.Max(2000, Math.Min(9000, If(CurrentEngine Is Nothing, 9000, CurrentEngine.ContextChars \ 12)))))
+        If led <> "" Then sb.AppendLine().AppendLine("=== NUMBERED RULES OF THE RULEBOOK (the game must do every one of them) ===").AppendLine(led)
         Dim pj = WorkFile("pictures.json")
         If File.Exists(pj) Then
             Try
@@ -2162,7 +2197,23 @@ Partial Public Class AutoBuilder
         Return sb.ToString()
     End Function
 
+    ''' <summary>True after a question did not fit in the AI's memory: the numbered rule list is left out of the questions.</summary>
+    Private leanExtras As Boolean
+
     Private Async Function Ask(system As String, user As String, jsonMode As Boolean, Optional schema As String = Nothing) As Task(Of String)
+        Dim tooLong As AiTooLongException = Nothing
+        Try
+            Return Await AskOnce(system, user, jsonMode, schema)
+        Catch ex As AiTooLongException When Not leanExtras AndAlso book.Length > 500 AndAlso user.Contains(book) AndAlso LoadLedger().Count > 0
+            tooLong = ex
+        End Try
+        ' the numbered rules made the question too long for this AI: without them it fits (they are still checked one by one)
+        leanExtras = True
+        Say("  (the question was too long for the AI's memory: the numbered rule list is left out of the questions from now on)")
+        Return Await AskOnce(system, user, jsonMode, schema)
+    End Function
+
+    Private Async Function AskOnce(system As String, user As String, jsonMode As Boolean, Optional schema As String = Nothing) As Task(Of String)
         ' The rulebook goes first, the same for every question of the build, so the AI keeps it read between questions
         ' (the built-in AI reuses it; Ollama and the online AIs cache it too) and only reads the new question each time.
         If book.Length > 500 AndAlso user.Contains(book) Then

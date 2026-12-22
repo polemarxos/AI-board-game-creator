@@ -10,6 +10,7 @@ Partial Public Class MainForm
     Private sToolsInfo, sPcInfo, sModelNote, sAiState As Label
     Private sJdk, sSdk, sPoppler, sEsrgan, sTess As TextBox
     Private sRulesOnline As CheckBox
+    Private sCheckOnline As CheckBox
     Private sSafeMem As CheckBox
     Private sMode, sModel, sBackend, sOllamaModel, sProvider As ComboBox
     Private sOllama, sOnlineUrl, sOnlineModel, sKey As TextBox
@@ -113,6 +114,9 @@ Partial Public Class MainForm
         sRulesOnline = New CheckBox() With {.AutoSize = True, .Text = "Write and fix the rules with the online AI (a few cents per game, much better rules) — reading the rulebook, pictures and checks stay on the AI above"}
         AddHandler sRulesOnline.CheckedChanged, Sub() ShowAiGroups()
         gAi.Controls.Add(Row(sRulesOnline))
+        sCheckOnline = New CheckBox() With {.AutoSize = True, .Text = "Check the rules and write the tests with the online AI (an independent checker; used when the rules are not written online)"}
+        AddHandler sCheckOnline.CheckedChanged, Sub() ShowAiGroups()
+        gAi.Controls.Add(Row(sCheckOnline))
         sSafeMem = New CheckBox() With {.AutoSize = True, .Text = "Safer AI memory — a little less text at once, no guessing ahead (turn on if the Studio closes by itself while the AI works)"}
         gAi.Controls.Add(Row(sSafeMem))
         gAi.Controls.Add(Row(Lbl("Use:"), sMode, sAiState))
@@ -177,8 +181,9 @@ Partial Public Class MainForm
 
     Private Sub ShowAiGroups()
         Dim m = Modes(Math.Max(0, sMode.SelectedIndex))
-        grpLocal.Visible = m = "local" : grpOllama.Visible = m = "ollama" : grpOnline.Visible = m = "online" OrElse (sRulesOnline.Checked AndAlso m <> "off")
+        grpLocal.Visible = m = "local" : grpOllama.Visible = m = "ollama" : grpOnline.Visible = m = "online" OrElse ((sRulesOnline.Checked OrElse (sCheckOnline IsNot Nothing AndAlso sCheckOnline.Checked)) AndAlso m <> "off")
         sRulesOnline.Visible = m <> "online" AndAlso m <> "off"
+        If sCheckOnline IsNot Nothing Then sCheckOnline.Visible = m <> "online" AndAlso m <> "off"
         sAiState.Text = ""
         If m = "local" Then
             Dim mi = SelectedModel()
@@ -257,6 +262,7 @@ Partial Public Class MainForm
         sBackend.SelectedIndex = Math.Max(0, Array.IndexOf({"auto", "gpu", "cpu"}, S.LocalBackend))
         sMode.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, S.AiMode))
         sRulesOnline.Checked = S.RulesAi = "online"
+        sCheckOnline.Checked = S.CheckAi = "online"
         sSafeMem.Checked = S.AiSafeMemory
         sOllama.Text = S.OllamaUrl : sOllamaModel.Text = S.OllamaModel
         sCtx.Value = Math.Max(sCtx.Minimum, Math.Min(sCtx.Maximum, S.OllamaContext))
@@ -278,6 +284,7 @@ Partial Public Class MainForm
         Dim oldMode = S.AiMode, oldModel = S.LocalModelId, oldBackend = S.LocalBackend
         S.AiMode = Modes(Math.Max(0, sMode.SelectedIndex))
         S.RulesAi = If(sRulesOnline.Checked, "online", "same")
+        S.CheckAi = If(sCheckOnline.Checked, "online", "same")
         If S.AiSafeMemory <> sSafeMem.Checked Then
             ' the built-in AI is made again with the other memory the next time it is needed
             S.AiSafeMemory = sSafeMem.Checked : LocalAi.SafeMode = sSafeMem.Checked

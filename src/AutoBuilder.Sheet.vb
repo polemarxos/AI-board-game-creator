@@ -200,6 +200,134 @@ Partial Public Class AutoBuilder
         If ch.Count > 0 Then Say("  copies of " & ch.Count & " card(s) set from the game sheet: " & String.Join("; ", ch))
     End Sub
 
+    Private Const PicCheckSchema As String = "{""type"":""object"",""properties"":{""conflicts"":{""type"":""array"",""maxItems"":12,""items"":{""type"":""object"",""properties"":{" &
+        """card"":{""type"":""string"",""maxLength"":40},""picture"":{""type"":""string"",""maxLength"":200},""rulebook"":{""type"":""string"",""maxLength"":200}},""required"":[""card"",""picture"",""rulebook""]}}," &
+        """copies"":{""type"":""array"",""maxItems"":30,""items"":{""type"":""object"",""properties"":{""card"":{""type"":""string"",""maxLength"":40},""copies"":{""type"":""string"",""maxLength"":40}},""required"":[""card"",""copies""]}}},""required"":[""conflicts"",""copies""]}"
+
+    ''' <summary>Copies printed on the pictures (reference cards: "Guard ×5", "5x Guard", "Guard (5)") for names on the sheet.</summary>
+    Friend Shared Function PictureCopies(texts As IEnumerable(Of String), names As IEnumerable(Of String)) As Dictionary(Of String, Integer)
+        Dim res As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+        Dim all = String.Join(vbLf, texts)
+        For Each nm In names.Where(Function(x) x.Trim().Length >= 3)
+            Dim e = Regex.Escape(nm.Trim())
+            Dim m = Regex.Match(all, "(?im)(?:\b(\d{1,2})\s*[x×]\s*" & e & "\b|\b" & e & "\b\s*(?:[x×]\s*(\d{1,2})|\((\d{1,2})\)))")
+            If m.Success Then
+                Dim v = If(m.Groups(1).Success, m.Groups(1).Value, If(m.Groups(2).Success, m.Groups(2).Value, m.Groups(3).Value))
+                res(nm.Trim()) = Integer.Parse(v)
+            End If
+        Next
+        Return res
+    End Function
+
+    ''' <summary>Step 4 starts here: the text printed on the card pictures is compared with the rulebook (once per set of
+    ''' pictures). Where they disagree, or where the pictures (reference cards) give copies the sheet does not have, the
+    ''' designer is asked; the answers go with the unclear-rule decisions and the game sheet.</summary>
+    Private Async Function PicturesVsBook() As Task
+        Dim pj = WorkFile("pictures.json")
+        If Not File.Exists(pj) Then Return
+        Dim pics As List(Of Dictionary(Of String, Object))
+        Try
+            pics = Json.Arr(Json.Parse(File.ReadAllText(pj))).Select(Function(o) Json.Obj(o)).Where(Function(d) d IsNot Nothing AndAlso Json.Str(d, "text").Trim().Length > 3).ToList()
+        Catch
+            Return
+        End Try
+        If pics.Count = 0 Then Return
+        Dim mark = WorkFile("picture-check.txt")
+        Dim h = TextHash(File.ReadAllText(pj))
+        If File.Exists(mark) AndAlso File.ReadAllText(mark).Trim() = h Then Return
+        Dim rules = Await RulesText()
+        Dim sheet = LoadSheet()
+        StepTo(0.02, "comparing the card pictures with the rulebook")
+        Say("Comparing the text on the card pictures with the rulebook…")
+        Dim texts = pics.Select(Function(d) "- " & If(Json.Str(d, "name") <> "", Json.Str(d, "name"), Path.GetFileNameWithoutExtension(Json.Str(d, "file"))) & ": " & Json.Str(d, "text").Trim().Replace(vbLf, " ")).Distinct().ToList()
+        Dim q = "The card pictures of this game were read (below). Compare them with the RULEBOOK." & vbLf &
+                "conflicts: only REAL disagreements about a card — a different effect, a different number, a different card chosen — not shorter or other wording. " &
+                "Pictures of an older edition often differ: list them." & vbLf &
+                "copies: copies of a card printed on the pictures (for example a reference card: ""Guard ×5"") — only when a picture really shows them." & vbLf &
+                "Reply JSON {""conflicts"": [{""card"": ""Guard"", ""picture"": ""what the picture says"", ""rulebook"": ""what the rulebook says""}], ""copies"": [{""card"": ""Guard"", ""copies"": ""5""}]}." & vbLf & vbLf &
+                "=== TEXT ON THE CARD PICTURES ===" & vbLf & String.Join(vbLf, texts.Take(120)) & vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules
+        Dim ans As Dictionary(Of String, Object)
+        Try
+            ans = Await AskJson("You compare board game cards with their rulebook. Answer only with JSON.", q, PicCheckSchema)
+        Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
+            Say("  (the card pictures could not be compared: " & ex.Message & ")") : Return
+        End Try
+        Dim qs As New List(Of UnclearRule)
+        Dim kinds As New List(Of String) ' "text|card" or "copies|card|value"
+        For Each o In If(Json.Arr(Json.GetV(ans, "conflicts")), New List(Of Object))
+            Dim d = Json.Obj(o)
+            If d Is Nothing OrElse Json.Str(d, "card").Trim() = "" Then Continue For
+            Dim pic = Json.Str(d, "picture").Trim(), bk = Json.Str(d, "rulebook").Trim()
+            If pic = "" OrElse bk = "" OrElse Regex.Replace(pic.ToLowerInvariant(), "[^\p{L}\p{N}]+", "") = Regex.Replace(bk.ToLowerInvariant(), "[^\p{L}\p{N}]+", "") Then Continue For
+            Dim u As New UnclearRule With {.Question = Json.Str(d, "card").Trim() & ": the card picture says """ & pic & """, the rulebook says """ & bk & """. Which one should the game follow?"}
+            u.Options.Add("The rulebook") : u.Options.Add("The card picture") : u.Guess = "The rulebook"
+            qs.Add(u) : kinds.Add("text|" & Json.Str(d, "card").Trim())
+            If qs.Count >= 6 Then Exit For
+        Next
+        ' copies: from the AI and from "Guard ×5" written on the pictures
+        Dim found As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        For Each o In If(Json.Arr(Json.GetV(ans, "copies")), New List(Of Object))
+            Dim d = Json.Obj(o)
+            If d Is Nothing Then Continue For
+            Dim c = Json.Str(d, "card").Trim(), v = Json.Str(d, "copies").Trim()
+            If c <> "" AndAlso Regex.IsMatch(v, "\d") Then found(c) = v
+        Next
+        If sheet IsNot Nothing Then
+            For Each kv In PictureCopies(pics.Select(Function(d) Json.Str(d, "text")), sheet.Items.Select(Function(i) i.Name))
+                If Not found.ContainsKey(kv.Key) Then found(kv.Key) = kv.Value.ToString()
+            Next
+            For Each kv In found
+                Dim it = sheet.Items.FirstOrDefault(Function(i) String.Equals(i.Name, kv.Key, StringComparison.OrdinalIgnoreCase))
+                If it Is Nothing OrElse it.Copies.Replace(" ", "") = kv.Value.Replace(" ", "") Then Continue For
+                ' the pictures agree with the copies for the most players: nothing to ask
+                Dim n As Integer
+                If Integer.TryParse(kv.Value, n) AndAlso GameSheet.CopiesFor(it.Copies, sheet.MaxPlayers) = n Then Continue For
+                Dim u As New UnclearRule With {.Question = it.Name & ": the game sheet says " & If(it.Copies = "", "?", it.Copies) & " copies, the card pictures show " & kv.Value & ". How many are there?"}
+                u.Options.Add("The game sheet: " & If(it.Copies = "", "?", it.Copies))
+                u.Options.Add("The pictures: " & kv.Value)
+                If Integer.TryParse(kv.Value, n) AndAlso sheet.MaxPlayers > sheet.MinPlayers Then
+                    Dim low = GameSheet.CopiesFor(it.Copies, sheet.MinPlayers)
+                    If low.HasValue AndAlso low.Value <> n Then
+                        ' the usual case: a reference card shows the copies of the big game
+                        Dim fromN = Enumerable.Range(sheet.MinPlayers, sheet.MaxPlayers - sheet.MinPlayers + 1).FirstOrDefault(Function(np) GameSheet.CopiesFor(it.Copies, np).GetValueOrDefault(-1) <> low.Value)
+                        If fromN > sheet.MinPlayers Then u.Options.Add(sheet.MinPlayers & "-" & (fromN - 1) & ": " & low.Value & "; " & fromN & "-" & sheet.MaxPlayers & ": " & n)
+                    End If
+                End If
+                u.Guess = u.Options(0)
+                qs.Add(u) : kinds.Add("copies|" & it.Name)
+                If qs.Count >= 12 Then Exit For
+            Next
+        End If
+        File.WriteAllText(mark, h)
+        If qs.Count = 0 Then Say("  ✔ the card pictures agree with the rulebook.") : Return
+        Dim answers As List(Of String) = Nothing
+        If AskUser IsNot Nothing AndAlso S.AskWhenUnclear Then
+            Say("The card pictures and the rulebook disagree in " & qs.Count & " place(s) — asking you…")
+            answers = Await AskUser(qs)
+        End If
+        Dim dec As New StringBuilder()
+        Dim changed = False
+        For i = 0 To qs.Count - 1
+            Dim a = If(answers IsNot Nothing AndAlso i < answers.Count AndAlso answers(i).Trim() <> "", answers(i).Trim(), qs(i).Guess)
+            If kinds(i).StartsWith("copies|") Then
+                Dim it = sheet.Items.FirstOrDefault(Function(x) String.Equals(x.Name, kinds(i).Substring(7), StringComparison.OrdinalIgnoreCase))
+                Dim val = If(a.StartsWith("The game sheet:"), Nothing, If(a.StartsWith("The pictures:"), a.Substring(13).Trim(), a))
+                If it IsNot Nothing AndAlso val IsNot Nothing AndAlso Regex.IsMatch(val, "\d") Then it.Copies = val : changed = True
+                dec.AppendLine(qs(i).Question & " → " & a)
+            Else
+                dec.AppendLine(qs(i).Question & " → " & a)
+            End If
+        Next
+        If changed Then
+            If answers IsNot Nothing Then sheet.Confirmed = True
+            File.WriteAllText(SheetFile(), Json.Stringify(sheet.ToJson()))
+            Say("  game sheet updated from the card pictures.")
+        End If
+        File.AppendAllText(WorkFile("decisions.txt"), dec.ToString())
+        Say("Card pictures against the rulebook (" & If(answers IsNot Nothing, "you decided", "the AI decided: the rulebook wins") & "):" & vbLf &
+            String.Join(vbLf, dec.ToString().Trim().Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Select(Function(x) "  • " & x)))
+    End Function
+
     Friend Function LoadSheet() As GameSheet
         Try
             If File.Exists(SheetFile()) Then Return GameSheet.FromJson(Json.Obj(Json.Parse(File.ReadAllText(SheetFile()))))
@@ -263,6 +391,11 @@ Partial Public Class AutoBuilder
     End Function
 
     ''' <summary>After the tests passed: every special card rule that was really played becomes a learned example for later games.</summary>
+    ''' <summary>The card rules of this game become learned examples now (the designer approved the game).</summary>
+    Friend Sub LearnNow()
+        LearnFromGame()
+    End Sub
+
     Private Sub LearnFromGame()
         Try
             Dim plays As New Dictionary(Of String, Double)

@@ -493,6 +493,154 @@ Partial Public Class MainForm
         End Using
     End Function
 
+    ' ============================== rules review (1.20) ==============================
+    ''' <summary>Every numbered rule of the rulebook next to what the game does, with its check and tests. The designer
+    ''' ticks what is right or writes a correction; "Fix" sends the corrected and the failing rules to the AI.</summary>
+    Friend Sub HomeRulesReview()
+        If proj Is Nothing Then Return
+        Dim ab As New AutoBuilder(S, proj)
+        Dim cov = ab.Coverage()
+        If cov.Count = 0 Then
+            MessageBox.Show(Me, "This game has no numbered rule list yet: it is made when the game is built (step 2 of Build my game).", "Rules review") : Return
+        End If
+        Using dlg As New Form() With {.Text = "Rules review — " & proj.Name, .Size = New Size(1300, 800), .StartPosition = FormStartPosition.CenterParent,
+                                      .MinimizeBox = False, .MinimumSize = New Size(900, 500)}
+            Dim top As New Label() With {.Dock = DockStyle.Top, .Height = 58, .Padding = New Padding(10, 8, 10, 0), .Font = New Font("Segoe UI", 10)}
+            Dim showSummary = Sub() top.Text = ab.CoverageSummary() & vbLf & "Tick ""Right"" when the game does a rule as the rulebook says, or write the correct rule in ""Your correction"". " &
+                                                "Then press Fix: the AI changes only those rules (and the ✖ ones)."
+            showSummary()
+            Dim filter As New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 260}
+            filter.Items.AddRange({"All rules", "Only ✖ problems", "Only ⚠ not tested", "Only special cases"})
+            filter.SelectedIndex = 0
+            Dim bar As New FlowLayoutPanel() With {.Dock = DockStyle.Top, .Height = 36, .Padding = New Padding(8, 4, 0, 0)}
+            bar.Controls.Add(New Label() With {.Text = "Show:", .AutoSize = True, .Margin = New Padding(3, 6, 3, 0)})
+            bar.Controls.Add(filter)
+            Dim grid As New DataGridView() With {.Dock = DockStyle.Fill, .AllowUserToAddRows = False, .AllowUserToDeleteRows = False, .RowHeadersVisible = False,
+                                                 .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, .AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells,
+                                                 .BackgroundColor = Color.White, .SelectionMode = DataGridViewSelectionMode.CellSelect}
+            grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True
+            grid.Columns.Add("id", "#") : grid.Columns.Add("page", "Page") : grid.Columns.Add("book", "The rulebook says")
+            grid.Columns.Add("game", "The game does") : grid.Columns.Add("status", "Check and tests")
+            grid.Columns.Add(New DataGridViewCheckBoxColumn() With {.Name = "ok", .HeaderText = "Right"})
+            grid.Columns.Add("fix", "Your correction")
+            Dim widths = {5, 5, 30, 26, 18, 6, 22}
+            For i = 0 To widths.Length - 1 : grid.Columns(i).FillWeight = widths(i) : Next
+            For i = 0 To 4 : grid.Columns(i).ReadOnly = True : Next
+            Dim statusText = Function(c As AutoBuilder.RuleCoverage) As String
+                                 Select Case c.Status
+                                     Case "ok" : Return "✔ " & If(c.Rule.Approved AndAlso c.Tests.Count = 0, "right (you said so)", "done and tested (" & c.Tests.Count & " test" & If(c.Tests.Count = 1, "", "s") & ")")
+                                     Case "untested" : Return "⚠ not tested" & If(c.Rule.Impl = "done", " (the check found it in the game)", "")
+                                     Case "missing" : Return "✖ missing: " & c.Detail
+                                     Case "different" : Return "✖ different: " & c.Detail
+                                     Case Else : Return "✖ a test failed: " & c.Detail
+                                 End Select
+                             End Function
+            Dim fill = Sub()
+                           grid.Rows.Clear()
+                           For Each c In cov
+                               Dim f = filter.SelectedIndex
+                               If f = 1 AndAlso (c.Status = "ok" OrElse c.Status = "untested") Then Continue For
+                               If f = 2 AndAlso c.Status <> "untested" Then Continue For
+                               If f = 3 AndAlso Not c.Rule.Special Then Continue For
+                               Dim i = grid.Rows.Add(c.Rule.Id, If(c.Rule.Page > 0, c.Rule.Page.ToString(), ""), c.Rule.Text & If(c.Rule.Special, "  (special case)", ""),
+                                                     If(c.InGame = "", "—", c.InGame), statusText(c), c.Rule.Approved, c.Rule.Correction)
+                               grid.Rows(i).Tag = c
+                               grid.Rows(i).DefaultCellStyle.BackColor = If(c.Status = "ok", Color.FromArgb(232, 247, 234), If(c.Status = "untested", Color.FromArgb(255, 249, 224), Color.FromArgb(253, 232, 230)))
+                           Next
+                       End Sub
+            fill()
+            AddHandler filter.SelectedIndexChanged, Sub() fill()
+            Dim save = Sub()
+                           Dim L = ab.LoadLedger()
+                           For Each row As DataGridViewRow In grid.Rows
+                               Dim c = TryCast(row.Tag, AutoBuilder.RuleCoverage)
+                               If c Is Nothing Then Continue For
+                               Dim r = L.FirstOrDefault(Function(x) x.Id = c.Rule.Id)
+                               If r Is Nothing Then Continue For
+                               r.Approved = CBool(If(row.Cells("ok").Value, False))
+                               r.Correction = Convert.ToString(row.Cells("fix").Value).Trim()
+                               c.Rule.Approved = r.Approved : c.Rule.Correction = r.Correction
+                           Next
+                           ab.SaveLedger(L)
+                       End Sub
+            Dim sample As New Button() With {.Text = "📜 A sample game…", .Size = New Size(170, 34)}
+            AddHandler sample.Click, Sub() ShowSampleGame()
+            Dim saveBtn As New Button() With {.Text = "Save", .Size = New Size(110, 34)}
+            AddHandler saveBtn.Click, Sub()
+                                          save()
+                                          cov = ab.Coverage() : showSummary() : fill()
+                                          Log("📋 Rules review saved.")
+                                      End Sub
+            Dim fixBtn As New Button() With {.Text = "✏ Fix the corrected and ✖ rules", .Size = New Size(260, 34), .DialogResult = DialogResult.OK}
+            Dim approve As New Button() With {.Text = "⭐ Keep as a reference game", .Size = New Size(220, 34)}
+            AddHandler approve.Click, Sub()
+                                          save()
+                                          KeepAsReference()
+                                      End Sub
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 48, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            bottom.Controls.Add(fixBtn) : bottom.Controls.Add(saveBtn) : bottom.Controls.Add(approve) : bottom.Controls.Add(sample)
+            dlg.Controls.Add(grid) : dlg.Controls.Add(bottom) : dlg.Controls.Add(bar) : dlg.Controls.Add(top)
+            Dim res = dlg.ShowDialog(Me)
+            save()
+            If res <> DialogResult.OK Then Return
+            ' the request: corrections first, then what the check and the tests found
+            Dim L2 = ab.Coverage()
+            Dim lines As New List(Of String)
+            For Each c In L2.Where(Function(x) x.Rule.Correction <> "")
+                lines.Add(c.Rule.Id & ": the designer says the rule is: " & c.Rule.Correction & " (the rulebook: " & c.Rule.Text & ")")
+            Next
+            For Each c In L2.Where(Function(x) x.Rule.Correction = "" AndAlso Not x.Rule.Approved AndAlso {"missing", "different", "failed"}.Contains(x.Status))
+                lines.Add(c.Rule.Id & ": the rulebook says " & c.Rule.Text & " — " & statusText(c).TrimStart("✖"c, " "c))
+            Next
+            If lines.Count = 0 Then MessageBox.Show(Me, "Nothing to fix: no corrections and no ✖ rules.", "Rules review") : Return
+            DoReviewFix(lines)
+        End Using
+    End Sub
+
+    Private Async Sub DoReviewFix(lines As List(Of String))
+        Await DoChange("Make the game follow these numbered rules exactly (from the rules review):" & vbLf & String.Join(vbLf, lines.Select(Function(x) "- " & x)) & vbLf &
+                       "(Corrections written by the designer are how the game must work, even where the rulebook seems to say otherwise.)", True)
+    End Sub
+
+    ''' <summary>⭐ The open game is right: it becomes a reference game (benchmark, example, learned card rules).</summary>
+    Private Sub KeepAsReference()
+        If proj Is Nothing Then Return
+        If MessageBox.Show(Me, "Keep """ & proj.Name & """ as a reference game?" & vbLf & vbLf &
+                           "Do this only when you checked that the game follows the rulebook." & vbLf &
+                           "• Help → Benchmark the AI builds it again from its rulebook and checks it against this game." & vbLf &
+                           "• A new game with mostly the same cards gets it as its example." & vbLf &
+                           "• Its card rules are kept as tested examples for the AI.", "Keep as a reference game", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        Try
+            SaveAll(False)
+            Dim what = References.Keep(proj)
+            Call New AutoBuilder(S, proj) With {.Log = AddressOf Log}.LearnNow()
+            Log("⭐ " & proj.Name & " is a reference game now: " & what & ".")
+            MessageBox.Show(Me, proj.Name & " is a reference game now." & vbLf & what & ".", "Keep as a reference game")
+        Catch ex As Exception
+            MessageBox.Show(Me, "It could not be kept: " & ex.Message, "Keep as a reference game")
+        End Try
+    End Sub
+
+    ''' <summary>One computer game written out in full (from the last test games), to read how the game really plays.</summary>
+    Private Sub ShowSampleGame()
+        Dim f = Path.Combine(proj.Folder, "autobuild", "last-test.json")
+        Dim smp As Dictionary(Of String, Object) = Nothing
+        Try
+            If File.Exists(f) Then smp = Json.Obj(Json.GetV(Json.Obj(Json.Parse(File.ReadAllText(f))), "sample"))
+        Catch
+        End Try
+        If smp Is Nothing Then
+            MessageBox.Show(Me, "There is no sample game yet: it is written during the test games (step 5 of Build my game, or Continue).", "A sample game") : Return
+        End If
+        Dim lines = If(Json.Arr(Json.GetV(smp, "lines")), New List(Of Object)).Select(Function(x) Convert.ToString(x)).ToList()
+        Using d As New Form() With {.Text = "A sample game — " & Json.Num(smp, "players") & " computer players", .Size = New Size(900, 720), .StartPosition = FormStartPosition.CenterParent}
+            Dim tb As New TextBox() With {.Multiline = True, .ReadOnly = True, .ScrollBars = ScrollBars.Both, .Dock = DockStyle.Fill, .WordWrap = False,
+                                          .Font = New Font("Consolas", 10), .Text = "Read it like a game report: does every card do what the rulebook says?" & vbCrLf & vbCrLf & String.Join(vbCrLf, lines)}
+            d.Controls.Add(tb)
+            d.ShowDialog(Me)
+        End Using
+    End Sub
+
     ' ============================== export / import a game ==============================
     ''' <summary>One .bgsgame file (a zip) with the game's rulebook, pictures, rules and build steps — to move it to another PC or give it to a friend.</summary>
     Friend Sub ExportGame(folder As String)

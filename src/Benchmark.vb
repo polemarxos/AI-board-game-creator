@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Text
@@ -38,7 +38,8 @@ Public NotInheritable Class Benchmark
     Public Shared Async Function RunAsync(s As AppSettings, engine As AiEngine, rulesEngine As AiEngine, only As IEnumerable(Of String), log As Action(Of String),
                                           ct As CancellationToken) As Task(Of String)
         Dim spec = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(BenchDir(), "bench.json"))))
-        Dim games = If(Json.Arr(Json.GetV(spec, "games")), New List(Of Object)).Select(Function(o) Json.Obj(o)).
+        ' the Studio's benchmark games, then the designer's reference games (games they approved)
+        Dim games = If(Json.Arr(Json.GetV(spec, "games")), New List(Of Object)).Select(Function(o) Json.Obj(o)).Concat(References.BenchEntries()).
             Where(Function(g) only Is Nothing OrElse only.Contains(Json.Str(g, "id"))).ToList()
         Dim root = Path.Combine(AppSettings.DataDir, "benchmark")
         Directory.CreateDirectory(root)
@@ -54,7 +55,7 @@ Public NotInheritable Class Benchmark
                 If Directory.Exists(dir) Then Directory.Delete(dir, True)
                 Dim p = GameProject.Create(dir, r.Name)
                 Directory.CreateDirectory(Path.Combine(dir, "sources"))
-                File.Copy(Path.Combine(BenchDir(), Json.Str(g, "file")), Path.Combine(dir, "sources", Json.Str(g, "file")))
+                File.Copy(Path.Combine(If(Json.Str(g, "dir") <> "", Json.Str(g, "dir"), BenchDir()), Json.Str(g, "file")), Path.Combine(dir, "sources", Json.Str(g, "file")))
                 Dim gameLog As New StringBuilder()
                 Dim ab As New AutoBuilder(s, p) With {.Engine = engine, .RulesEngine = rulesEngine, .MakeApp = False, .FixRounds = 3,
                                                       .Log = Sub(m)
@@ -85,7 +86,7 @@ Public NotInheritable Class Benchmark
         Dim aFile = Path.Combine(work, "analysis.json")
         Dim fam = If(File.Exists(aFile), Json.Str(Json.Obj(Json.Parse(File.ReadAllText(aFile))), "family"), "")
         Dim want = If(Json.Arr(Json.GetV(g, "families")), New List(Of Object)).Select(Function(x) CStr(x)).ToList()
-        r.Checks.Add(Tuple.Create("kind of game", want.Contains(fam), "AI: " & If(fam = "", "?", fam) & ", right: " & String.Join(" or ", want)))
+        If want.Count > 0 Then r.Checks.Add(Tuple.Create("kind of game", want.Contains(fam), "AI: " & If(fam = "", "?", fam) & ", right: " & String.Join(" or ", want)))
         If Not File.Exists(p.GameFile) Then
             r.Checks.Add(Tuple.Create("rules written", False, "no rules"))
             Return

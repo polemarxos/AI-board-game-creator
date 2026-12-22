@@ -656,7 +656,23 @@
         return;
       }
       case 'log': { const f = fillText(A, op.text, c); A.log(f.x, f.a, op.to === undefined ? null : E(op.to)); return; }
-      case 'eliminate': for (const p of toList(E(op.player === undefined ? 'me' : op.player))) { if (!st.players[p] || st.players[p].out) continue; st.players[p].out = true; A.event({ k: 'out', p }); } return;
+      case 'eliminate': {
+        for (const p of toList(E(op.player === undefined ? 'me' : op.player))) {
+          if (!st.players[p] || st.players[p].out) continue;
+          st.players[p].out = true; A.event({ k: 'out', p });
+          // "onOut": cards in front of the player who is knocked out react (e.g. the Constable gives a token)
+          const ids = [];
+          for (const Z of def.zones || []) {
+            if (Z.scope !== 'player') continue;
+            for (const id of st.zones[Z.id + '/' + p] || []) { const C = st.cards[id]; if (C && A.I.cards[C.t] && A.I.cards[C.t].onOut) ids.push(id); }
+          }
+          for (const id of ids.reverse()) {
+            const D = A.I.cards[st.cards[id].t];
+            push(st, 'cards.' + D.__i + '.onOut', A.newCtx(null, { me: p, card: id }), { own: 1, fx: 1, react: 1, card: id });
+          }
+        }
+        return;
+      }
       case 'revive': for (const p of toList(E(op.player === undefined ? 'players()' : op.player))) if (st.players[p]) st.players[p].out = false; return;
       case 'win': { const w = E(op.players === undefined ? 'me' : op.players); if (op.text) { const f = fillText(A, op.text, c); A.log(f.x, f.a); } gameOver(st, A, w); return; }
       case 'cancel': { // stops the card effect that is running (from a reaction: the effect that chose this player)

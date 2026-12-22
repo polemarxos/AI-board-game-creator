@@ -52,7 +52,7 @@ Partial Public Class AutoBuilder
 
     Private Const TestsSchema As String = "{""type"":""object"",""properties"":{""tests"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{" &
         """id"":{""type"":""string""},""rule"":{""type"":""string""},""kind"":{""type"":""string"",""enum"":[""setup"",""always"",""never"",""end"",""sometimes"",""scenario""]}," &
-        """players"":{""type"":""string""},""when"":{""type"":""string""},""expect"":{""type"":""string""},""turn"":{""type"":""integer""},""give"":{""type"":""object""},""play"":{""type"":""string""},""target"":{""type"":""integer""},""choose"":{""type"":""string""}},""required"":[""id"",""rule"",""kind"",""expect""]}}},""required"":[""tests""]}"
+        """players"":{""type"":""string""},""when"":{""type"":""string""},""expect"":{""type"":""string""},""ruleId"":{""type"":""string"",""maxLength"":8},""turn"":{""type"":""integer""},""give"":{""type"":""object""},""play"":{""type"":""string""},""target"":{""type"":""integer""},""choose"":{""type"":""string""}},""required"":[""id"",""rule"",""kind"",""expect""]}}},""required"":[""tests""]}"
 
     Private Function TestsFile() As String
         Return WorkFile("rule-tests.json")
@@ -111,7 +111,7 @@ Partial Public Class AutoBuilder
     End Function
 
     ''' <summary>The English text of a text value ("x" or {"en": "x", "el": …}).</summary>
-    Private Shared Function RulesText0(v As Object) As String
+    Friend Shared Function RulesText0(v As Object) As String
         If TypeOf v Is String Then Return CStr(v)
         Dim d = Json.Obj(v)
         Return If(d Is Nothing, "", Json.Str(d, "en"))
@@ -131,8 +131,20 @@ Partial Public Class AutoBuilder
         Dim q = TestsHelp & vbLf & vbLf & "=== NAMES IN THE RULES ===" & vbLf & GameNames(text) & vbLf & "=== THE GAME AS MADE ===" & vbLf & summary &
                 vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules
         Dim ans As Dictionary(Of String, Object) = Nothing
+        Dim useLedger = LoadLedger().Count > 0
         Try
-            ans = Await AskJson("You write automatic checks for board game rules. Answer only with JSON.", q, TestsSchema)
+            If useLedger Then
+                ' with the numbered rules: one or more tests per rule, by the checker that does not see how the game was made
+                Say("  tests for every numbered rule, written by " & If(CheckEngine IsNot Nothing, "the independent checker AI", "the AI as a checker that does not see the game") & "…")
+                checkPhase = True
+                Try
+                    ans = Json.NewObj("tests", (Await LedgerTests(text)).Cast(Of Object).ToList())
+                Finally
+                    checkPhase = False
+                End Try
+            Else
+                ans = Await AskJson("You write automatic checks for board game rules. Answer only with JSON.", q, TestsSchema)
+            End If
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
             Say("  (no rule tests from the AI: " & ex.Message & ")")
             SaveRuleTests(fromSheet)
@@ -154,6 +166,7 @@ Partial Public Class AutoBuilder
             Dim sig = kind & "|" & Json.Str(t, "players").Trim() & "|" & Json.Str(t, "when").Trim() & "|" & Json.Str(t, "expect").Trim() & "|" & Json.Str(t, "play").Trim() & "|" & Json.Stringify(Json.GetV(t, "give"), False)
             If Not seenSigs.Add(sig) Then Continue For
             Dim n = Json.NewObj("id", id, "rule", Json.Str(t, "rule").Trim(), "kind", kind, "expect", Json.Str(t, "expect").Trim())
+            If Json.Str(t, "ruleId") <> "" Then n("ruleId") = Json.Str(t, "ruleId")
             If Json.Str(t, "when").Trim() <> "" Then n("when") = Json.Str(t, "when").Trim()
             If kind = "scenario" Then
                 ' a scenario needs a card to play (or a situation to check) and keeps only the fields that mean something
@@ -168,7 +181,7 @@ Partial Public Class AutoBuilder
             Dim pl = Convert.ToString(Json.GetV(t, "players"), Globalization.CultureInfo.InvariantCulture)
             If pl IsNot Nothing AndAlso pl.Trim() <> "" AndAlso pl.Trim().ToLowerInvariant() <> "all" Then n("players") = pl.Trim()
             L.Add(n)
-            If L.Count >= 20 + fromSheet.Count Then Exit For
+            If L.Count >= If(useLedger, 70, 20) + fromSheet.Count Then Exit For
         Next
         ' a test that names something the rules do not have would only send the fix rounds after a problem that is not there
         Dim g = Json.Obj(Json.Parse(text))

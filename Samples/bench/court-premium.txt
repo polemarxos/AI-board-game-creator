@@ -1,0 +1,30 @@
+COURT PREMIUM — rules for 2 to 8 players
+
+There are 32 cards. With 2 to 4 players only the 16 base cards are used; with 5 to 8 players all 32 cards are used.
+
+Base cards (always used):
+- Guard (1), 5 cards: choose another player and name a number other than 1. If that player holds a card with that number, they are out of the round.
+- Priest (2), 2 cards: look at another player's hand.
+- Baron (3), 2 cards: compare hands with another player in secret; the one with the lower number is out of the round. A tie: nothing happens.
+- Handmaid (4), 2 cards: until your next turn, other players' cards cannot choose you.
+- Prince (5), 2 cards: choose a player (also yourself); they discard their hand without its effect and draw a new card. If the deck is empty, they take the card that was put aside at the start.
+- King (6), 1 card: trade hands with another player.
+- Countess (7), 1 card: no effect, but if you hold her together with the King or a Prince you must play her.
+- Princess (8), 1 card: if you discard her for any reason, you are out of the round.
+
+Extra cards (only with 5 to 8 players):
+- Guard (1), 3 more cards, the same as the base Guard (8 Guards in all).
+- Cardinal (2), 2 cards: choose two players (you may choose yourself); they switch hands. Then you may look at one of the two hands.
+- Baroness (3), 2 cards: look at the hands of one or two other players.
+- Sycophant (4), 2 cards: choose a player (also yourself). The next card played that chooses players must choose that player.
+- Count (5), 2 cards: no effect when played. At the end of a round, each Count in front of you adds 1 to the number of the card in your hand.
+- Constable (6), 1 card: no effect when played. If you are knocked out of the round while it is in front of you, you gain a token.
+- Dowager Queen (7), 1 card: compare hands with another player in secret; the one with the HIGHER number is out of the round. A tie: nothing happens.
+- Bishop (9), 1 card: choose another player and name a number. If they hold it, you gain a token, and that player may discard their card and draw a new one. At the end of a round the Princess beats the Bishop.
+- Jester (0), 1 card: choose another player. If that player wins the round, you gain a token.
+- Assassin (0), 1 card: no effect when played. If another player chooses you with a Guard, that player is out of the round instead of you; then discard the Assassin and draw a new card.
+
+Setup: shuffle, put the top card aside face down. With 2 players also put 3 more cards aside face up. Deal one card to each player.
+Turn: draw one card, then play one of your two cards face up in front of you and do what it says. A player protected by a Handmaid, or out of the round, cannot be chosen.
+End of a round: when the deck is empty, the player holding the highest card wins the round (a tie: the higher total of played cards wins); or a player wins when everyone else is out.
+The round winner gets a token. With 2 players 7 tokens win the game, with 3 players 5 tokens, with 4 to 8 players 4 tokens. A player who reaches the number of tokens during a round wins at once.

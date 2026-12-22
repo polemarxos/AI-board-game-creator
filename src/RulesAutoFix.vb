@@ -104,7 +104,8 @@ Public NotInheritable Class RulesAutoFix
         Dim done As New List(Of String)
         Dim cards = If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object)).Select(Function(o) Json.Obj(o)).Where(Function(c) c IsNot Nothing AndAlso Json.Str(c, "id") <> "").ToList()
         If cards.Count = 0 Then Return done
-        Dim ids = New HashSet(Of String)(cards.Select(Function(c) Json.Str(c, "id")), StringComparer.Ordinal)
+        ' piece types are types too: they are never changed into card ids
+        Dim ids = New HashSet(Of String)(cards.Select(Function(c) Json.Str(c, "id")).Concat(If(Json.Arr(Json.GetV(g, "pieces")), New List(Of Object)).Select(Function(o) Json.Str(Json.Obj(o), "id"))), StringComparer.Ordinal)
         Dim norm = Function(x As String) Regex.Replace(If(x, "").ToLowerInvariant(), "[^a-z0-9]+", "")
         Dim resolve = Function(lit As String) As String
                           If ids.Contains(lit) Then Return Nothing

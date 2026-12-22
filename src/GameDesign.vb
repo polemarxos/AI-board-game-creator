@@ -22,6 +22,12 @@ Public Class DesignCard
     ''' <summary>Effect "custom": what the card must do, in words, and the rules ops the AI wrote for it.</summary>
     Public CustomText As String = ""
     Public Ops As List(Of Object)
+    ''' <summary>Value used only when hands are compared at the end of a round (e.g. 9.5 for a Princess that beats a 9). Nothing = its value.</summary>
+    Public EndValue As Double? = Nothing
+    ''' <summary>Added to its owner's hand value at the end of a round for each copy in front of them (the Count: +1).</summary>
+    Public EndBonus As Double = 0
+    ''' <summary>Effect "trap": names of the cards it answers (empty = every guessing card).</summary>
+    Public TrapFrom As New List(Of String)
 End Class
 
 ''' <summary>A ready-made card effect: what the player sees in the Game Maker and the text printed on the card.</summary>
@@ -83,6 +89,14 @@ Public Class GameDesign
         E("protect", "Protection until your next turn", "Until your next turn, other players' cards cannot choose you.", "Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν.", False),
         E("discardDraw", "A player discards their hand and draws", "Choose one player still in the round (also you). They discard their hand without its effect (a discarded Princess-type card still knocks them out) and draw a new card (the set-aside card if the deck is empty).", "Διάλεξε παίκτη που είναι στον γύρο (και εσένα). Πετάει το χέρι του χωρίς το αποτέλεσμά του (μια κάρτα που αποκλείει όταν πεταχτεί, τον αποκλείει) και τραβάει νέα κάρτα (την παραμερισμένη αν τελείωσε η τράπουλα).", False),
         E("outIfPlayed", "If this card is played or discarded, you are out", "If you discard this card — no matter how or why, also because of another card — you are knocked out of the round (the rest of that other card's effect does not happen).", "Αν πετάξεις αυτή την κάρτα — με οποιονδήποτε τρόπο, και λόγω άλλης κάρτας — αποκλείεσαι από τον γύρο (το υπόλοιπο της άλλης κάρτας δεν γίνεται).", False),
+        E("compareHigh", "Compare hands: HIGHER value is out", "Compare hands with another player. The higher value is out.", "Σύγκρινε χέρια με άλλον παίκτη. Η μεγαλύτερη αξία αποκλείεται.", False),
+        E("guessToken", "Guess a number: if right, YOU gain a token (the player may redraw)", "Choose a player and name a number. If that player has it, you gain a token (enough tokens: you win at once), and that player may discard their card and draw a new one.", "Διάλεξε παίκτη και πες αριθμό. Αν τον έχει, κερδίζεις πόντο (με αρκετούς κερδίζεις αμέσως) και εκείνος μπορεί να πετάξει την κάρτα του και να τραβήξει νέα.", False),
+        E("forceTarget", "Choose a player: the next card must choose them", "Choose a player (also you). The next card played that chooses players must choose that player.", "Διάλεξε παίκτη (και εσένα). Η επόμενη κάρτα που διαλέγει παίκτες πρέπει να διαλέξει αυτόν.", False),
+        E("peekUpTo", "Look at the hands of up to n players", "Look at the hands of 1 to {n} other players.", "Δες τα χέρια 1 έως {n} άλλων παικτών.", True),
+        E("switchTwo", "Two players switch hands (you may look at one)", "Choose 2 players (also you) who switch hands; then you may look at one of those hands.", "Διάλεξε 2 παίκτες (και εσένα) που αλλάζουν χέρια· μετά μπορείς να δεις ένα από τα δύο.", False),
+        E("betWinner", "Bet on the round's winner: token if right", "Choose another player. If they win this round, you gain a token.", "Διάλεξε άλλον παίκτη. Αν κερδίσει τον γύρο, κερδίζεις πόντο.", False),
+        E("tokenWhenOut", "Token if you are knocked out with this in front of you", "No effect when played. If you are knocked out of the round while this card is in front of you, you gain a token.", "Κανένα αποτέλεσμα όταν παίζεται. Αν αποκλειστείς ενώ η κάρτα είναι μπροστά σου, κερδίζεις πόντο.", False),
+        E("trap", "Trap: whoever chooses you with a guessing card is out", "Works from your hand: if another player chooses you with a guessing card, that player is out instead; show this card, discard it and draw a new one.", "Λειτουργεί από το χέρι σου: αν άλλος παίκτης σε διαλέξει με κάρτα που μαντεύει, αποκλείεται εκείνος· δείξε την κάρτα, πέτα την και τράβα νέα.", False),
         E("give", "Give a card to a player", "Give a card from your hand to another player.", "Δώσε μια κάρτα από το χέρι σου σε άλλον παίκτη.", False),
         E("stealCard", "Take a random card from a player", "Take a random card from another player's hand.", "Πάρε μια τυχαία κάρτα από το χέρι άλλου παίκτη.", False),
         E("discardRandom", "A player discards a random card", "Another player discards a random card from their hand.", "Ένας άλλος παίκτης πετάει μια τυχαία κάρτα από το χέρι του.", False),
@@ -140,7 +154,10 @@ Public Class GameDesign
                     .N = CInt(Json.Num(c, "n", 1)), .TextEn = Json.Str(c, "textEn"), .TextEl = Json.Str(c, "textEl"),
                     .CustomText = Json.Str(c, "customText"), .Ops = Json.Arr(Json.GetV(c, "ops")),
                     .MustPlayWith = If(Json.Arr(Json.GetV(c, "mustPlayWith")), New List(Of Object)).Select(Function(x) CStr(x)).Where(Function(x) x.Trim() <> "").ToList(),
-                    .CountByPlayers = IntMap(Json.Obj(Json.GetV(c, "countByPlayers")))})
+                    .CountByPlayers = IntMap(Json.Obj(Json.GetV(c, "countByPlayers"))),
+                    .EndValue = If(TypeOf Json.GetV(c, "endValue") Is Double, CType(CDbl(Json.GetV(c, "endValue")), Double?), Nothing),
+                    .EndBonus = Json.Num(c, "endBonus", 0),
+                    .TrapFrom = If(Json.Arr(Json.GetV(c, "trapFrom")), New List(Of Object)).Select(Function(x) CStr(x)).Where(Function(x) x.Trim() <> "").ToList()})
                 ' "count 1, from 5 players: 1" says nothing new — it means the card is used only from 5 players on
                 Dim dc = g.Cards(g.Cards.Count - 1)
                 If dc.CountByPlayers.Count > 0 AndAlso dc.Count > 0 AndAlso dc.CountByPlayers.Values.All(Function(v) v = dc.Count) AndAlso
@@ -203,6 +220,9 @@ Public Class GameDesign
             If c.CountByPlayers.Count > 0 Then cj("countByPlayers") = MapToJson(c.CountByPlayers)
             If c.CustomText <> "" Then cj("customText") = c.CustomText
             If c.Ops IsNot Nothing Then cj("ops") = c.Ops
+            If c.EndValue.HasValue Then cj("endValue") = c.EndValue.Value
+            If c.EndBonus <> 0 Then cj("endBonus") = c.EndBonus
+            If c.TrapFrom.Count > 0 Then cj("trapFrom") = c.TrapFrom.Cast(Of Object).ToList()
             cl.Add(cj)
         Next
         Dim d = Json.NewObj("format", "bgs-design-1", "style", Style, "minPlayers", CDbl(MinPlayers), "maxPlayers", CDbl(MaxPlayers), "handSize", CDbl(HandSize),
@@ -227,6 +247,9 @@ Public Class GameDesign
             Return L
         End If
         If Cards.Count = 0 Then L.Add("Add at least one card (Cards table).")
+        For Each c In Cards.Where(Function(x) {"guessToken", "betWinner", "tokenWhenOut"}.Contains(x.Effect))
+            If Not Rounds Then L.Add("Card '" & c.NameEn & "' gives tokens: the game must be played in rounds (rounds = true).")
+        Next
         For i = 0 To Cards.Count - 1
             If Cards(i).NameEn.Trim() = "" Then L.Add("Card " & (i + 1) & " has no name.")
             If Cards(i).Count < 1 AndAlso Cards(i).CountByPlayers.Values.DefaultIfEmpty(0).Max() < 1 Then L.Add("Card '" & Cards(i).NameEn & "': 'How many' must be at least 1.")
@@ -349,6 +372,7 @@ Public Class GameDesign
         If Uses("protect") Then pv("protected") = Json.NewObj("start", False, "label", T("Protected", "Προστατευμένος"), "icon", "🛡", "flag", True)
         If needPoints Then pv("points") = Json.NewObj("start", 0.0, "label", T("Points", "Πόντοι"), "icon", "★")
         If Rounds Then pv("tokens") = Json.NewObj("start", 0.0, "label", T("Rounds won", "Νίκες γύρων"), "icon", "🏆")
+        If Uses("betWinner") Then pv("betOn") = Json.NewObj("start", Nothing, "hidden", True)
         For Each kv In ExtraPlayerVars
             If Not pv.ContainsKey(kv.Key) Then pv(kv.Key) = kv.Value
         Next
@@ -359,6 +383,7 @@ Public Class GameDesign
         If Rounds Then gv("goal") = Json.NewObj("start", CDbl(TokensToWin), "label", T("Rounds to win", "Γύροι για νίκη"), "show", True)
         If FaceUpTwoPlayers > 0 Then gv("asideUpCount") = Json.NewObj("start", 0.0, "hidden", True)
         If EndPoints > 0 Then gv("target") = Json.NewObj("start", CDbl(EndPoints), "label", T("Points to win", "Πόντοι για νίκη"), "show", True)
+        If Uses("forceTarget") Then gv("forceTarget") = Json.NewObj("start", Nothing, "hidden", True)
         gv("rt") = Json.NewObj("start", 0.0, "hidden", True) ' turn number when the round started (safety limit)
         g("vars") = gv
 
@@ -388,6 +413,8 @@ Public Class GameDesign
             If c.Colour.Trim() <> "" Then props("colour") = c.Colour.Trim()
             If c.Effect = "outIfPlayed" Then props("outIfPlayed") = True
             If c.Effect = "wild" Then props("wild") = True
+            If c.EndValue.HasValue Then props("endValue") = c.EndValue.Value
+            If c.EndBonus <> 0 Then props("endBonus") = c.EndBonus
             Dim cnt As Object = CDbl(Math.Max(1, c.Count))
             If c.CountByPlayers.Count > 0 Then
                 Dim cm = MapToJson(c.CountByPlayers)
@@ -410,6 +437,9 @@ Public Class GameDesign
             If te <> "" Then cd("text") = T(te, tl)
             Dim fx = If(c.Effect = "custom", If(c.Ops, New List(Of Object)), EffectOps(c, ids(i), ids, pile, perPlayerPile, colours))
             If fx.Count > 0 Then cd(If(c.Effect = "custom" AndAlso IsReaction(fx), "onChosen", "onPlay")) = fx
+            For Each kv In ExtraEvents(c, ids(i), ids, pile, perPlayerPile, colours)
+                cd(kv.Key) = kv.Value
+            Next
             ' what the card does in this game (hold a card in the app to see it)
             Dim ruleEn As String, ruleEl As String
             If c.Effect = "custom" Then
@@ -424,7 +454,15 @@ Public Class GameDesign
                 ruleEn = ruleEn.TrimEnd() & " You must play it if you also hold: " & String.Join(" or ", c.MustPlayWith) & "."
                 ruleEl = ruleEl.TrimEnd() & " Πρέπει να την παίξεις αν έχεις και: " & String.Join(" ή ", c.MustPlayWith.Select(Function(nm) If(Cards.FirstOrDefault(Function(x) x.NameEn = nm)?.NameEl, nm))) & "."
             End If
-            If c.Value <> 0 AndAlso Winner = "highCard" Then ruleEn &= " Worth " & c.Value & " at the end of a round." : ruleEl &= " Αξία " & c.Value & " στο τέλος του γύρου."
+            If c.Value <> 0 AndAlso Winner = "highCard" AndAlso Not c.EndValue.HasValue Then ruleEn &= " Worth " & c.Value & " at the end of a round." : ruleEl &= " Αξία " & c.Value & " στο τέλος του γύρου."
+            If c.EndValue.HasValue Then
+                Dim ev = c.EndValue.Value.ToString(Globalization.CultureInfo.InvariantCulture)
+                ruleEn &= " When hands are compared at the end of a round it counts as " & ev & "." : ruleEl &= " Στη σύγκριση στο τέλος του γύρου μετράει ως " & ev & "."
+            End If
+            If c.EndBonus <> 0 Then
+                Dim eb = c.EndBonus.ToString(Globalization.CultureInfo.InvariantCulture)
+                ruleEn &= " At the end of a round, each one in front of you adds " & eb & " to your hand's value." : ruleEl &= " Στο τέλος του γύρου, κάθε μία μπροστά σου προσθέτει " & eb & " στην αξία του χεριού σου."
+            End If
             cd("rule") = T(ruleEn.Trim(), ruleEl.Trim())
             cl.Add(cd)
         Next
@@ -509,7 +547,7 @@ Public Class GameDesign
         If ends.Count = 0 Then ends.Add("len(active()) <= 1")
         ' cards can knock players out: when only one is left the round (or game) is over, whatever else was chosen
         ' (otherwise a round can end with everybody out and nobody winning)
-        Dim canKnockOut = Cards.Any(Function(c) {"guess", "guessNumber", "compare", "outIfPlayed"}.Contains(c.Effect) OrElse
+        Dim canKnockOut = Cards.Any(Function(c) {"guess", "guessNumber", "compare", "compareHigh", "trap", "outIfPlayed"}.Contains(c.Effect) OrElse
                                         (c.Effect = "custom" AndAlso c.Ops IsNot Nothing AndAlso Json.Stringify(c.Ops, False).Contains("""eliminate"""))) OrElse
                           (RoundEndOps IsNot Nothing AndAlso Json.Stringify(RoundEndOps, False).Contains("""eliminate"""))
         If canKnockOut AndAlso Not ends.Contains("len(active()) <= 1") Then ends.Add("len(active()) <= 1")
@@ -532,6 +570,8 @@ Public Class GameDesign
             If FaceUpTwoPlayers > 0 Then rs.Add(Op("move", "from", "asideUp", "to", "deck", "pick", "all"))
             rs.Add(Op("revive"))
             If Uses("protect") Then rs.Add(Op("set", "pvar", "protected", "of", "players()", "value", False))
+            If Uses("betWinner") Then rs.Add(Op("set", "pvar", "betOn", "of", "players()", "value", Nothing))
+            If Uses("forceTarget") Then rs.Add(Op("set", "var", "forceTarget", "value", Nothing))
             If needPoints Then rs.Add(Op("set", "pvar", "points", "of", "players()", "value", 0.0))
             If usesDir Then rs.Add(Op("set", "var", "dir", "value", 1.0))
             rs.AddRange(deal)
@@ -544,6 +584,10 @@ Public Class GameDesign
                 If(needsReveal, revealHands, Nothing),
                 Op("add", "pvar", "tokens", "of", "ws", "value", 1.0),
                 Op("log", "text", T("{p:ws} wins the round!", "{p:ws} κερδίζει τον γύρο!")),
+                If(Uses("betWinner"), Op("forEach", "list", "players()", "as", "p", "do", Ops(
+                    Op("if", "cond", "p.betOn != null && contains(ws, p.betOn)", "then", Ops(
+                        Op("add", "pvar", "tokens", "of", "p", "value", 1.0),
+                        Op("log", "text", T("{p:p} bet on the winner: +1 token.", "{p:p} πόνταρε στον νικητή: +1 πόντος.")))))), Nothing),
                 Op("nextPlayer", "player", "first(ws) ?? next(me)")))
             g("round") = Json.NewObj("setup", rs, "end", endExpr, "after", after)
             Dim maxGoal = Math.Max(TokensToWin, If(TokensByPlayers.Count > 0, TokensByPlayers.Values.Max(), 0))
@@ -616,7 +660,9 @@ Public Class GameDesign
     End Function
 
     Private Function WinnerExpr(perPlayerPile As Boolean) As String
-        Dim handMax = "p => max(zone('hand', p), c => c.value) ?? -999"
+        Dim valueExpr = If(Cards.Any(Function(c) c.EndValue.HasValue), "c.endValue ?? c.value", "c.value")
+        Dim bonus = If(perPlayerPile AndAlso Cards.Any(Function(c) c.EndBonus <> 0), " + sum(zone('played', p), c => c.endBonus ?? 0)", "")
+        Dim handMax = "p => (max(zone('hand', p), c => " & valueExpr & ") ?? -999)" & bonus
         Dim tieBreak = If(perPlayerPile, "best(best(active(), " & handMax & "), p => sum(zone('played', p), c => c.value))", "best(active(), " & handMax & ")")
         Select Case Winner
             Case "lastStanding" : Return "len(active()) == 1 ? active() : " & tieBreak
@@ -638,6 +684,38 @@ Public Class GameDesign
         Dim keys = c.CountByPlayers.Keys.Select(Function(k) CInt(k)).Where(Function(k) k <= players).ToList()
         If keys.Count = 0 Then Return Math.Max(0, c.Count)
         Return c.CountByPlayers(keys.Max().ToString())
+    End Function
+
+    ''' <summary>Extra card events of the built-in effects: "onOut" (Constable) and "onChosen" (Assassin).</summary>
+    Private Function ExtraEvents(c As DesignCard, myId As String, ids As List(Of String), pile As String, perPlayerPile As Boolean, colours As List(Of String)) As Dictionary(Of String, Object)
+        Dim ev As New Dictionary(Of String, Object)
+        Select Case c.Effect
+            Case "tokenWhenOut"
+                ev("onOut") = Ops(Op("if", "cond", "card.zone == '" & pile & "'" & If(perPlayerPile, " && card.owner == me", ""), "then", Ops(
+                    Op("add", "pvar", "tokens", "value", 1.0),
+                    Op("log", "text", T("{p:me} is out but shows the " & c.NameEn & ": +1 token.", "{p:me} αποκλείεται αλλά δείχνει τον/την " & c.NameEn & ": +1 πόντος.")),
+                    Op("if", "cond", "me.tokens >= goal", "then", Ops(Op("win", "players", "[me]", "text", T("{p:me} has enough tokens and wins!", "{p:me} έχει αρκετούς πόντους και κερδίζει!")))))))
+            Case "trap"
+                ' which cards it answers: the names in trapFrom, else every card that guesses (guess / guessNumber)
+                Dim from = If(c.TrapFrom.Count > 0,
+                    c.TrapFrom.Select(Function(nm) Cards.FindIndex(Function(x) String.Equals(x.NameEn.Trim(), nm.Trim(), StringComparison.OrdinalIgnoreCase))).Where(Function(k) k >= 0).Select(Function(k) ids(k)).ToList(),
+                    Cards.Select(Function(x, k) Tuple.Create(x, k)).Where(Function(t) t.Item1.Effect = "guess" OrElse t.Item1.Effect = "guessNumber").Select(Function(t) ids(t.Item2)).ToList())
+                If from.Count = 0 Then Return ev
+                Dim chooserPile = Op("move", "from", "hand", "fromOf", "chooser", "to", pile, "pick", "all")
+                If perPlayerPile Then chooserPile("toOf") = "chooser"
+                Dim mine = Op("move", "cards", "[card]", "to", pile)
+                If perPlayerPile Then mine("toOf") = "me"
+                Dim drawBack = If(SetAside > 0,
+                    Op("if", "cond", "count('deck') > 0", "then", Ops(Op("move", "from", "deck", "to", "hand")), "else", Ops(Op("move", "from", "aside", "to", "hand"))),
+                    Op("move", "from", "deck", "to", "hand"))
+                ev("onChosen") = Ops(Op("if", "cond", "by != null && contains([" & String.Join(", ", from.Select(Function(x) Q(x))) & "], typeOf(by))", "then", Ops(
+                    Op("reveal", "cards", "[card]", "text", T("{p:me} reveals the " & c.NameEn & "!", "{p:me} αποκαλύπτει τον/την " & c.NameEn & "!")),
+                    Op("log", "text", T("{p:chooser} is out — the " & c.NameEn & " strikes.", "{p:chooser} αποκλείεται — χτυπά ο/η " & c.NameEn & ".")),
+                    chooserPile, Op("eliminate", "player", "chooser"),
+                    mine, drawBack,
+                    Op("cancel"))))
+        End Select
+        Return ev
     End Function
 
     Private Function EffectOps(c As DesignCard, myId As String, ids As List(Of String), pile As String, perPlayerPile As Boolean, colours As List(Of String)) As List(Of Object)
@@ -706,6 +784,70 @@ Public Class GameDesign
                         Op("if", "cond", "a > b", "then", Ops(Op("log", "text", T("{p:target} is out.", "{p:target} αποκλείεται.")), toPile("target"), Op("eliminate", "player", "target"))),
                         Op("if", "cond", "b > a", "then", Ops(Op("log", "text", T("{p:me} is out.", "{p:me} αποκλείεται.")), toPile("me"), Op("eliminate", "player", "me"))),
                         Op("if", "cond", "a == b", "then", Ops(Op("log", "text", T("A tie — nothing happens.", "Ισοπαλία — τίποτα.")))))))
+            Case "compareHigh"
+                Return Ops(pick(T("Compare hands with whom?", "Σύγκριση με ποιον;"), ""),
+                    Op("if", "cond", "target != null", "then", Ops(
+                        Op("reveal", "cards", "concat(zone('hand', me), zone('hand', target))", "to", "[me, target]", "text", T("{p:me} vs {p:target}", "{p:me} vs {p:target}")),
+                        Op("let", "name", "a", "value", "max(zone('hand', me), x => x.value) ?? -999"),
+                        Op("let", "name", "b", "value", "max(zone('hand', target), x => x.value) ?? -999"),
+                        Op("if", "cond", "a < b", "then", Ops(Op("log", "text", T("{p:target} has the higher card and is out.", "{p:target} έχει τη μεγαλύτερη κάρτα και αποκλείεται.")), toPile("target"), Op("eliminate", "player", "target"))),
+                        Op("if", "cond", "b < a", "then", Ops(Op("log", "text", T("{p:me} has the higher card and is out.", "{p:me} έχει τη μεγαλύτερη κάρτα και αποκλείεται.")), toPile("me"), Op("eliminate", "player", "me"))),
+                        Op("if", "cond", "a == b", "then", Ops(Op("log", "text", T("A tie — nothing happens.", "Ισοπαλία — τίποτα.")))))))
+            Case "guessToken"
+                Dim nums = Cards.Select(Function(x) x.Value).Distinct().OrderBy(Function(v) v).ToList()
+                Dim drawBack = If(SetAside > 0,
+                    Op("if", "cond", "count('deck') > 0", "then", Ops(Op("move", "from", "deck", "to", "hand", "toOf", "target")),
+                       "else", Ops(Op("move", "from", "aside", "to", "hand", "toOf", "target"))),
+                    Op("move", "from", "deck", "to", "hand", "toOf", "target"))
+                Dim mv = Op("move", "from", "hand", "fromOf", "target", "to", pile, "pick", "all", "as", "gone")
+                If perPlayerPile Then mv("toOf") = "target"
+                Return Ops(pick(T(nm & ": choose a player", nm & ": διάλεξε παίκτη"), "count('hand', p) > 0"),
+                    Op("if", "cond", "target != null", "then", Ops(
+                        Op("choose", "kind", "value", "list", "[" & String.Join(", ", nums) & "]", "as", "guess", "prompt", T("Name a number", "Πες έναν αριθμό")),
+                        Op("log", "text", T("{p:me} names {guess} for {p:target}", "{p:me} λέει {guess} για τον {p:target}")),
+                        Op("if", "cond", "any(zone('hand', target), x => x.value == guess)",
+                           "then", Ops(
+                               Op("add", "pvar", "tokens", "value", 1.0),
+                               Op("log", "text", T("Right! {p:me} gains a token.", "Σωστά! {p:me} κερδίζει ένα πόντο αγάπης.")),
+                               Op("if", "cond", "me.tokens >= goal", "then", Ops(Op("win", "players", "[me]", "text", T("{p:me} has enough tokens and wins!", "{p:me} έχει αρκετούς πόντους και κερδίζει!")))),
+                               Op("choose", "player", "target", "kind", "option", "as", "redraw", "prompt", T("Discard your card and draw a new one?", "Πετάς την κάρτα σου και τραβάς νέα;"),
+                                  "bot", "it == 'keep' ? 1 : 0",
+                                  "options", New List(Of Object) From {
+                                      Json.NewObj("id", "keep", "label", T("Keep my card", "Κρατάω την κάρτα")),
+                                      Json.NewObj("id", "new", "label", T("Discard and draw", "Πετάω και τραβάω"), "do", Ops(
+                                          mv, Op("log", "text", T("{p:target} discards {c:gone}", "{p:target} πετάει {c:gone}")),
+                                          Op("if", "cond", "any(gone, x => x.outIfPlayed)", "then", Ops(Op("eliminate", "player", "target")), "else", Ops(drawBack))))})),
+                           "else", Ops(Op("log", "text", T("Wrong guess.", "Λάθος.")))))))
+            Case "forceTarget"
+                Return Ops(Op("choose", "kind", "player", "list", "active()", "as", "target", "prompt", T(nm & ": choose a player (also you)", nm & ": διάλεξε παίκτη (και εσύ)")),
+                           Op("set", "var", "forceTarget", "value", "target"),
+                           Op("log", "text", T("{p:me} chooses {p:target}: the next card that chooses players must choose them.", "{p:me} διαλέγει {p:target}: η επόμενη κάρτα που διαλέγει παίκτες πρέπει να τον διαλέξει.")))
+            Case "peekUpTo"
+                Return Ops(Op("choose", "kind", "players", "list", "filter(" & targets & ", p => count('hand', p) > 0)", "min", 1.0, "max", CDbl(n), "as", "looked",
+                              "prompt", T("Look at the hands of up to " & n & " player(s)", "Δες τα χέρια έως " & n & " παικτών")),
+                           Op("forEach", "list", "looked ?? []", "as", "t", "do", Ops(
+                               Op("reveal", "cards", "zone('hand', t)", "to", "[me]", "text", T("{p:t}'s hand", "Το χέρι του {p:t}")),
+                               Op("log", "text", T("{p:me} looks at {p:t}'s hand", "{p:me} κοιτάζει το χέρι του {p:t}")))))
+            Case "switchTwo"
+                Return Ops(Op("choose", "kind", "players", "list", "active()", "min", 2.0, "max", 2.0, "as", "two",
+                              "prompt", T("Choose 2 players who switch hands (you may choose yourself)", "Διάλεξε 2 παίκτες που αλλάζουν χέρια (και εσύ)")),
+                           Op("if", "cond", "two != null && len(two) == 2", "then", Ops(
+                               Op("let", "name", "h1", "value", "zone('hand', two[0])"), Op("let", "name", "h2", "value", "zone('hand', two[1])"),
+                               Op("move", "cards", "h1", "to", "hand", "toOf", "two[1]"), Op("move", "cards", "h2", "to", "hand", "toOf", "two[0]"),
+                               Op("log", "text", T("{p:two} switch hands.", "{p:two} αλλάζουν χέρια.")),
+                               Op("choose", "kind", "player", "list", "two", "as", "lookAt", "optional", True, "anyone", True,
+                                  "prompt", T("Look at one of their hands?", "Θέλεις να δεις ένα από τα χέρια;")),
+                               Op("if", "cond", "lookAt != null", "then", Ops(Op("reveal", "cards", "zone('hand', lookAt)", "to", "[me]", "text", T("{p:lookAt}'s hand", "Το χέρι του {p:lookAt}"))))),
+                              "else", Ops(Op("log", "text", T("Not enough players can be chosen — no effect.", "Δεν μπορούν να επιλεγούν αρκετοί παίκτες — καμία επίδραση.")))))
+            Case "betWinner"
+                Return Ops(pick(T(nm & ": who will win this round?", nm & ": ποιος θα κερδίσει τον γύρο;"), ""),
+                    Op("if", "cond", "target != null", "then", Ops(
+                        Op("set", "pvar", "betOn", "value", "target"),
+                        Op("log", "text", T("{p:me} bets that {p:target} wins the round.", "{p:me} ποντάρει ότι ο {p:target} κερδίζει τον γύρο.")))))
+            Case "tokenWhenOut"
+                Return Ops(Op("log", "text", T(nm & " stays in front of {p:me}.", "Ο/Η " & nm & " μένει μπροστά στον {p:me}.")))
+            Case "trap"
+                Return New List(Of Object) ' it works from the hand (onChosen), not when played
             Case "protect"
                 Return Ops(Op("set", "pvar", "protected", "value", True))
             Case "discardDraw"
@@ -832,6 +974,9 @@ Public Class GameDesign
                 what = Effect(c.Effect).TextEn.Replace("{n}", c.N.ToString()).Replace("{v}", c.Value.ToString())
             End If
             sb.Append("- " & c.NameEn & If(c.CountByPlayers.Count > 0, ": " & cnt, " ×" & cnt) & ", number " & c.Value & ": " & what.TrimEnd("."c) & ".")
+            If c.EndValue.HasValue Then sb.Append(" When hands are compared at the end of a round it counts as " & c.EndValue.Value.ToString(Globalization.CultureInfo.InvariantCulture) & ".")
+            If c.EndBonus <> 0 Then sb.Append(" At the end of a round, each copy in front of a player adds " & c.EndBonus.ToString(Globalization.CultureInfo.InvariantCulture) & " to the value of that player's hand.")
+            If c.Effect = "trap" AndAlso c.TrapFrom.Count > 0 Then sb.Append(" It answers: " & String.Join(", ", c.TrapFrom) & ".")
             If c.MustPlayWith.Count > 0 Then sb.Append(" If you ever have this card and " & String.Join(" or ", c.MustPlayWith) & " in your hand, you must discard (play) this card.")
             sb.AppendLine()
         Next

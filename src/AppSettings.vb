@@ -33,6 +33,8 @@ Public Class AppSettings
     Public Property CheckUpdates As Boolean = True
     ' when the rulebook is unclear: True = the Studio asks (when someone is there), False = the AI decides and goes on
     Public Property AskWhenUnclear As Boolean = True
+    ''' <summary>"online": the rule-by-rule check and the rule tests are done by the online AI (an independent checker); "same" = the main AI.</summary>
+    Public Property CheckAi As String = "same"
     ''' <summary>Smaller AI working memory and no guessing ahead: turned on after the Studio closed by itself while the AI used the graphics card.</summary>
     Public Property AiSafeMemory As Boolean
     ''' <summary>"online": the rules are written and fixed by the online AI (its key below), everything else by the main AI.</summary>
@@ -163,6 +165,7 @@ Public Class AppSettings
                 s.FirstRunDone = Bool(d, "firstRunDone", False)
                 s.CheckUpdates = Bool(d, "checkUpdates", True)
                 s.AskWhenUnclear = Bool(d, "askWhenUnclear", True)
+                s.CheckAi = Json.Str(d, "checkAi", "same")
                 s.AiSafeMemory = Bool(d, "aiSafeMemory", False)
                 s.RulesAi = Json.Str(d, "rulesAi", "same")
                 s.AppUpdates = Json.Str(d, "appUpdates", "off") : s.UpdRepo = Json.Str(d, "updRepo") : s.UpdTokenProtected = Json.Str(d, "updToken")
@@ -189,7 +192,7 @@ Public Class AppSettings
                             "ollamaUrl", OllamaUrl, "ollamaModel", OllamaModel, "ollamaContext", CDbl(OllamaContext),
                             "onlineProvider", OnlineProvider, "onlineUrl", OnlineUrl, "onlineModel", OnlineModel, "onlineKey", OnlineKeyProtected,
                             "lastProject", LastProject, "playtestPort", CDbl(PlaytestPort), "advanced", Advanced, "firstRunDone", FirstRunDone,
-                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "aiSafeMemory", AiSafeMemory, "rulesAi", RulesAi, "appUpdates", AppUpdates, "updRepo", UpdRepo, "updToken", UpdTokenProtected,
+                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "checkAi", CheckAi, "aiSafeMemory", AiSafeMemory, "rulesAi", RulesAi, "appUpdates", AppUpdates, "updRepo", UpdRepo, "updToken", UpdTokenProtected,
                             "updSsh", UpdSsh, "updPort", CDbl(UpdPort), "updDir", UpdDir, "updUrl", UpdUrl, "updAuto", UpdAuto, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
         File.WriteAllText(FilePath, Json.Stringify(d))
     End Sub

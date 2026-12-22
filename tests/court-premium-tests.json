@@ -1,0 +1,13 @@
+[
+ {"id":"dq","kind":"scenario","players":5,"turn":0,"give":{"0":{"hand":["c10_dowager_queen","c8_princess"]},"1":{"hand":["c1_guard"]}},"play":"c10_dowager_queen","target":1,"expect":"!contains(active(), seat) && contains(active(), target)"},
+ {"id":"bishop","kind":"scenario","players":5,"turn":0,"give":{"0":{"hand":["c9_bishop","c1_guard"]},"1":{"hand":["c2_priest"]}},"play":"c9_bishop","target":1,"choose":"2","expect":"pv(seat,'tokens') == 1"},
+ {"id":"assassin","kind":"scenario","players":5,"turn":0,"give":{"0":{"hand":["c1_guard","c2_priest"]},"1":{"hand":["c17_assassin"]}},"play":"c1_guard","target":1,"choose":"5","expect":"!contains(active(), seat) && contains(active(), target)"},
+ {"id":"syc","kind":"scenario","players":5,"turn":0,"give":{"0":{"hand":["c13_sycophant","c2_priest"]}},"play":"c13_sycophant","target":2,"expect":"forceTarget == 2"},
+ {"id":"jester","kind":"scenario","players":5,"turn":0,"give":{"0":{"hand":["c16_jester","c2_priest"]}},"play":"c16_jester","target":3,"expect":"pv(seat,'betOn') == 3"},
+ {"id":"cards2","kind":"setup","players":2,"expect":"cardCount == 16 && count('asideUp') == 3"},
+ {"id":"cards5","kind":"setup","players":5,"expect":"cardCount == 32"},
+ {"id":"constable","rule":"a Constable token happens sometimes","kind":"sometimes","players":5,"expect":"logged('shows the Constable') > 0"},
+ {"id":"jesterwin","rule":"a Jester bet pays sometimes","kind":"sometimes","players":5,"expect":"logged('bet on the winner') > 0"},
+ {"id":"assassin2","rule":"the Assassin strikes sometimes","kind":"sometimes","players":5,"expect":"logged('Assassin strikes') > 0"},
+ {"id":"onewin","kind":"end","expect":"len(winners) >= 1"}
+]

@@ -132,11 +132,21 @@ and downloads it from Hugging Face into `models\`:
 - **Card scenario tests**: every special card is also tested in an exact situation (cards given, card played, result
   checked), and some test players go for what was tried least.
 - **This rule is wrong…** (game menu): reports from play land on the Home screen with **Fix this**.
-- **Help → Benchmark the AI**: 8 known games built and scored overnight — see where your AI goes wrong.
+- **Help → Benchmark the AI**: 9 known games (and your reference games) built and scored overnight — see where your AI goes wrong.
 - **A rule that keeps failing**: after two fix rounds the Studio asks you, with what the AI found and the 📖 page:
   fix it like this, the check is wrong, or leave it.
 - **A separate AI for the rules** (Settings → AI): the built-in AI reads the rulebook and pictures, and an online AI
   (your key) writes and fixes the rules — a few cents per game for much better rules.
+- **📋 Numbered rule list and Rules review**: the rulebook is cut into numbered single rules (R1, R2, …). Each rule is
+  checked on its own against the game, gets its own rule tests (special cases become exact-situation tests), and the
+  Rules review screen shows every rule next to what the game does: ✔ done and tested, ⚠ not tested, ✖ missing,
+  different or failing. Tick *Right* or write a correction, and **Fix** changes only those rules.
+- **An independent checker** (Settings → AI): the rule tests are written by an AI that does not see how the game was
+  made (the online AI, if you tick it) — so a mistake in the rules is not "tested" as right.
+- **Card pictures against the rulebook**: where the printed cards disagree with the rulebook (an older edition), or a
+  reference card shows copies the rulebook does not give, you are asked which one is right.
+- **⭐ Keep as a reference game** (Rules review): an approved game becomes a benchmark game, an example for similar games
+  and learned card rules.
 - **🩺 Health check**: one click (and automatically after every build) checks rules, test games, rulebook, pictures, app and publishing.
 - **🖨 Print-and-play** PDF of all cards (with backs and cut marks), the board and the rules.
 - **🌐 Web version**: the game as a website (GitHub Pages or your server) — plays on iPhone and PC browsers too.

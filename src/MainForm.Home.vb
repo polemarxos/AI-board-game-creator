@@ -25,7 +25,7 @@ Partial Public Class MainForm
     Private hProgRow As Control
     Private hDiffPanel As FlowLayoutPanel
     Private hDiffRow As Control
-    Private hReport, hCards, hQueue, hPublish, hHealth, hPrint, hWeb As Button
+    Private hReport, hCards, hQueue, hPublish, hHealth, hPrint, hWeb, hRulesRev As Button
     Private hAskUnclear As CheckBox
     Private hTable As ComboBox
     Private hTableBusy As Boolean
@@ -125,7 +125,9 @@ Partial Public Class MainForm
         hTable = New ComboBox() With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = 220, .Margin = New Padding(3, 12, 3, 3)}
         hTable.Items.AddRange({"Table: the game's colours", "Table: green felt", "Table: wood", "Table: dark", "Table: blue"})
         AddHandler hTable.SelectedIndexChanged, Sub() TableChanged()
-        Dim r4b = Row(New Label() With {.Width = 36}, hPrint, hWeb, hPublish, New Label() With {.Width = 16}, hTable)
+        hRulesRev = New Button() With {.Text = "📋 Rules review", .Size = New Size(170, 46), .FlatStyle = FlatStyle.System}
+        AddHandler hRulesRev.Click, Sub() HomeRulesReview()
+        Dim r4b = Row(New Label() With {.Width = 36}, hRulesRev, hPrint, hWeb, hPublish, New Label() With {.Width = 16}, hTable)
         hDiffPanel = New FlowLayoutPanel() With {.AutoSize = True, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .Margin = New Padding(40, 0, 3, 6)}
         hDiffRow = Row(hDiffPanel)
         hDiffRow.Visible = False
@@ -171,6 +173,7 @@ Partial Public Class MainForm
         tips.SetToolTip(hHealth, "Checks the whole game: rules, test games, pictures, the app, the signing key, publishing.")
         tips.SetToolTip(hCards, "Every card with its picture, text and what the game makes it do — correct them here.")
         tips.SetToolTip(hReport, "What the computer test games showed: who wins, how long games take, cards that are never played.")
+        tips.SetToolTip(hRulesRev, "Every numbered rule of the rulebook next to what the game does, with its check and tests. Tick what is right, correct what is not.")
         tips.SetToolTip(hPrint, "A PDF with every card at real size, cut marks and backs — to print and play at the table.")
         tips.SetToolTip(hWeb, "Publishes the game as a website that also plays on iPhone and iPad.")
         tips.SetToolTip(hPublish, "Sends the newest app to your GitHub or server; phones with the app see 'A new version is available'.")
@@ -235,6 +238,7 @@ Partial Public Class MainForm
         hPublish.Visible = S.AppUpdates <> "off"
         hPublish.Enabled = has AndAlso Not busy AndAlso LatestApk() IsNot Nothing
         Dim ready = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, ""))
+        hRulesRev.Enabled = ready AndAlso File.Exists(Path.Combine(If(proj?.Folder, ""), "autobuild", "rule-ledger.json"))
         hHealth.Enabled = ready : hPrint.Enabled = ready : hWeb.Enabled = ready : hTable.Enabled = ready
         If ready Then
             hTableBusy = True
@@ -386,6 +390,14 @@ Partial Public Class MainForm
                 ab.RulesEngine = New OnlineEngine(S)
             Catch ex As Exception
                 Log("⚠ The online AI for the rules could not start (" & ex.Message & "): the main AI writes them.")
+            End Try
+        End If
+        ' an independent checker: the online AI checks the rules one by one and writes the tests (it did not write the rules)
+        If S.CheckAi = "online" AndAlso S.OnlineKey <> "" AndAlso Not (S.AiMode = "online") AndAlso ab.RulesEngine Is Nothing Then
+            Try
+                ab.CheckEngine = New OnlineEngine(S)
+            Catch ex As Exception
+                Log("⚠ The online AI for checking could not start (" & ex.Message & "): the main AI checks.")
             End Try
         End If
         ab.Progress = Sub(f, what)
@@ -569,7 +581,8 @@ Partial Public Class MainForm
         hResult.Text = If(ab.Success, "✔ Done! Computer players finished all the test games without problems.", "Done, but some test problems remain — see the log. Press 'Continue where it stopped' for more fix rounds.") &
                        If(Not String.IsNullOrEmpty(ab.ApkPath), "  The app is ready — press 📱 Send to my phone.", "  Press ▶ Play it on this PC.") &
                        If(ab.RuleDifferences.Count > 0, vbCrLf & "⚠ " & ab.RuleDifferences.Count & " rule(s) may differ from the rulebook — see the list below.", "") &
-                       If(ab.PlayWarnings.Count > 0, vbCrLf & "📊 The play-test report found " & ab.PlayWarnings.Count & " thing(s) worth a look.", "")
+                       If(ab.PlayWarnings.Count > 0, vbCrLf & "📊 The play-test report found " & ab.PlayWarnings.Count & " thing(s) worth a look.", "") &
+                       If(ab.CoverageSummary() <> "", vbCrLf & "📋 " & ab.CoverageSummary() & " — see 📋 Rules review.", "")
         hResult.ForeColor = If(ab.Success AndAlso ab.RuleDifferences.Count = 0, Color.SeaGreen, Color.DarkOrange)
         If ab.Health IsNot Nothing Then
             hResult.Text &= vbCrLf & HealthSummary(ab.Health)

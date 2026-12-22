@@ -1,0 +1,1681 @@
+{
+ "format": "bgs-1",
+ "id": "court_premium",
+ "title": {
+  "en": "Court Premium (2–8 players)",
+  "el": "Αυλή Premium (2–8 παίκτες)"
+ },
+ "players": {
+  "min": 2,
+  "max": 8
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#20263a",
+  "accent": "#e3b04b",
+  "cardRatio": 1.4
+ },
+ "designedWith": "Board Game Studio – Game Maker",
+ "playerVars": {
+  "protected": {
+   "start": false,
+   "label": {
+    "en": "Protected",
+    "el": "Προστατευμένος"
+   },
+   "icon": "🛡",
+   "flag": true
+  },
+  "tokens": {
+   "start": 0,
+   "label": {
+    "en": "Rounds won",
+    "el": "Νίκες γύρων"
+   },
+   "icon": "🏆"
+  },
+  "betOn": {
+   "start": null,
+   "hidden": true
+  }
+ },
+ "vars": {
+  "goal": {
+   "start": 4,
+   "label": {
+    "en": "Rounds to win",
+    "el": "Γύροι για νίκη"
+   },
+   "show": true
+  },
+  "asideUpCount": {
+   "start": 0,
+   "hidden": true
+  },
+  "forceTarget": {
+   "start": null,
+   "hidden": true
+  },
+  "rt": {
+   "start": 0,
+   "hidden": true
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "played",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Played",
+    "el": "Παιγμένες"
+   }
+  },
+  {
+   "id": "discard",
+   "scope": "shared",
+   "show": "all",
+   "layout": "pile",
+   "hidden": true
+  },
+  {
+   "id": "aside",
+   "scope": "shared",
+   "show": "count",
+   "label": {
+    "en": "Set aside",
+    "el": "Στην άκρη"
+   }
+  },
+  {
+   "id": "asideUp",
+   "scope": "shared",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Set aside (face up)",
+    "el": "Στην άκρη (ανοιχτές)"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  }
+ ],
+ "startZone": "deck",
+ "cards": [
+  {
+   "id": "c1_guard",
+   "name": {
+    "en": "Guard",
+    "el": "Φρουρός"
+   },
+   "count": {
+    "5": 8,
+    "default": 5,
+    "6": 8,
+    "7": 8,
+    "8": 8
+   },
+   "props": {
+    "value": 1
+   },
+   "text": {
+    "en": "Choose a player and name a number (other than 1). If that player has that number in their hand, that player is knocked out of the round.",
+    "el": "Διάλεξε παίκτη και πες έναν αριθμό (όχι το 1). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται από τον γύρο."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Guard: choose a player",
+      "el": "Guard: διάλεξε παίκτη"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "choose",
+       "kind": "value",
+       "list": "[0, 2, 3, 4, 5, 6, 7, 8, 9]",
+       "as": "guess",
+       "prompt": {
+        "en": "Name a number",
+        "el": "Πες έναν αριθμό"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} names {guess} for {p:target}",
+        "el": "{p:me} λέει {guess} για τον {p:target}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "any(zone('hand', target), x => x.value == guess)",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Correct! {p:target} is out.",
+          "el": "Σωστά! {p:target} αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "target",
+         "to": "played",
+         "pick": "all",
+         "toOf": "target"
+        },
+        {
+         "op": "eliminate",
+         "player": "target"
+        }
+       ],
+       "else": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Wrong guess.",
+          "el": "Λάθος."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Choose a player and name a number (other than 1). If that player has that number in their hand, that player is knocked out of the round. Worth 1 at the end of a round.",
+    "el": "Διάλεξε παίκτη και πες έναν αριθμό (όχι το 1). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται από τον γύρο. Αξία 1 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c2_priest",
+   "name": {
+    "en": "Priest",
+    "el": "Ιερέας"
+   },
+   "count": 2,
+   "props": {
+    "value": 2
+   },
+   "text": {
+    "en": "Look at another player's hand.",
+    "el": "Δες το χέρι ενός άλλου παίκτη."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(filter(others(), p => !p.protected), p => count('hand', p) > 0)",
+     "as": "target",
+     "prompt": {
+      "en": "Look at whose hand?",
+      "el": "Ποιανού το χέρι θα δεις;"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "zone('hand', target)",
+       "to": "[me]",
+       "text": {
+        "en": "{p:target}'s hand",
+        "el": "Το χέρι του {p:target}"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} looks at {p:target}'s hand",
+        "el": "{p:me} κοιτάζει το χέρι του {p:target}"
+       }
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Look at another player's hand. Worth 2 at the end of a round.",
+    "el": "Δες το χέρι ενός άλλου παίκτη. Αξία 2 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c3_baron",
+   "name": {
+    "en": "Baron",
+    "el": "Βαρόνος"
+   },
+   "count": 2,
+   "props": {
+    "value": 3
+   },
+   "text": {
+    "en": "Compare hands with another player. The lower value is out.",
+    "el": "Σύγκρινε χέρια με άλλον παίκτη. Η μικρότερη αξία αποκλείεται."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Compare hands with whom?",
+      "el": "Σύγκριση με ποιον;"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "concat(zone('hand', me), zone('hand', target))",
+       "to": "[me, target]",
+       "text": {
+        "en": "{p:me} vs {p:target}",
+        "el": "{p:me} vs {p:target}"
+       }
+      },
+      {
+       "op": "let",
+       "name": "a",
+       "value": "max(zone('hand', me), x => x.value) ?? -999"
+      },
+      {
+       "op": "let",
+       "name": "b",
+       "value": "max(zone('hand', target), x => x.value) ?? -999"
+      },
+      {
+       "op": "if",
+       "cond": "a > b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:target} is out.",
+          "el": "{p:target} αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "target",
+         "to": "played",
+         "pick": "all",
+         "toOf": "target"
+        },
+        {
+         "op": "eliminate",
+         "player": "target"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "b > a",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} is out.",
+          "el": "{p:me} αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "me",
+         "to": "played",
+         "pick": "all",
+         "toOf": "me"
+        },
+        {
+         "op": "eliminate",
+         "player": "me"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "a == b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "A tie — nothing happens.",
+          "el": "Ισοπαλία — τίποτα."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Compare hands with another player. The lower value is out. Worth 3 at the end of a round.",
+    "el": "Σύγκρινε χέρια με άλλον παίκτη. Η μικρότερη αξία αποκλείεται. Αξία 3 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c4_handmaid",
+   "name": {
+    "en": "Handmaid",
+    "el": "Υπηρέτρια"
+   },
+   "count": 2,
+   "props": {
+    "value": 4
+   },
+   "text": {
+    "en": "Until your next turn, other players' cards cannot choose you.",
+    "el": "Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν."
+   },
+   "onPlay": [
+    {
+     "op": "set",
+     "pvar": "protected",
+     "value": true
+    }
+   ],
+   "rule": {
+    "en": "Until your next turn, other players' cards cannot choose you. Worth 4 at the end of a round.",
+    "el": "Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν. Αξία 4 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c5_prince",
+   "name": {
+    "en": "Prince",
+    "el": "Πρίγκιπας"
+   },
+   "count": 2,
+   "props": {
+    "value": 5
+   },
+   "text": {
+    "en": "Choose one player still in the round (also you). They discard their hand without its effect (a discarded Princess-type card still knocks them out) and draw a new card (the set-aside card if the deck is empty).",
+    "el": "Διάλεξε παίκτη που είναι στον γύρο (και εσένα). Πετάει το χέρι του χωρίς το αποτέλεσμά του (μια κάρτα που αποκλείει όταν πεταχτεί, τον αποκλείει) και τραβάει νέα κάρτα (την παραμερισμένη αν τελείωσε η τράπουλα)."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(active(), p => p == me || !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Who discards their hand?",
+      "el": "Ποιος πετάει το χέρι του;"
+     }
+    },
+    {
+     "op": "move",
+     "from": "hand",
+     "fromOf": "target",
+     "to": "played",
+     "pick": "all",
+     "as": "gone",
+     "toOf": "target"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:target} discards {c:gone}",
+      "el": "{p:target} πετάει {c:gone}"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "any(gone, x => x.outIfPlayed)",
+     "then": [
+      {
+       "op": "eliminate",
+       "player": "target"
+      }
+     ],
+     "else": [
+      {
+       "op": "if",
+       "cond": "count('deck') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "deck",
+         "to": "hand",
+         "toOf": "target"
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "from": "aside",
+         "to": "hand",
+         "toOf": "target"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Choose one player still in the round (also you). They discard their hand without its effect (a discarded Princess-type card still knocks them out) and draw a new card (the set-aside card if the deck is empty). Worth 5 at the end of a round.",
+    "el": "Διάλεξε παίκτη που είναι στον γύρο (και εσένα). Πετάει το χέρι του χωρίς το αποτέλεσμά του (μια κάρτα που αποκλείει όταν πεταχτεί, τον αποκλείει) και τραβάει νέα κάρτα (την παραμερισμένη αν τελείωσε η τράπουλα). Αξία 5 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c6_king",
+   "name": {
+    "en": "King",
+    "el": "Βασιλιάς"
+   },
+   "count": 1,
+   "props": {
+    "value": 6
+   },
+   "text": {
+    "en": "Trade the card(s) in your hand with another player still in the round.",
+    "el": "Αντάλλαξε το χέρι σου με άλλον παίκτη που είναι ακόμα στον γύρο."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Swap hands with whom?",
+      "el": "Ανταλλαγή με ποιον;"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "let",
+       "name": "mine",
+       "value": "zone('hand', me)"
+      },
+      {
+       "op": "let",
+       "name": "theirs",
+       "value": "zone('hand', target)"
+      },
+      {
+       "op": "move",
+       "cards": "mine",
+       "to": "hand",
+       "toOf": "target"
+      },
+      {
+       "op": "move",
+       "cards": "theirs",
+       "to": "hand",
+       "toOf": "me"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} swaps hands with {p:target}",
+        "el": "{p:me} ανταλλάσσει χέρι με {p:target}"
+       }
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Trade the card(s) in your hand with another player still in the round. Worth 6 at the end of a round.",
+    "el": "Αντάλλαξε το χέρι σου με άλλον παίκτη που είναι ακόμα στον γύρο. Αξία 6 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c7_countess",
+   "name": {
+    "en": "Countess",
+    "el": "Κόμισσα"
+   },
+   "count": 1,
+   "props": {
+    "value": 7
+   },
+   "rule": {
+    "en": "No effect when played. You must play it if you also hold: King or Prince. Worth 7 at the end of a round.",
+    "el": "Κανένα αποτέλεσμα όταν παίζεται. Πρέπει να την παίξεις αν έχεις και: Βασιλιάς ή Πρίγκιπας. Αξία 7 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c8_princess",
+   "name": {
+    "en": "Princess",
+    "el": "Πριγκίπισσα"
+   },
+   "count": 1,
+   "props": {
+    "value": 8,
+    "outIfPlayed": true,
+    "endValue": 9.5
+   },
+   "text": {
+    "en": "If you discard this card — no matter how or why, also because of another card — you are knocked out of the round (the rest of that other card's effect does not happen).",
+    "el": "Αν πετάξεις αυτή την κάρτα — με οποιονδήποτε τρόπο, και λόγω άλλης κάρτας — αποκλείεσαι από τον γύρο (το υπόλοιπο της άλλης κάρτας δεν γίνεται)."
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} is out!",
+      "el": "{p:me} αποκλείεται!"
+     }
+    },
+    {
+     "op": "move",
+     "from": "hand",
+     "fromOf": "me",
+     "to": "played",
+     "pick": "all",
+     "toOf": "me"
+    },
+    {
+     "op": "eliminate",
+     "player": "me"
+    }
+   ],
+   "rule": {
+    "en": "If you discard this card — no matter how or why, also because of another card — you are knocked out of the round (the rest of that other card's effect does not happen). When hands are compared at the end of a round it counts as 9.5.",
+    "el": "Αν πετάξεις αυτή την κάρτα — με οποιονδήποτε τρόπο, και λόγω άλλης κάρτας — αποκλείεσαι από τον γύρο (το υπόλοιπο της άλλης κάρτας δεν γίνεται). Στη σύγκριση στο τέλος του γύρου μετράει ως 9.5."
+   }
+  },
+  {
+   "id": "c9_bishop",
+   "name": {
+    "en": "Bishop",
+    "el": "Επίσκοπος"
+   },
+   "count": {
+    "5": 1,
+    "default": 0,
+    "6": 1,
+    "7": 1,
+    "8": 1
+   },
+   "props": {
+    "value": 9
+   },
+   "text": {
+    "en": "Choose a player and name a number. If that player has it, you gain a token (enough tokens: you win at once), and that player may discard their card and draw a new one.",
+    "el": "Διάλεξε παίκτη και πες αριθμό. Αν τον έχει, κερδίζεις πόντο (με αρκετούς κερδίζεις αμέσως) και εκείνος μπορεί να πετάξει την κάρτα του και να τραβήξει νέα."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(filter(others(), p => !p.protected), p => count('hand', p) > 0)",
+     "as": "target",
+     "prompt": {
+      "en": "Bishop: choose a player",
+      "el": "Bishop: διάλεξε παίκτη"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "choose",
+       "kind": "value",
+       "list": "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]",
+       "as": "guess",
+       "prompt": {
+        "en": "Name a number",
+        "el": "Πες έναν αριθμό"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} names {guess} for {p:target}",
+        "el": "{p:me} λέει {guess} για τον {p:target}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "any(zone('hand', target), x => x.value == guess)",
+       "then": [
+        {
+         "op": "add",
+         "pvar": "tokens",
+         "value": 1
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "Right! {p:me} gains a token.",
+          "el": "Σωστά! {p:me} κερδίζει ένα πόντο αγάπης."
+         }
+        },
+        {
+         "op": "if",
+         "cond": "me.tokens >= goal",
+         "then": [
+          {
+           "op": "win",
+           "players": "[me]",
+           "text": {
+            "en": "{p:me} has enough tokens and wins!",
+            "el": "{p:me} έχει αρκετούς πόντους και κερδίζει!"
+           }
+          }
+         ]
+        },
+        {
+         "op": "choose",
+         "player": "target",
+         "kind": "option",
+         "as": "redraw",
+         "prompt": {
+          "en": "Discard your card and draw a new one?",
+          "el": "Πετάς την κάρτα σου και τραβάς νέα;"
+         },
+         "bot": "it == 'keep' ? 1 : 0",
+         "options": [
+          {
+           "id": "keep",
+           "label": {
+            "en": "Keep my card",
+            "el": "Κρατάω την κάρτα"
+           }
+          },
+          {
+           "id": "new",
+           "label": {
+            "en": "Discard and draw",
+            "el": "Πετάω και τραβάω"
+           },
+           "do": [
+            {
+             "op": "move",
+             "from": "hand",
+             "fromOf": "target",
+             "to": "played",
+             "pick": "all",
+             "as": "gone",
+             "toOf": "target"
+            },
+            {
+             "op": "log",
+             "text": {
+              "en": "{p:target} discards {c:gone}",
+              "el": "{p:target} πετάει {c:gone}"
+             }
+            },
+            {
+             "op": "if",
+             "cond": "any(gone, x => x.outIfPlayed)",
+             "then": [
+              {
+               "op": "eliminate",
+               "player": "target"
+              }
+             ],
+             "else": [
+              {
+               "op": "if",
+               "cond": "count('deck') > 0",
+               "then": [
+                {
+                 "op": "move",
+                 "from": "deck",
+                 "to": "hand",
+                 "toOf": "target"
+                }
+               ],
+               "else": [
+                {
+                 "op": "move",
+                 "from": "aside",
+                 "to": "hand",
+                 "toOf": "target"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "else": [
+        {
+         "op": "log",
+         "text": {
+          "en": "Wrong guess.",
+          "el": "Λάθος."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Choose a player and name a number. If that player has it, you gain a token (enough tokens: you win at once), and that player may discard their card and draw a new one. Worth 9 at the end of a round.",
+    "el": "Διάλεξε παίκτη και πες αριθμό. Αν τον έχει, κερδίζεις πόντο (με αρκετούς κερδίζεις αμέσως) και εκείνος μπορεί να πετάξει την κάρτα του και να τραβήξει νέα. Αξία 9 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c10_dowager_queen",
+   "name": {
+    "en": "Dowager Queen",
+    "el": "Χήρα Βασίλισσα"
+   },
+   "count": {
+    "5": 1,
+    "default": 0,
+    "6": 1,
+    "7": 1,
+    "8": 1
+   },
+   "props": {
+    "value": 7
+   },
+   "text": {
+    "en": "Compare hands with another player. The higher value is out.",
+    "el": "Σύγκρινε χέρια με άλλον παίκτη. Η μεγαλύτερη αξία αποκλείεται."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Compare hands with whom?",
+      "el": "Σύγκριση με ποιον;"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "concat(zone('hand', me), zone('hand', target))",
+       "to": "[me, target]",
+       "text": {
+        "en": "{p:me} vs {p:target}",
+        "el": "{p:me} vs {p:target}"
+       }
+      },
+      {
+       "op": "let",
+       "name": "a",
+       "value": "max(zone('hand', me), x => x.value) ?? -999"
+      },
+      {
+       "op": "let",
+       "name": "b",
+       "value": "max(zone('hand', target), x => x.value) ?? -999"
+      },
+      {
+       "op": "if",
+       "cond": "a < b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:target} has the higher card and is out.",
+          "el": "{p:target} έχει τη μεγαλύτερη κάρτα και αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "target",
+         "to": "played",
+         "pick": "all",
+         "toOf": "target"
+        },
+        {
+         "op": "eliminate",
+         "player": "target"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "b < a",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} has the higher card and is out.",
+          "el": "{p:me} έχει τη μεγαλύτερη κάρτα και αποκλείεται."
+         }
+        },
+        {
+         "op": "move",
+         "from": "hand",
+         "fromOf": "me",
+         "to": "played",
+         "pick": "all",
+         "toOf": "me"
+        },
+        {
+         "op": "eliminate",
+         "player": "me"
+        }
+       ]
+      },
+      {
+       "op": "if",
+       "cond": "a == b",
+       "then": [
+        {
+         "op": "log",
+         "text": {
+          "en": "A tie — nothing happens.",
+          "el": "Ισοπαλία — τίποτα."
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Compare hands with another player. The higher value is out. Worth 7 at the end of a round.",
+    "el": "Σύγκρινε χέρια με άλλον παίκτη. Η μεγαλύτερη αξία αποκλείεται. Αξία 7 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c11_constable",
+   "name": {
+    "en": "Constable",
+    "el": "Αστυνομικός"
+   },
+   "count": {
+    "5": 1,
+    "default": 0,
+    "6": 1,
+    "7": 1,
+    "8": 1
+   },
+   "props": {
+    "value": 6
+   },
+   "text": {
+    "en": "No effect when played. If you are knocked out of the round while this card is in front of you, you gain a token.",
+    "el": "Κανένα αποτέλεσμα όταν παίζεται. Αν αποκλειστείς ενώ η κάρτα είναι μπροστά σου, κερδίζεις πόντο."
+   },
+   "onPlay": [
+    {
+     "op": "log",
+     "text": {
+      "en": "Constable stays in front of {p:me}.",
+      "el": "Ο/Η Constable μένει μπροστά στον {p:me}."
+     }
+    }
+   ],
+   "onOut": [
+    {
+     "op": "if",
+     "cond": "card.zone == 'played' && card.owner == me",
+     "then": [
+      {
+       "op": "add",
+       "pvar": "tokens",
+       "value": 1
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} is out but shows the Constable: +1 token.",
+        "el": "{p:me} αποκλείεται αλλά δείχνει τον/την Constable: +1 πόντος."
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.tokens >= goal",
+       "then": [
+        {
+         "op": "win",
+         "players": "[me]",
+         "text": {
+          "en": "{p:me} has enough tokens and wins!",
+          "el": "{p:me} έχει αρκετούς πόντους και κερδίζει!"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "No effect when played. If you are knocked out of the round while this card is in front of you, you gain a token. Worth 6 at the end of a round.",
+    "el": "Κανένα αποτέλεσμα όταν παίζεται. Αν αποκλειστείς ενώ η κάρτα είναι μπροστά σου, κερδίζεις πόντο. Αξία 6 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c12_count",
+   "name": {
+    "en": "Count",
+    "el": "Κόμης"
+   },
+   "count": {
+    "5": 2,
+    "default": 0,
+    "6": 2,
+    "7": 2,
+    "8": 2
+   },
+   "props": {
+    "value": 5,
+    "endBonus": 1
+   },
+   "rule": {
+    "en": "No effect when played. Worth 5 at the end of a round. At the end of a round, each one in front of you adds 1 to your hand's value.",
+    "el": "Κανένα αποτέλεσμα όταν παίζεται. Αξία 5 στο τέλος του γύρου. Στο τέλος του γύρου, κάθε μία μπροστά σου προσθέτει 1 στην αξία του χεριού σου."
+   }
+  },
+  {
+   "id": "c13_sycophant",
+   "name": {
+    "en": "Sycophant",
+    "el": "Προδότης"
+   },
+   "count": {
+    "5": 2,
+    "default": 0,
+    "6": 2,
+    "7": 2,
+    "8": 2
+   },
+   "props": {
+    "value": 4
+   },
+   "text": {
+    "en": "Choose a player (also you). The next card played that chooses players must choose that player.",
+    "el": "Διάλεξε παίκτη (και εσένα). Η επόμενη κάρτα που διαλέγει παίκτες πρέπει να διαλέξει αυτόν."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "active()",
+     "as": "target",
+     "prompt": {
+      "en": "Sycophant: choose a player (also you)",
+      "el": "Sycophant: διάλεξε παίκτη (και εσύ)"
+     }
+    },
+    {
+     "op": "set",
+     "var": "forceTarget",
+     "value": "target"
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} chooses {p:target}: the next card that chooses players must choose them.",
+      "el": "{p:me} διαλέγει {p:target}: η επόμενη κάρτα που διαλέγει παίκτες πρέπει να τον διαλέξει."
+     }
+    }
+   ],
+   "rule": {
+    "en": "Choose a player (also you). The next card played that chooses players must choose that player. Worth 4 at the end of a round.",
+    "el": "Διάλεξε παίκτη (και εσένα). Η επόμενη κάρτα που διαλέγει παίκτες πρέπει να διαλέξει αυτόν. Αξία 4 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c14_baroness",
+   "name": {
+    "en": "Baroness",
+    "el": "Βαρονέσα"
+   },
+   "count": {
+    "5": 2,
+    "default": 0,
+    "6": 2,
+    "7": 2,
+    "8": 2
+   },
+   "props": {
+    "value": 3
+   },
+   "text": {
+    "en": "Look at the hands of 1 to 2 other players.",
+    "el": "Δες τα χέρια 1 έως 2 άλλων παικτών."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "players",
+     "list": "filter(filter(others(), p => !p.protected), p => count('hand', p) > 0)",
+     "min": 1,
+     "max": 2,
+     "as": "looked",
+     "prompt": {
+      "en": "Look at the hands of up to 2 player(s)",
+      "el": "Δες τα χέρια έως 2 παικτών"
+     }
+    },
+    {
+     "op": "forEach",
+     "list": "looked ?? []",
+     "as": "t",
+     "do": [
+      {
+       "op": "reveal",
+       "cards": "zone('hand', t)",
+       "to": "[me]",
+       "text": {
+        "en": "{p:t}'s hand",
+        "el": "Το χέρι του {p:t}"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} looks at {p:t}'s hand",
+        "el": "{p:me} κοιτάζει το χέρι του {p:t}"
+       }
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Look at the hands of 1 to 2 other players. Worth 3 at the end of a round.",
+    "el": "Δες τα χέρια 1 έως 2 άλλων παικτών. Αξία 3 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c15_cardinal",
+   "name": {
+    "en": "Cardinal",
+    "el": "Καρδινάλιος"
+   },
+   "count": {
+    "5": 2,
+    "default": 0,
+    "6": 2,
+    "7": 2,
+    "8": 2
+   },
+   "props": {
+    "value": 2
+   },
+   "text": {
+    "en": "Choose 2 players (also you) who switch hands; then you may look at one of those hands.",
+    "el": "Διάλεξε 2 παίκτες (και εσένα) που αλλάζουν χέρια· μετά μπορείς να δεις ένα από τα δύο."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "players",
+     "list": "active()",
+     "min": 2,
+     "max": 2,
+     "as": "two",
+     "prompt": {
+      "en": "Choose 2 players who switch hands (you may choose yourself)",
+      "el": "Διάλεξε 2 παίκτες που αλλάζουν χέρια (και εσύ)"
+     }
+    },
+    {
+     "op": "if",
+     "cond": "two != null && len(two) == 2",
+     "then": [
+      {
+       "op": "let",
+       "name": "h1",
+       "value": "zone('hand', two[0])"
+      },
+      {
+       "op": "let",
+       "name": "h2",
+       "value": "zone('hand', two[1])"
+      },
+      {
+       "op": "move",
+       "cards": "h1",
+       "to": "hand",
+       "toOf": "two[1]"
+      },
+      {
+       "op": "move",
+       "cards": "h2",
+       "to": "hand",
+       "toOf": "two[0]"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:two} switch hands.",
+        "el": "{p:two} αλλάζουν χέρια."
+       }
+      },
+      {
+       "op": "choose",
+       "kind": "player",
+       "list": "two",
+       "as": "lookAt",
+       "optional": true,
+       "anyone": true,
+       "prompt": {
+        "en": "Look at one of their hands?",
+        "el": "Θέλεις να δεις ένα από τα χέρια;"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "lookAt != null",
+       "then": [
+        {
+         "op": "reveal",
+         "cards": "zone('hand', lookAt)",
+         "to": "[me]",
+         "text": {
+          "en": "{p:lookAt}'s hand",
+          "el": "Το χέρι του {p:lookAt}"
+         }
+        }
+       ]
+      }
+     ],
+     "else": [
+      {
+       "op": "log",
+       "text": {
+        "en": "Not enough players can be chosen — no effect.",
+        "el": "Δεν μπορούν να επιλεγούν αρκετοί παίκτες — καμία επίδραση."
+       }
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Choose 2 players (also you) who switch hands; then you may look at one of those hands. Worth 2 at the end of a round.",
+    "el": "Διάλεξε 2 παίκτες (και εσένα) που αλλάζουν χέρια· μετά μπορείς να δεις ένα από τα δύο. Αξία 2 στο τέλος του γύρου."
+   }
+  },
+  {
+   "id": "c16_jester",
+   "name": {
+    "en": "Jester",
+    "el": "Βαλβανός"
+   },
+   "count": {
+    "5": 1,
+    "default": 0,
+    "6": 1,
+    "7": 1,
+    "8": 1
+   },
+   "props": {
+    "value": 0
+   },
+   "text": {
+    "en": "Choose another player. If they win this round, you gain a token.",
+    "el": "Διάλεξε άλλον παίκτη. Αν κερδίσει τον γύρο, κερδίζεις πόντο."
+   },
+   "onPlay": [
+    {
+     "op": "choose",
+     "kind": "player",
+     "list": "filter(others(), p => !p.protected)",
+     "as": "target",
+     "prompt": {
+      "en": "Jester: who will win this round?",
+      "el": "Jester: ποιος θα κερδίσει τον γύρο;"
+     },
+     "ifNone": [
+      {
+       "op": "log",
+       "text": {
+        "en": "No player can be chosen.",
+        "el": "Κανένας παίκτης δεν μπορεί να επιλεγεί."
+       }
+      }
+     ]
+    },
+    {
+     "op": "if",
+     "cond": "target != null",
+     "then": [
+      {
+       "op": "set",
+       "pvar": "betOn",
+       "value": "target"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} bets that {p:target} wins the round.",
+        "el": "{p:me} ποντάρει ότι ο {p:target} κερδίζει τον γύρο."
+       }
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Choose another player. If they win this round, you gain a token.",
+    "el": "Διάλεξε άλλον παίκτη. Αν κερδίσει τον γύρο, κερδίζεις πόντο."
+   }
+  },
+  {
+   "id": "c17_assassin",
+   "name": {
+    "en": "Assassin",
+    "el": "Δολοφόνος"
+   },
+   "count": {
+    "5": 1,
+    "default": 0,
+    "6": 1,
+    "7": 1,
+    "8": 1
+   },
+   "props": {
+    "value": 0
+   },
+   "text": {
+    "en": "Works from your hand: if another player chooses you with a guessing card, that player is out instead; show this card, discard it and draw a new one.",
+    "el": "Λειτουργεί από το χέρι σου: αν άλλος παίκτης σε διαλέξει με κάρτα που μαντεύει, αποκλείεται εκείνος· δείξε την κάρτα, πέτα την και τράβα νέα."
+   },
+   "onChosen": [
+    {
+     "op": "if",
+     "cond": "by != null && contains(['c1_guard'], typeOf(by))",
+     "then": [
+      {
+       "op": "reveal",
+       "cards": "[card]",
+       "text": {
+        "en": "{p:me} reveals the Assassin!",
+        "el": "{p:me} αποκαλύπτει τον/την Assassin!"
+       }
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:chooser} is out — the Assassin strikes.",
+        "el": "{p:chooser} αποκλείεται — χτυπά ο/η Assassin."
+       }
+      },
+      {
+       "op": "move",
+       "from": "hand",
+       "fromOf": "chooser",
+       "to": "played",
+       "pick": "all",
+       "toOf": "chooser"
+      },
+      {
+       "op": "eliminate",
+       "player": "chooser"
+      },
+      {
+       "op": "move",
+       "cards": "[card]",
+       "to": "played",
+       "toOf": "me"
+      },
+      {
+       "op": "if",
+       "cond": "count('deck') > 0",
+       "then": [
+        {
+         "op": "move",
+         "from": "deck",
+         "to": "hand"
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "from": "aside",
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "op": "cancel"
+      }
+     ]
+    }
+   ],
+   "rule": {
+    "en": "Works from your hand: if another player chooses you with a guessing card, that player is out instead; show this card, discard it and draw a new one.",
+    "el": "Λειτουργεί από το χέρι σου: αν άλλος παίκτης σε διαλέξει με κάρτα που μαντεύει, αποκλείεται εκείνος· δείξε την κάρτα, πέτα την και τράβα νέα."
+   }
+  }
+ ],
+ "turn": [
+  {
+   "op": "set",
+   "pvar": "protected",
+   "value": false
+  },
+  {
+   "op": "move",
+   "from": "deck",
+   "to": "hand",
+   "count": 1
+  },
+  {
+   "op": "if",
+   "cond": "count('hand') > 0",
+   "then": [
+    {
+     "op": "choose",
+     "kind": "card",
+     "list": "len(ofType(zone('hand'), 'c7_countess')) > 0 && len(ofType(zone('hand'), ['c6_king', 'c5_prince'])) > 0 ? ofType(zone('hand'), 'c7_countess') : (zone('hand'))",
+     "as": "played",
+     "prompt": {
+      "en": "Play a card",
+      "el": "Παίξε μια κάρτα"
+     },
+     "bot": "it.outIfPlayed ? -100 : -it.value"
+    },
+    {
+     "op": "call",
+     "proc": "play",
+     "args": {
+      "played": "played"
+     }
+    }
+   ]
+  }
+ ],
+ "procs": {
+  "play": [
+   {
+    "op": "move",
+    "cards": "played",
+    "to": "played"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "{p:me} plays {c:played}",
+     "el": "{p:me} παίζει {c:played}"
+    }
+   },
+   {
+    "op": "trigger",
+    "card": "played"
+   }
+  ]
+ },
+ "round": {
+  "setup": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "move",
+      "from": "hand",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     },
+     {
+      "op": "move",
+      "from": "played",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     }
+    ]
+   },
+   {
+    "op": "move",
+    "from": "discard",
+    "to": "deck",
+    "pick": "all"
+   },
+   {
+    "op": "move",
+    "from": "aside",
+    "to": "deck",
+    "pick": "all"
+   },
+   {
+    "op": "move",
+    "from": "asideUp",
+    "to": "deck",
+    "pick": "all"
+   },
+   {
+    "op": "revive"
+   },
+   {
+    "op": "set",
+    "pvar": "protected",
+    "of": "players()",
+    "value": false
+   },
+   {
+    "op": "set",
+    "pvar": "betOn",
+    "of": "players()",
+    "value": null
+   },
+   {
+    "op": "set",
+    "var": "forceTarget",
+    "value": null
+   },
+   {
+    "op": "shuffle",
+    "zone": "deck"
+   },
+   {
+    "op": "move",
+    "from": "deck",
+    "to": "aside",
+    "count": 1
+   },
+   {
+    "op": "if",
+    "cond": "len(players()) == 2",
+    "then": [
+     {
+      "op": "move",
+      "from": "deck",
+      "to": "asideUp",
+      "count": 3
+     }
+    ]
+   },
+   {
+    "op": "set",
+    "var": "goal",
+    "value": "len(players()) == 2 ? 7 : (len(players()) == 3 ? 5 : (len(players()) == 4 ? 4 : (len(players()) == 5 ? 4 : (len(players()) == 6 ? 4 : (len(players()) == 7 ? 4 : (len(players()) == 8 ? 4 : (4)))))))"
+   },
+   {
+    "op": "deal",
+    "from": "deck",
+    "to": "hand",
+    "count": 1
+   },
+   {
+    "op": "set",
+    "var": "rt",
+    "value": "turnNo"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "Round {round} begins.",
+     "el": "Ξεκινά ο γύρος {round}."
+    }
+   }
+  ],
+  "end": "count('deck') == 0 || len(active()) <= 1 || (count('deck') == 0 && all(active(), p => count('hand', p) == 0)) || len(active()) == 0 || turnNo - rt >= 150",
+  "after": [
+   {
+    "op": "let",
+    "name": "ws",
+    "value": "best(best(active(), p => (max(zone('hand', p), c => c.endValue ?? c.value) ?? -999) + sum(zone('played', p), c => c.endBonus ?? 0)), p => sum(zone('played', p), c => c.value))"
+   },
+   {
+    "op": "forEach",
+    "list": "active()",
+    "as": "p",
+    "do": [
+     {
+      "op": "reveal",
+      "cards": "zone('hand', p)",
+      "text": {
+       "en": "{p:p}'s hand",
+       "el": "Χέρι: {p:p}"
+      }
+     }
+    ]
+   },
+   {
+    "op": "add",
+    "pvar": "tokens",
+    "of": "ws",
+    "value": 1
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "{p:ws} wins the round!",
+     "el": "{p:ws} κερδίζει τον γύρο!"
+    }
+   },
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "if",
+      "cond": "p.betOn != null && contains(ws, p.betOn)",
+      "then": [
+       {
+        "op": "add",
+        "pvar": "tokens",
+        "of": "p",
+        "value": 1
+       },
+       {
+        "op": "log",
+        "text": {
+         "en": "{p:p} bet on the winner: +1 token.",
+         "el": "{p:p} πόνταρε στον νικητή: +1 πόντος."
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "op": "nextPlayer",
+    "player": "first(ws) ?? next(me)"
+   }
+  ]
+ },
+ "end": {
+  "when": "any(players(), p => p.tokens >= goal) || round >= 94",
+  "winners": "best(players(), p => p.tokens)"
+ },
+ "bot": {
+  "horizon": "round",
+  "eval": "me.tokens",
+  "delta": true
+ },
+ "rulesText": {
+  "en": "On your turn draw 1 card(s), then play one card from your hand. Its effect happens.\n\nEverybody starts with 1 card(s). 1 card(s) are set aside face down. With 2 players 3 more card(s) are set aside face up.\n\nA round ends when: the deck runs out, or only one player is left.\nWinner: highest card in hand. Win 7 with 2 players, 5 with 3 players, 4 with 4 players, 4 with 5 players, 4 with 6 players, 4 with 7 players, 4 with 8 players, otherwise 4 to win the game.\n\nCards:\n• Guard (1) ×5: Choose a player and name a number (other than 1). If that player has that number in their hand, that player is knocked out of the round.\n• Priest (2) ×2: Look at another player's hand.\n• Baron (3) ×2: Compare hands with another player. The lower value is out.\n• Handmaid (4) ×2: Until your next turn, other players' cards cannot choose you.\n• Prince (5) ×2: Choose one player still in the round (also you). They discard their hand without its effect (a discarded Princess-type card still knocks them out) and draw a new card (the set-aside card if the deck is empty).\n• King (6) ×1: Trade the card(s) in your hand with another player still in the round.\n• Countess (7) ×1 You must play it if you also hold: King or Prince.\n• Princess (8) ×1: If you discard this card — no matter how or why, also because of another card — you are knocked out of the round (the rest of that other card's effect does not happen).\n• Bishop (9) ×0: Choose a player and name a number. If that player has it, you gain a token (enough tokens: you win at once), and that player may discard their card and draw a new one.\n• Dowager Queen (7) ×0: Compare hands with another player. The higher value is out.\n• Constable (6) ×0: No effect when played. If you are knocked out of the round while this card is in front of you, you gain a token.\n• Count (5) ×0\n• Sycophant (4) ×0: Choose a player (also you). The next card played that chooses players must choose that player.\n• Baroness (3) ×0: Look at the hands of 1 to 2 other players.\n• Cardinal (2) ×0: Choose 2 players (also you) who switch hands; then you may look at one of those hands.\n• Jester ×0: Choose another player. If they win this round, you gain a token.\n• Assassin ×0: Works from your hand: if another player chooses you with a guessing card, that player is out instead; show this card, discard it and draw a new one.",
+  "el": "Στη σειρά σου τράβηξε 1 κάρτα/ες και μετά παίξε μια κάρτα από το χέρι σου. Γίνεται η επίδρασή της.\n\nΌλοι ξεκινούν με 1 κάρτα/ες. 1 κάρτα/ες μπαίνουν στην άκρη κλειστές. Με 2 παίκτες άλλες 3 μπαίνουν στην άκρη ανοιχτές.\n\nΟ γύρος τελειώνει όταν τελειώσει η τράπουλα ή μείνει ένας παίκτης.\nΝικά όποιος κερδίσει πρώτος 7 γύρους με 2 παίκτες, 5 γύρους με 3 παίκτες, 4 γύρους με 4 παίκτες, 4 γύρους με 5 παίκτες, 4 γύρους με 6 παίκτες, 4 γύρους με 7 παίκτες, 4 γύρους με 8 παίκτες, αλλιώς 4.\n\nΚάρτες:\n• Φρουρός (1) ×5: Διάλεξε παίκτη και πες έναν αριθμό (όχι το 1). Αν έχει κάρτα με αυτόν τον αριθμό, αποκλείεται από τον γύρο.\n• Ιερέας (2) ×2: Δες το χέρι ενός άλλου παίκτη.\n• Βαρόνος (3) ×2: Σύγκρινε χέρια με άλλον παίκτη. Η μικρότερη αξία αποκλείεται.\n• Υπηρέτρια (4) ×2: Μέχρι τον επόμενο γύρο σου, οι κάρτες των άλλων δεν μπορούν να σε διαλέξουν.\n• Πρίγκιπας (5) ×2: Διάλεξε παίκτη που είναι στον γύρο (και εσένα). Πετάει το χέρι του χωρίς το αποτέλεσμά του (μια κάρτα που αποκλείει όταν πεταχτεί, τον αποκλείει) και τραβάει νέα κάρτα (την παραμερισμένη αν τελείωσε η τράπουλα).\n• Βασιλιάς (6) ×1: Αντάλλαξε το χέρι σου με άλλον παίκτη που είναι ακόμα στον γύρο.\n• Κόμισσα (7) ×1 Πρέπει να παιχτεί αν έχεις και: King ή Prince.\n• Πριγκίπισσα (8) ×1: Αν πετάξεις αυτή την κάρτα — με οποιονδήποτε τρόπο, και λόγω άλλης κάρτας — αποκλείεσαι από τον γύρο (το υπόλοιπο της άλλης κάρτας δεν γίνεται).\n• Επίσκοπος (9) ×0: Διάλεξε παίκτη και πες αριθμό. Αν τον έχει, κερδίζεις πόντο (με αρκετούς κερδίζεις αμέσως) και εκείνος μπορεί να πετάξει την κάρτα του και να τραβήξει νέα.\n• Χήρα Βασίλισσα (7) ×0: Σύγκρινε χέρια με άλλον παίκτη. Η μεγαλύτερη αξία αποκλείεται.\n• Αστυνομικός (6) ×0: Κανένα αποτέλεσμα όταν παίζεται. Αν αποκλειστείς ενώ η κάρτα είναι μπροστά σου, κερδίζεις πόντο.\n• Κόμης (5) ×0\n• Προδότης (4) ×0: Διάλεξε παίκτη (και εσένα). Η επόμενη κάρτα που διαλέγει παίκτες πρέπει να διαλέξει αυτόν.\n• Βαρονέσα (3) ×0: Δες τα χέρια 1 έως 2 άλλων παικτών.\n• Καρδινάλιος (2) ×0: Διάλεξε 2 παίκτες (και εσένα) που αλλάζουν χέρια· μετά μπορείς να δεις ένα από τα δύο.\n• Βαλβανός ×0: Διάλεξε άλλον παίκτη. Αν κερδίσει τον γύρο, κερδίζεις πόντο.\n• Δολοφόνος ×0: Λειτουργεί από το χέρι σου: αν άλλος παίκτης σε διαλέξει με κάρτα που μαντεύει, αποκλείεται εκείνος· δείξε την κάρτα, πέτα την και τράβα νέα."
+ }
+}

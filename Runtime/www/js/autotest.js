@@ -70,6 +70,14 @@
     report.ok = report.errors.length === 0;
     if (report.cov) { report.neverRan = TC.neverRan(def, report.cov); delete report.cov; }
     if (opts.tests) report.testDefs = opts.tests;
+    // one game written out in full, for the designer to read (the rules review screen)
+    if (job.sample) {
+      try {
+        const np = counts.includes(3) ? 3 : counts[0];
+        const r = TC.playOne(def, np, 1, level, '', { keepLog: true });
+        report.sample = { players: np, lines: (r.lines || []).slice(-400), winners: r.winners || null };
+      } catch (e) { }
+    }
     say(report.ok ? '\nNo problems found.' : '\nProblems:\n' + report.errorSummary.join('\n'));
     post(report);
     // plays all games in `cores` workers; stops early when many games fail (like the one-at-a-time test)

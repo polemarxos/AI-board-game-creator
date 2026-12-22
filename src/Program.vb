@@ -77,6 +77,12 @@ Public Module Program
                                         Return Threading.Tasks.Task.FromResult(If(askAns = "ignore", AutoBuilder.IgnoreAnswer, askAns))
                                     End Function
                     End If
+                    If Environment.GetEnvironmentVariable("BGS_TESTS_ONLY") = "1" Then
+                        ' only the rule tests of the game as it is (checks the test writing without a whole build)
+                        ab.WriteTestsOnlyAsync(Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Ai.Unload()
+                        Return 0
+                    End If
                     If args(0) = "--change" Then
                         ab.FixRounds = 3
                         ab.ChangeAsync(args(2), Threading.CancellationToken.None).GetAwaiter().GetResult()
@@ -308,6 +314,7 @@ Public Module Program
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_UNCLEAR") = "1" Then f.DemoUnclear()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_RULEQ") = "1" Then f.DemoRuleQuestion()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_SHEET") = "1" Then f.DemoSheet()
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_REVIEW") = "1" Then f.BeginInvoke(New Action(Sub() f.HomeRulesReview()))
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_CARDS") = "1" Then
                                                 Dim cr As New CardReview(GameProject.Load(args(1)))
                                                 cr.StartPosition = FormStartPosition.Manual : cr.Location = f.Location : cr.Size = f.Size

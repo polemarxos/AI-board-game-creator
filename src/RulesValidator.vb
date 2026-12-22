@@ -161,7 +161,9 @@ Public NotInheritable Class RulesValidator
         anyLocalNames = LocalNamesOf(g)
         blockNames = New HashSet(Of String)(StringComparer.Ordinal)
         knownZones = New HashSet(Of String)(If(Json.Arr(Json.GetV(g, "zones")), New List(Of Object)).Select(Function(z) Json.Str(Json.Obj(z), "id")), StringComparer.Ordinal)
-        knownTypes = New HashSet(Of String)(If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object)).Select(Function(c) Json.Str(Json.Obj(c), "id")).Where(Function(x) x <> ""), StringComparer.Ordinal)
+        ' card ids and piece types (x.type is the type of a card or of a piece)
+        knownTypes = New HashSet(Of String)(If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object)).Concat(If(Json.Arr(Json.GetV(g, "pieces")), New List(Of Object))).
+                                            Select(Function(c) Json.Str(Json.Obj(c), "id")).Where(Function(x) x <> ""), StringComparer.Ordinal)
         namesAreErrors = Json.Str(g, "script") = "" AndAlso (gameDir Is Nothing OrElse Not File.Exists(Path.Combine(gameDir, "custom.js")))
         Dim id = Json.Str(g, "id")
         If id = "" OrElse Not Regex.IsMatch(id, "^[a-z][a-z0-9_]*$") Then Err("id", "needs a short lower-case id like ""loveletter""")
@@ -417,7 +419,7 @@ Public NotInheritable Class RulesValidator
         If knownTypes IsNot Nothing AndAlso knownTypes.Count > 0 Then
             For Each m As Match In Regex.Matches(s, "(?:\.type|\.t|typeOf\([^()]*\))\s*(?:==|!=)\s*'([^']*)'|'([^']*)'\s*(?:==|!=)\s*(?:[A-Za-z_$][\w$]*\.type\b|typeOf\()")
                 Dim lit = If(m.Groups(1).Success, m.Groups(1).Value, m.Groups(2).Value)
-                If Not knownTypes.Contains(lit) Then L.Add(New Issue With {.IsError = True, .Where = where, .Text = "unknown card type '" & lit & "' — use a card id (" & String.Join(", ", knownTypes.Take(6)) & If(knownTypes.Count > 6, ", …", "") & ") in: " & s})
+                If Not knownTypes.Contains(lit) Then L.Add(New Issue With {.IsError = True, .Where = where, .Text = "unknown card or piece type '" & lit & "' — use an id (" & String.Join(", ", knownTypes.Take(6)) & If(knownTypes.Count > 6, ", …", "") & ") in: " & s})
             Next
         End If
         If knownNames IsNot Nothing Then

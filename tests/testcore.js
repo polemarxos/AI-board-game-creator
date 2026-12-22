@@ -100,6 +100,19 @@ ok(xe === 0 && Object.keys(seen.plays).length >= 6, 'explorer players play witho
   const w = P2 && P2.who[0];
   ok(P2 && P2.per[w].vals.join() === '1,2', 'forceTarget is cleared after one card; protected players are not offered (the chooser is)');
 }
+// the Game Maker's built-in Love Letter Premium effects (1.20): Dowager Queen, Bishop, Assassin, Sycophant, Jester, Constable
+{
+  const cp = JSON.parse(fs.readFileSync(path.join(root, 'Samples', 'court-premium.json'), 'utf8'));
+  const ct = JSON.parse(fs.readFileSync(path.join(__dirname, 'court-premium-tests.json'), 'utf8'));
+  const rp = { games: 0, errors: [], perCount: {} };
+  for (let np = cp.players.min; np <= cp.players.max; np++) {
+    const Rr = rp.perCount[np] = { games: 0, finished: 0, wins: Array(np).fill(0), draws: 0, turns: 0, choices: 0, maxTurns: 0 };
+    for (let g = 0; g < 10; g++) TC.addResult(rp, Rr, TC.playOne(cp, np, g, 'easy', '', { tests: ct }), '');
+  }
+  TC.runScenarios(cp, ct, rp);
+  for (const t of ct) { const x = rp.tests[t.id]; ok(x && !x.err && x.fails === 0 && (t.kind !== 'sometimes' && t.kind !== 'scenario' || x.hits > 0), 'built-in effect test ' + t.id + (x && (x.err || x.ex) ? ' — ' + (x.err || x.ex) : '')); }
+  ok(rp.errors.length === 0, 'court-premium plays without errors');
+}
 // every tested example must still be what its sample game does
 const pats = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'patterns.json'), 'utf8'));
 ok(pats.length >= 20, 'patterns.json has ' + pats.length + ' examples');
