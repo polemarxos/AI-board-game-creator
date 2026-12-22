@@ -33,7 +33,7 @@ Public NotInheritable Class HeadlessTest
     End Function
 
     ''' <summary>Plays `games` games per player count with computer players. Returns the report (JSON text) or Nothing on timeout.</summary>
-    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String), Optional extra As String = "", Optional job As String = Nothing) As String
+    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String), Optional extra As String = "", Optional job As String = Nothing, Optional ct As CancellationToken = Nothing) As String
         server.Job = If(job, "{}")
         If job IsNot Nothing Then extra &= "&job=1"
         Dim browser = FindBrowser()
@@ -56,7 +56,8 @@ Public NotInheritable Class HeadlessTest
         Try
             p = Process.Start(New ProcessStartInfo(browser, args) With {.UseShellExecute = False, .CreateNoWindow = True, .RedirectStandardError = True, .RedirectStandardOutput = True})
             p.BeginErrorReadLine() : p.BeginOutputReadLine()
-            If Not done.Wait(TimeSpan.FromSeconds(timeoutSec)) Then log?.Invoke("The automatic test did not finish in " & timeoutSec & " s (a game may never end).")
+            ' Stop: the wait ends at once and the browser is closed below
+            If Not done.Wait(TimeSpan.FromSeconds(timeoutSec), ct) Then log?.Invoke("The automatic test did not finish in " & timeoutSec & " s (a game may never end).")
         Finally
             RemoveHandler server.Report, handler
             Try

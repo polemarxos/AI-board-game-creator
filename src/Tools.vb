@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.IO.Compression
@@ -9,6 +9,9 @@ Imports System.Threading.Tasks
 
 ''' <summary>Runs external programs (poppler, JDK, Android build tools, Real-ESRGAN) and reports their output.</summary>
 Public NotInheritable Class ToolRunner
+    ''' <summary>Stop of the Home screen: a running program (PDF reader, app builder) is closed at once.</summary>
+    Public Shared StopToken As CancellationToken
+
     Private Sub New()
     End Sub
 
@@ -80,7 +83,25 @@ Public NotInheritable Class ToolRunner
                     Catch
                     End Try
                 End If
-                If Not p.WaitForExit(timeoutMs) Then
+                ' wait in short steps so Stop can close the program
+                Dim stopTok = StopToken
+                Dim waited = 0, exited = False
+                Do
+                    If p.WaitForExit(Math.Min(500, Math.Max(1, timeoutMs - waited))) Then exited = True : Exit Do
+                    waited += 500
+                    If stopTok.IsCancellationRequested Then
+                        Try
+#If NETCOREAPP Then
+                            p.Kill(True)
+#Else
+                            p.Kill()
+#End If
+                        Catch
+                        End Try
+                        Throw New OperationCanceledException(stopTok)
+                    End If
+                Loop While waited < timeoutMs
+                If Not exited Then
                     Try : p.Kill() : Catch : End Try
                     r.ExitCode = -2 : sb.AppendLine("(stopped: took longer than " & (timeoutMs \ 1000) & " s)")
                 Else
@@ -88,6 +109,8 @@ Public NotInheritable Class ToolRunner
                     r.ExitCode = p.ExitCode
                 End If
             End Using
+        Catch ex As OperationCanceledException
+            Throw
         Catch ex As Exception
             r.ExitCode = -1
             sb.AppendLine("Could not start " & exePath & ": " & ex.Message)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.18.1 — 2026-12-23
+
+### Fixed
+- **Stop did nothing for a long time.** Stop used to wait until the current AI step finished, and with a big model a step can take minutes. It now works at once.
+  - **AI answers:** the built-in AI stops within a second. It finishes its last internal step in the background, so the next question never runs on top of it.
+  - **Test games:** the browser that plays the test games is closed at once, instead of after up to 4 minutes.
+  - **Programs the Studio runs** (PDF reading, building the app) are closed at once.
+  - **The Stop button** changes to "Stopping…" and the log says so.
+- The AI self-test now checks Stop too: an answer stopped after 1 second must end at once, and the AI must answer the next question.
+
 ## 1.18.0 — 2026-12-22
 
 Fixes for rule mistakes found in a real Love Letter Premium build. Each fix works for every game, not only that one.

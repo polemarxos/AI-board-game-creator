@@ -347,7 +347,7 @@ Partial Public Class AutoBuilder
 
     Private Async Function RunJob(server As PlaytestServer, games As Integer, job As Dictionary(Of String, Object)) As Task(Of String)
         Dim js = Json.Stringify(job, False)
-        Return Await Task.Run(Function() HeadlessTest.Run(server, games, "easy", 150, Log, "", js), ct)
+        Return Await Task.Run(Function() HeadlessTest.Run(server, games, "easy", 150, Log, "", js, ct), ct)
     End Function
 
     ''' <summary>Runs one of the AI's test tools and returns what it shows, in words.</summary>

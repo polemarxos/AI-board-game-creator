@@ -73,7 +73,13 @@ Partial Public Class MainForm
         hStop = New Button() With {.Text = "Stop", .Size = New Size(80, 52), .FlatStyle = FlatStyle.System, .Enabled = False}
         AddHandler hBuild.Click, Sub() HomeBuild(False)
         AddHandler hContinue.Click, Sub() HomeBuild(True)
-        AddHandler hStop.Click, Sub() hBusy?.Cancel()
+        AddHandler hStop.Click, Sub()
+                                    If hBusy Is Nothing OrElse hBusy.IsCancellationRequested Then Return
+                                    hBusy.Cancel()
+                                    hStop.Enabled = False : hStop.Text = "Stopping…"
+                                    SetStatus("Stopping…")
+                                    Log("⏹ Stopping…")
+                                End Sub
         hAiState = New Label() With {.AutoSize = True}
         hToolsState = New Label() With {.AutoSize = True}
         hGetAi = MkBtn("Download the AI", AddressOf HomeGetAi)
@@ -159,7 +165,7 @@ Partial Public Class MainForm
         Dim tips As New ToolTip() With {.AutoPopDelay = 15000, .InitialDelay = 400, .ShowAlways = True}
         tips.SetToolTip(hBuild, "Reads the rulebook, makes the rules, tests them with computer players and makes the app — all by itself.")
         tips.SetToolTip(hContinue, "Goes on from the step (and fix round) where the last build stopped.")
-        tips.SetToolTip(hStop, "Stops after the current AI answer. Everything done so far is kept.")
+        tips.SetToolTip(hStop, "Stops the build. Everything done so far is kept; 'Continue where it stopped' goes on from there.")
         tips.SetToolTip(hPlay, "Opens the game in your browser, exactly as on the phone, against computer players.")
         tips.SetToolTip(hPhone, "Shows a QR code: scan it with the phone (same Wi-Fi) to install the app.")
         tips.SetToolTip(hHealth, "Checks the whole game: rules, test games, pictures, the app, the signing key, publishing.")
@@ -223,7 +229,8 @@ Partial Public Class MainForm
         hFix.Enabled = has AndAlso Not busy AndAlso File.Exists(If(proj?.GameFile, "")) AndAlso RulesReady()
         hPlay.Enabled = has AndAlso Not busy AndAlso RulesReady()
         hPhone.Enabled = has AndAlso Not busy AndAlso RulesReady()
-        hStop.Enabled = busy
+        hStop.Enabled = busy AndAlso Not hBusy.IsCancellationRequested
+        If Not busy Then hStop.Text = "Stop"
         hQueue.Enabled = Not busy
         hPublish.Visible = S.AppUpdates <> "off"
         hPublish.Enabled = has AndAlso Not busy AndAlso LatestApk() IsNot Nothing
@@ -452,6 +459,7 @@ Partial Public Class MainForm
 
     Private Sub BeginBusy(what As String)
         hBusy = New CancellationTokenSource()
+        ToolRunner.StopToken = hBusy.Token
         hOut.Clear() : hTimer.Start()
         hResult.Text = ""
         hProgFrac = 0 : hProgWhat = "starting…" : hTokCount = 0 : hProgStart = Date.Now
@@ -464,6 +472,7 @@ Partial Public Class MainForm
     Private Sub EndBusy()
         hTimer.Stop()
         hBusy = Nothing
+        ToolRunner.StopToken = CancellationToken.None
         hProgRow.Visible = False
         Taskbar.SetProgress(Me, -1)
         RefreshHome()

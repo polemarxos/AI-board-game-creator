@@ -182,6 +182,21 @@ Public Module Program
                         End If
                         Console.WriteLine("Cache: " & a1 & " (" & t1 & " ms) / " & a2 & " (" & t2 & " ms, reused " & ai1.LastReused & " tokens)")
                         If ai1.LastReused = 0 Then Throw New Exception("the kept start was not reused")
+                        ' Stop: a long answer stopped after 1 s must end at once, and the AI must answer the next question
+                        Using cts As New Threading.CancellationTokenSource(1000)
+                            sw.Restart()
+                            Dim stoppedOk = False
+                            Try
+                                ai1.AskAsync(book & " " & book, "Write a long story about this game.", Nothing, Nothing, 3000, Nothing, cts.Token).GetAwaiter().GetResult()
+                            Catch ex As OperationCanceledException
+                                stoppedOk = True
+                            End Try
+                            Console.WriteLine("Stop: " & If(stoppedOk, "stopped after " & sw.ElapsedMilliseconds & " ms", "NOT stopped"))
+                            If Not stoppedOk OrElse sw.ElapsedMilliseconds > 4000 Then Throw New Exception("Stop did not stop the AI in time")
+                        End Using
+                        Dim aStop = ai1.AskAsync("You answer with JSON.", "Name one board game.", JsonGrammar.AnyObject, Nothing, 100, Nothing, Threading.CancellationToken.None).GetAwaiter().GetResult()
+                        Json.Parse(aStop)
+                        Console.WriteLine("After Stop: " & aStop)
                         If ai1.CanSee Then
                             Dim pic = Path.Combine(Path.GetTempPath(), "bgs-selftest.png")
                             Using b As New Drawing.Bitmap(64, 64)

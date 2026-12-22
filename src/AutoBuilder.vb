@@ -626,7 +626,7 @@ Partial Public Class AutoBuilder
                         If good.Count = 1 AndAlso c.Item2 = "page" AndAlso good(0).Size.Width * good(0).Size.Height > b.Width * b.Height * 0.6 Then Continue For ' a full-page frame
                         For Each r In good : AddPic(pics, b, r, autoDir, n0) : Next
                     End Using
-                Catch ex As Exception
+                Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
                     Say("  skipped " & Path.GetFileName(c.Item1) & ": " & ex.Message)
                 End Try
             Next
@@ -1568,13 +1568,13 @@ Partial Public Class AutoBuilder
                     ' a quick check first (2 games for every number of players): broken rules do not need the long test
                     Say("Quick check: computer players play 2 games for every number of players…")
                     Dim job = Json.Stringify(jobJs(), False)
-                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, 2, "easy", 120, Log, "", job), ct)
+                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, 2, "easy", 120, Log, "", job, ct), ct)
                     tests = DropBrokenTests(rep, tests)
                     problems = DropIgnored(HeadlessTest.Problems(rep), ignored)
                     If problems = "" Then
                         Say("Testing: computer players play " & TestGames & " games for every number of players…")
                         Dim job2 = Json.Stringify(jobJs(), False)
-                        rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log, "", job2), ct)
+                        rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log, "", job2, ct), ct)
                         tests = DropBrokenTests(rep, tests)
                         problems = DropIgnored(HeadlessTest.Problems(rep), ignored)
                     End If

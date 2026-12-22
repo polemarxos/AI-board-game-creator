@@ -130,6 +130,23 @@ Public Class LocalAi
     ''' (see JsonGrammar), Nothing = free text. imageFile = a picture to look at (needs the vision file).</summary>
     Public Async Function AskAsync(system As String, user As String, grammar As String, imageFile As String, maxTokens As Integer,
                                    onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
+        Dim work = AskInnerAsync(system, user, grammar, imageFile, maxTokens, onToken, ct)
+        If Not ct.CanBeCanceled Then Return Await work
+        ' Stop answers at once: reading a long text is done in big native steps that cannot be interrupted (on a slow PC a
+        ' step can take a minute). That step finishes in the background; it keeps the AI busy (the gate) until then, so
+        ' no other question uses the same memory meanwhile.
+        Dim stopped As New TaskCompletionSource(Of Boolean)(TaskCreationOptions.RunContinuationsAsynchronously)
+        Using ct.Register(Sub() stopped.TrySetResult(True))
+            If Await Task.WhenAny(work, stopped.Task) IsNot work Then
+                Dim ignore = work.ContinueWith(Sub(t) If t.Exception IsNot Nothing Then t.Exception.Handle(Function(x) True), TaskScheduler.Default)
+                Throw New OperationCanceledException(ct)
+            End If
+        End Using
+        Return Await work
+    End Function
+
+    Private Async Function AskInnerAsync(system As String, user As String, grammar As String, imageFile As String, maxTokens As Integer,
+                                         onToken As Action(Of String), ct As CancellationToken) As Task(Of String)
         Await gate.WaitAsync(ct)
         Try
             ' text questions: keep what the AI already read (the system part, e.g. the whole rulebook) between questions
@@ -424,6 +441,8 @@ Public Class LocalAi
     End Function
 
     Public Sub Dispose() Implements IDisposable.Dispose
+        ' an answer that was stopped may still be finishing its last native step: wait for it before freeing the memory
+        Dim got = gate.Wait(TimeSpan.FromMinutes(3))
         DropCache()
         vision?.Dispose()
         weights?.Dispose()
