@@ -15,7 +15,7 @@ own Windows PC**: no Ollama, no account, no internet needed after the first down
 
 ## Download and start
 
-1. Download **`BoardGameStudio-portable-win-x64.zip`** from the [latest release](https://github.com/polemarxos/AI-board-game-creator/releases/latest).
+1. Download **`BoardGameStudio-Setup-x.y.z.exe`** (installer: own folder, Start menu, uninstall; no administrator needed) or **`BoardGameStudio-portable-win-x64.zip`** (unzip into a folder of its own) from the [latest release](https://github.com/polemarxos/AI-board-game-creator/releases/latest).
 2. Unzip it into a simple folder, for example `C:\BoardGameStudio` (avoid Greek letters and spaces in the folder name —
    the Android tools cannot handle them; if you do, the Studio keeps its files in `C:\BoardGameStudio` instead).
 3. Double-click **`BoardGameStudio.exe`**. Nothing is installed in Windows; .NET is included.

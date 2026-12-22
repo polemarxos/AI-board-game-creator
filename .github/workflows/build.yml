@@ -91,6 +91,12 @@ jobs:
           Compress-Archive -Path dist/BoardGameStudio -DestinationPath dist/BoardGameStudio-portable-win-x64.zip -CompressionLevel Optimal
           $h = (Get-FileHash dist/BoardGameStudio-portable-win-x64.zip -Algorithm SHA256).Hash.ToLower()
           "$h  BoardGameStudio-portable-win-x64.zip" | Out-File -Encoding ascii dist/SHA256SUMS.txt
+          # Installer: the same folder, installed in its own place (only for the user by default, no admin).
+          # Installed copies update themselves with the portable zip, like the portable copy.
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\dist\BoardGameStudio" installer/BoardGameStudio.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
       - name: Start test (the exe runs its command line)
         shell: pwsh
         run: |
@@ -129,6 +135,7 @@ jobs:
           path: |
             dist/BoardGameStudio-portable-win-x64.zip
             dist/SHA256SUMS.txt
+            dist/BoardGameStudio-Setup-*.exe
 
   release:
     runs-on: ubuntu-latest
@@ -150,5 +157,5 @@ jobs:
           if gh release view "$v" >/dev/null 2>&1; then echo "Release $v exists already"; exit 0; fi
           notes=$(awk -v v="## $v" 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md)
           [ -z "$notes" ] && notes="Board Game Studio $v"
-          gh release create "$v" dist/BoardGameStudio-portable-win-x64.zip dist/SHA256SUMS.txt \
+          gh release create "$v" dist/BoardGameStudio-portable-win-x64.zip dist/SHA256SUMS.txt dist/BoardGameStudio-Setup-$v.exe \
             --title "Board Game Studio $v" --notes "$notes" --target "${{ github.sha }}"

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.15.1 — installer
+- New `BoardGameStudio-Setup-1.15.1.exe`: installs the Studio in its own folder (only for you, no administrator needed; you can choose another drive), with a Start menu entry and an uninstaller that asks before deleting your games and models. The portable zip is still there; both update themselves.
+
 ## 1.15.0 — the engine makes more kinds of board games
 Nine new tested sample games, one for each kind of game the engine could not do well before, and the engine changes
 they needed. When a rulebook sounds like one of them, the AI gets the closest one as an extra example.
