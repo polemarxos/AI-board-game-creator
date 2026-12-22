@@ -1,0 +1,358 @@
+{
+ "format": "bgs-1",
+ "id": "draft0",
+ "title": {
+  "en": "Sushi Draft (blueprint sample)",
+  "el": "Σούσι Ντραφτ (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 5
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#2a2335",
+  "accent": "#f4a261"
+ },
+ "vars": {
+  "rounds": {
+   "start": 3,
+   "label": {
+    "en": "Rounds",
+    "el": "Γύροι"
+   },
+   "show": true
+  }
+ },
+ "playerVars": {
+  "score": {
+   "start": 0,
+   "label": {
+    "en": "Score",
+    "el": "Πόντοι"
+   },
+   "icon": "★"
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Deck",
+    "el": "Τράπουλα"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  },
+  {
+   "id": "picked",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Kept",
+    "el": "Κρατημένες"
+   }
+  },
+  {
+   "id": "pass",
+   "scope": "player",
+   "show": "owner",
+   "hidden": true
+  }
+ ],
+ "cards": [
+  {
+   "id": "tempura",
+   "name": {
+    "en": "Tempura",
+    "el": "Τεμπούρα"
+   },
+   "count": 14,
+   "color": "#d9a441",
+   "text": {
+    "en": "2 = 5 points",
+    "el": "2 = 5 πόντοι"
+   },
+   "props": {}
+  },
+  {
+   "id": "sashimi",
+   "name": {
+    "en": "Sashimi",
+    "el": "Σασίμι"
+   },
+   "count": 14,
+   "color": "#e07a5f",
+   "text": {
+    "en": "3 = 10 points",
+    "el": "3 = 10 πόντοι"
+   },
+   "props": {}
+  },
+  {
+   "id": "dumpling",
+   "name": {
+    "en": "Dumpling",
+    "el": "Ντάμπλινγκ"
+   },
+   "count": 14,
+   "color": "#c9b79c",
+   "text": {
+    "en": "1/3/6/10/15 points for 1, 2, 3…",
+    "el": "1/3/6/10/15 πόντοι για 1, 2, 3…"
+   },
+   "props": {}
+  },
+  {
+   "id": "salmon_nigiri",
+   "name": {
+    "en": "Salmon nigiri",
+    "el": "Νιγκίρι σολομού"
+   },
+   "count": 12,
+   "color": "#f4a261",
+   "text": {
+    "en": "2 point(s) each",
+    "el": "2 πόντοι η καθεμία"
+   },
+   "props": {}
+  },
+  {
+   "id": "maki",
+   "name": {
+    "en": "Maki",
+    "el": "Μάκι"
+   },
+   "count": 12,
+   "color": "#7aa95c",
+   "text": {
+    "en": "Most of these: 6 points",
+    "el": "Τα περισσότερα: 6 πόντοι"
+   },
+   "props": {}
+  }
+ ],
+ "startZone": "deck",
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "deck"
+  }
+ ],
+ "round": {
+  "setup": [
+   {
+    "op": "deal",
+    "from": "deck",
+    "to": "hand",
+    "count": 8
+   }
+  ],
+  "end": "true",
+  "after": [
+   {
+    "op": "forEach",
+    "list": "players()",
+    "as": "p",
+    "do": [
+     {
+      "op": "add",
+      "pvar": "score",
+      "of": "p",
+      "value": "5 * floor(count(ofType(zone('picked', p), 'tempura')) / 2) + 10 * floor(count(ofType(zone('picked', p), 'sashimi')) / 3) + [0, 1, 3, 6, 10, 15][min(5, count(ofType(zone('picked', p), 'dumpling')))] + 2 * count(ofType(zone('picked', p), 'salmon_nigiri')) + (count(ofType(zone('picked', p), 'maki')) > 0 && all(players(), q => count(ofType(zone('picked', q), 'maki')) <= count(ofType(zone('picked', p), 'maki'))) ? 6 : 0)"
+     },
+     {
+      "op": "move",
+      "from": "picked",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     },
+     {
+      "op": "move",
+      "from": "hand",
+      "fromOf": "p",
+      "to": "deck",
+      "pick": "all"
+     }
+    ]
+   },
+   {
+    "op": "shuffle",
+    "zone": "deck"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "Round {round} scored",
+     "el": "Ο γύρος {round} βαθμολογήθηκε"
+    }
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "repeat",
+   "while": "count(zone('hand', me)) > 0",
+   "do": [
+    {
+     "op": "choose",
+     "players": "players()",
+     "kind": "card",
+     "from": "hand",
+     "as": "picks",
+     "prompt": {
+      "en": "Pick a card to keep (everyone picks at the same time)",
+      "el": "Διάλεξε κάρτα να κρατήσεις (όλοι διαλέγουν μαζί)"
+     },
+     "bot": "1 + rand(5) / 10"
+    },
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "move",
+       "cards": "[picks[p]]",
+       "to": "picked",
+       "toOf": "p"
+      },
+      {
+       "op": "move",
+       "from": "hand",
+       "fromOf": "p",
+       "to": "pass",
+       "toOf": "left(p)",
+       "pick": "all"
+      }
+     ]
+    },
+    {
+     "op": "forEach",
+     "list": "players()",
+     "as": "p",
+     "do": [
+      {
+       "op": "move",
+       "from": "pass",
+       "fromOf": "p",
+       "to": "hand",
+       "toOf": "p",
+       "pick": "all"
+      }
+     ]
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "Everyone passes their hand to the left",
+      "el": "Όλοι δίνουν το χέρι τους αριστερά"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "round >= rounds",
+  "winners": "best(players(), p => p.score)"
+ },
+ "bot": {
+  "eval": "me.score / 60"
+ },
+ "rulesText": {
+  "en": "3 rounds. Everyone picks one card at the same time and passes the rest to the left. The kept cards score at the end of each round; the most points win.",
+  "el": "3 γύροι. Όλοι διαλέγουν μαζί μια κάρτα και δίνουν τις υπόλοιπες αριστερά. Οι κρατημένες κάρτες βαθμολογούνται στο τέλος κάθε γύρου· νικούν οι περισσότεροι πόντοι."
+ },
+ "blueprint": {
+  "kind": "draft",
+  "params": {
+   "rounds": 3,
+   "music": "calm",
+   "minPlayers": 2,
+   "maxPlayers": 5,
+   "handSize": 8,
+   "cards": [
+    {
+     "id": "tempura",
+     "nameEn": "Tempura",
+     "nameEl": "Τεμπούρα",
+     "image": "",
+     "color": "#d9a441",
+     "count": 14,
+     "scoring": "set",
+     "points": 5,
+     "n": 2,
+     "ladder": []
+    },
+    {
+     "id": "sashimi",
+     "nameEn": "Sashimi",
+     "nameEl": "Σασίμι",
+     "image": "",
+     "color": "#e07a5f",
+     "count": 14,
+     "scoring": "set",
+     "points": 10,
+     "n": 3,
+     "ladder": []
+    },
+    {
+     "id": "dumpling",
+     "nameEn": "Dumpling",
+     "nameEl": "Ντάμπλινγκ",
+     "image": "",
+     "color": "#c9b79c",
+     "count": 14,
+     "scoring": "ladder",
+     "points": 1,
+     "n": 2,
+     "ladder": [
+      0,
+      1,
+      3,
+      6,
+      10,
+      15
+     ]
+    },
+    {
+     "id": "salmon_nigiri",
+     "nameEn": "Salmon nigiri",
+     "nameEl": "Νιγκίρι σολομού",
+     "image": "",
+     "color": "#f4a261",
+     "count": 12,
+     "scoring": "each",
+     "points": 2,
+     "n": 2,
+     "ladder": []
+    },
+    {
+     "id": "maki",
+     "nameEn": "Maki",
+     "nameEl": "Μάκι",
+     "image": "",
+     "color": "#7aa95c",
+     "count": 12,
+     "scoring": "most",
+     "points": 6,
+     "n": 2,
+     "ladder": []
+    }
+   ]
+  }
+ }
+}

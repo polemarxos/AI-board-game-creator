@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Text
 
@@ -10,7 +10,8 @@ Public NotInheritable Class JsonGrammar
 
     Private Const Base As String =
         "ws ::= [ \t\n]{0,20}" & vbLf &
-        "string ::= ""\"""" ( [^""\\\x7F\x00-\x1F] | ""\\"" ( [""\\/bfnrt] | ""u"" [0-9a-fA-F]{4} ) )* ""\"""" ws" & vbLf &
+        "char ::= [^""\\\x7F\x00-\x1F] | ""\\"" ( [""\\/bfnrt] | ""u"" [0-9a-fA-F]{4} )" & vbLf &
+        "string ::= ""\"""" char* ""\"""" ws" & vbLf &
         "number ::= ""-""? ( [0-9] | [1-9] [0-9]{1,15} ) ( ""."" [0-9]{1,10} )? ( [eE] [-+]? [0-9]{1,4} )? ws" & vbLf &
         "integer ::= ""-""? ( [0-9] | [1-9] [0-9]{1,15} ) ws" & vbLf &
         "boolean ::= ( ""true"" | ""false"" ) ws" & vbLf &
@@ -52,7 +53,11 @@ Public NotInheritable Class JsonGrammar
         End If
         Dim t = TryCast(Json.GetV(s, "type"), String)
         Select Case t
-            Case "string" : Return "string"
+            Case "string"
+                ' a length limit stops small models from writing on and on
+                Dim ml = CInt(Json.Num(s, "maxLength", 0))
+                If ml > 0 Then Return """\"""" char{0," & Math.Min(1000, ml) & "} ""\"""" ws"
+                Return "string"
             Case "number" : Return "number"
             Case "integer" : Return "integer"
             Case "boolean" : Return "boolean"

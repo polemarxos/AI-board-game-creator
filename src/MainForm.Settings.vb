@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -9,6 +9,7 @@ Imports System.Windows.Forms
 Partial Public Class MainForm
     Private sToolsInfo, sPcInfo, sModelNote, sAiState As Label
     Private sJdk, sSdk, sPoppler, sEsrgan, sTess As TextBox
+    Private sRulesOnline As CheckBox
     Private sMode, sModel, sBackend, sOllamaModel, sProvider As ComboBox
     Private sOllama, sOnlineUrl, sOnlineModel, sKey As TextBox
     Private sCtx As NumericUpDown
@@ -108,6 +109,9 @@ Partial Public Class MainForm
         gAi.Controls.Add(grpOllama)
         gAi.Controls.Add(grpLocal)
         gAi.Controls.Add(Row(sPcInfo))
+        sRulesOnline = New CheckBox() With {.AutoSize = True, .Text = "Write and fix the rules with the online AI (a few cents per game, much better rules) — reading the rulebook, pictures and checks stay on the AI above"}
+        AddHandler sRulesOnline.CheckedChanged, Sub() ShowAiGroups()
+        gAi.Controls.Add(Row(sRulesOnline))
         gAi.Controls.Add(Row(Lbl("Use:"), sMode, sAiState))
 
         ' ---------- updates ----------
@@ -170,7 +174,8 @@ Partial Public Class MainForm
 
     Private Sub ShowAiGroups()
         Dim m = Modes(Math.Max(0, sMode.SelectedIndex))
-        grpLocal.Visible = m = "local" : grpOllama.Visible = m = "ollama" : grpOnline.Visible = m = "online"
+        grpLocal.Visible = m = "local" : grpOllama.Visible = m = "ollama" : grpOnline.Visible = m = "online" OrElse (sRulesOnline.Checked AndAlso m <> "off")
+        sRulesOnline.Visible = m <> "online" AndAlso m <> "off"
         sAiState.Text = ""
         If m = "local" Then
             Dim mi = SelectedModel()
@@ -248,6 +253,7 @@ Partial Public Class MainForm
         FillModelList(Ai.CurrentLocalModel(S).Id)
         sBackend.SelectedIndex = Math.Max(0, Array.IndexOf({"auto", "gpu", "cpu"}, S.LocalBackend))
         sMode.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, S.AiMode))
+        sRulesOnline.Checked = S.RulesAi = "online"
         sOllama.Text = S.OllamaUrl : sOllamaModel.Text = S.OllamaModel
         sCtx.Value = Math.Max(sCtx.Minimum, Math.Min(sCtx.Maximum, S.OllamaContext))
         sProvider.SelectedIndex = If(S.OnlineProvider = "anthropic", 0, If(S.OnlineProvider = "gemini", 2, 1))
@@ -267,6 +273,7 @@ Partial Public Class MainForm
         S.RealEsrganPath = sEsrgan.Text.Trim() : S.TesseractPath = sTess.Text.Trim()
         Dim oldMode = S.AiMode, oldModel = S.LocalModelId, oldBackend = S.LocalBackend
         S.AiMode = Modes(Math.Max(0, sMode.SelectedIndex))
+        S.RulesAi = If(sRulesOnline.Checked, "online", "same")
         Dim m = SelectedModel()
         Dim rec = ModelCatalog.Recommend(Hardware.VramGB(), Hardware.RamGB())
         S.LocalModelId = If(m Is Nothing OrElse m.Id = rec.Id, "", m.Id)

@@ -16,6 +16,14 @@
     catch (e) { say('game.json could not be read: ' + e.message); post({ ok: false, error: 'game.json: ' + e.message }); return; }
     if (def.script) await new Promise(r => { const s = document.createElement('script'); s.src = 'game/' + def.script; s.onload = r; s.onerror = r; document.head.appendChild(s); });
     const E = G.BGS.Engine, B = G.BGS.Bots;
+    // a job from the Studio: rule tests, which parts of the rules ran, logs as text, some player counts only, or one game's state
+    let job = {};
+    if (q.get('job')) { try { job = await (await fetch('/api/job', { cache: 'no-store' })).json() || {}; } catch (e) { job = {}; } }
+    if (job.inspect) {
+      let res; try { res = G.BGS.TestCore.inspect(def, job.inspect); } catch (e) { res = { error: e.message }; }
+      say(JSON.stringify(res, null, 1)); post({ ok: true, inspect: res }); return;
+    }
+    const opts = { tests: job.tests || null, cov: !!job.cov, keepLog: !!job.keepLog };
     const level = q.get('level') || 'easy';
     // smart=normal|hard: in every game one seat (a different one each game) is a thinking player, the others play easy —
     // shows whether skill matters (a game of pure luck gives the thinking player no edge)
@@ -23,7 +31,8 @@
     const report = { ok: true, game: def.id, games: 0, errors: [], perCount: {}, level, smart };
     say('Automatic test of ' + (def.title && (def.title.en || def.title)) + ' — ' + N + ' games per player count, bots: ' + level);
     const TC = G.BGS.TestCore;
-    const counts = []; for (let np = def.players.min; np <= def.players.max; np++) counts.push(np);
+    const counts = []; for (let np = def.players.min; np <= def.players.max; np++) if (!job.counts || job.counts.includes(np)) counts.push(np);
+    if (!counts.length) counts.push(def.players.min);
     const newR = np => ({ games: 0, finished: 0, wins: Array(np).fill(0), draws: 0, turns: 0, choices: 0, maxTurns: 0, ms: 0, smartGames: 0, smartWins: 0 });
     const finishR = (np, R) => {
       R.avgTurns = R.finished ? +(R.turns / R.finished).toFixed(1) : 0;
@@ -31,10 +40,10 @@
     };
     // games run at the same time on all processor cores (each game is the same as on the page: same seeds, same players)
     const cores = +q.get('workers') > 1 ? Math.min(16, +q.get('workers')) : Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
-    const useWorkers = typeof Worker !== 'undefined' && !def.script && q.get('workers') !== '0' && cores > 1 && N * counts.length >= 4;
+    const useWorkers = typeof Worker !== 'undefined' && !def.script && !opts.keepLog && q.get('workers') !== '0' && cores > 1 && N * counts.length >= 4;
     let results = null;
     if (useWorkers) {
-      try { results = await runInWorkers(def, counts, N, level, smart, cores); say('(' + cores + ' games at a time)'); }
+      try { results = await runInWorkers(def, counts, N, level, smart, cores, opts); say('(' + cores + ' games at a time)'); }
       catch (e) { say('(parallel test not possible: ' + e.message + ' — one game at a time)'); results = null; }
     }
     for (const np of counts) {
@@ -43,7 +52,7 @@
       for (let g = 0; g < N; g++) {
         let r;
         if (results) { r = results[np + '/' + g]; if (!r) continue; R.ms += r.ms || 0; }
-        else r = TC.playOne(def, np, g, level, smart);
+        else r = TC.playOne(def, np, g, level, smart, opts);
         TC.addResult(report, R, r, smart);
         if (report.errors.length > 30) break;
         if (!results && g % 10 === 9) await new Promise(res => setTimeout(res, 0));
@@ -55,10 +64,12 @@
     const uniq = {}; report.errors.forEach(e => { const k = e.error + ' @ ' + e.at; uniq[k] = (uniq[k] || 0) + 1; });
     report.errorSummary = Object.entries(uniq).map(([k, n]) => n + '× ' + k);
     report.ok = report.errors.length === 0;
+    if (report.cov) { report.neverRan = TC.neverRan(def, report.cov); delete report.cov; }
+    if (opts.tests) report.testDefs = opts.tests;
     say(report.ok ? '\nNo problems found.' : '\nProblems:\n' + report.errorSummary.join('\n'));
     post(report);
     // plays all games in `cores` workers; stops early when many games fail (like the one-at-a-time test)
-    function runInWorkers(def, counts, N, level, smart, cores) {
+    function runInWorkers(def, counts, N, level, smart, cores, opts) {
       return new Promise((resolve, reject) => {
         const jobs = []; for (const np of counts) for (let g = 0; g < N; g++) jobs.push({ np, g });
         const out = {}; let next = 0, done = 0, errs = 0, finished = false;
@@ -86,7 +97,7 @@
               give(w);
             }
           };
-          w.postMessage({ t: 'def', def });
+          w.postMessage({ t: 'def', def, opts });
         }
       });
     }

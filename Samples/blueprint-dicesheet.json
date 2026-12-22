@@ -1,0 +1,925 @@
+{
+ "format": "bgs-1",
+ "id": "dicesheet0",
+ "title": {
+  "en": "Five Dice (blueprint sample)",
+  "el": "Πέντε Ζάρια (δείγμα)"
+ },
+ "players": {
+  "min": 1,
+  "max": 4
+ },
+ "theme": {
+  "music": "jazz",
+  "bg": "#20343a",
+  "accent": "#f2c14e"
+ },
+ "vars": {},
+ "playerVars": {
+  "ones": {
+   "start": null,
+   "label": {
+    "en": "Ones",
+    "el": "Άσσοι"
+   },
+   "sheet": true
+  },
+  "twos": {
+   "start": null,
+   "label": {
+    "en": "Twos",
+    "el": "Δυάρια"
+   },
+   "sheet": true
+  },
+  "threes": {
+   "start": null,
+   "label": {
+    "en": "Threes",
+    "el": "Τριάρια"
+   },
+   "sheet": true
+  },
+  "fours": {
+   "start": null,
+   "label": {
+    "en": "Fours",
+    "el": "Τεσσάρια"
+   },
+   "sheet": true
+  },
+  "fives": {
+   "start": null,
+   "label": {
+    "en": "Fives",
+    "el": "Πεντάρια"
+   },
+   "sheet": true
+  },
+  "sixes": {
+   "start": null,
+   "label": {
+    "en": "Sixes",
+    "el": "Εξάρια"
+   },
+   "sheet": true
+  },
+  "three_of_a_kind": {
+   "start": null,
+   "label": {
+    "en": "Three of a kind",
+    "el": "Τρία ίδια"
+   },
+   "sheet": true
+  },
+  "four_of_a_kind": {
+   "start": null,
+   "label": {
+    "en": "Four of a kind",
+    "el": "Τέσσερα ίδια"
+   },
+   "sheet": true
+  },
+  "full_house": {
+   "start": null,
+   "label": {
+    "en": "Full house",
+    "el": "Φουλ"
+   },
+   "sheet": true
+  },
+  "small_straight": {
+   "start": null,
+   "label": {
+    "en": "Small straight",
+    "el": "Μικρή κέντα"
+   },
+   "sheet": true
+  },
+  "large_straight": {
+   "start": null,
+   "label": {
+    "en": "Large straight",
+    "el": "Μεγάλη κέντα"
+   },
+   "sheet": true
+  },
+  "yahtzee": {
+   "start": null,
+   "label": {
+    "en": "Yahtzee",
+    "el": "Γιάτζι"
+   },
+   "sheet": true
+  },
+  "chance": {
+   "start": null,
+   "label": {
+    "en": "Chance",
+    "el": "Τύχη"
+   },
+   "sheet": true
+  },
+  "bonus": {
+   "start": 0,
+   "label": {
+    "en": "Bonus",
+    "el": "Μπόνους"
+   },
+   "sheet": true
+  },
+  "total": {
+   "start": 0,
+   "label": {
+    "en": "Total",
+    "el": "Σύνολο"
+   },
+   "icon": "★",
+   "sheet": true
+  }
+ },
+ "zones": [
+  {
+   "id": "none",
+   "scope": "shared",
+   "hidden": true
+  }
+ ],
+ "cards": [],
+ "turn": [
+  {
+   "op": "roll",
+   "dice": 5,
+   "sides": 6,
+   "as": "dice"
+  },
+  {
+   "op": "let",
+   "name": "rolls",
+   "value": 1
+  },
+  {
+   "op": "repeat",
+   "while": "rolls < 3",
+   "do": [
+    {
+     "op": "log",
+     "text": {
+      "en": "{p:me} rolls {dice}",
+      "el": "Ο {p:me} φέρνει {dice}"
+     }
+    },
+    {
+     "op": "choose",
+     "kind": "cards",
+     "list": "dice",
+     "min": 0,
+     "max": 5,
+     "as": "keep",
+     "optional": true,
+     "passLabel": {
+      "en": "Keep none",
+      "el": "Κανένα"
+     },
+     "prompt": {
+      "en": "Roll {rolls} of 3 — choose the dice to KEEP (all = stop)",
+      "el": "Ρίψη {rolls} από 3 — διάλεξε τα ζάρια που ΚΡΑΤΑΣ (όλα = τέλος)"
+     },
+     "bot": "countOf(dice, it) >= 2 || it >= 6 ? 1 : 0"
+    },
+    {
+     "op": "if",
+     "cond": "len(keep ?? []) == 5",
+     "then": [
+      {
+       "op": "set",
+       "local": "rolls",
+       "value": 3
+      }
+     ],
+     "else": [
+      {
+       "op": "roll",
+       "dice": "5 - len(keep ?? [])",
+       "sides": 6,
+       "as": "r"
+      },
+      {
+       "op": "set",
+       "local": "dice",
+       "value": "concat(keep ?? [], r)"
+      },
+      {
+       "op": "add",
+       "local": "rolls",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} ends with {dice}",
+    "el": "Ο {p:me} τελειώνει με {dice}"
+   }
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "box",
+   "prompt": {
+    "en": "Dice {dice} — choose a box",
+    "el": "Ζάρια {dice} — διάλεξε κουτί"
+   },
+   "options": [
+    {
+     "id": "ones",
+     "label": {
+      "en": "Ones",
+      "el": "Άσσοι"
+     },
+     "if": "me.ones == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 1) * 1"
+      },
+      {
+       "op": "set",
+       "pvar": "ones",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Ones = {pts}",
+        "el": "{p:me}: Άσσοι = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "twos",
+     "label": {
+      "en": "Twos",
+      "el": "Δυάρια"
+     },
+     "if": "me.twos == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 2) * 2"
+      },
+      {
+       "op": "set",
+       "pvar": "twos",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Twos = {pts}",
+        "el": "{p:me}: Δυάρια = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "threes",
+     "label": {
+      "en": "Threes",
+      "el": "Τριάρια"
+     },
+     "if": "me.threes == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 3) * 3"
+      },
+      {
+       "op": "set",
+       "pvar": "threes",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Threes = {pts}",
+        "el": "{p:me}: Τριάρια = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fours",
+     "label": {
+      "en": "Fours",
+      "el": "Τεσσάρια"
+     },
+     "if": "me.fours == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 4) * 4"
+      },
+      {
+       "op": "set",
+       "pvar": "fours",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Fours = {pts}",
+        "el": "{p:me}: Τεσσάρια = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fives",
+     "label": {
+      "en": "Fives",
+      "el": "Πεντάρια"
+     },
+     "if": "me.fives == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 5) * 5"
+      },
+      {
+       "op": "set",
+       "pvar": "fives",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Fives = {pts}",
+        "el": "{p:me}: Πεντάρια = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sixes",
+     "label": {
+      "en": "Sixes",
+      "el": "Εξάρια"
+     },
+     "if": "me.sixes == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "count(dice, d => d == 6) * 6"
+      },
+      {
+       "op": "set",
+       "pvar": "sixes",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Sixes = {pts}",
+        "el": "{p:me}: Εξάρια = {pts}"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "me.bonus == 0 && (me.ones ?? 0) + (me.twos ?? 0) + (me.threes ?? 0) + (me.fours ?? 0) + (me.fives ?? 0) + (me.sixes ?? 0) >= 63",
+       "then": [
+        {
+         "op": "set",
+         "pvar": "bonus",
+         "value": 35
+        },
+        {
+         "op": "add",
+         "pvar": "total",
+         "value": 35
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "{p:me} gets the bonus of 35",
+          "el": "Ο {p:me} παίρνει το μπόνους 35"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "three_of_a_kind",
+     "label": {
+      "en": "Three of a kind",
+      "el": "Τρία ίδια"
+     },
+     "if": "me.three_of_a_kind == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "first(groups(dice, d => d)) >= 3 ? sum(dice, d => d) : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "three_of_a_kind",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Three of a kind = {pts}",
+        "el": "{p:me}: Τρία ίδια = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "four_of_a_kind",
+     "label": {
+      "en": "Four of a kind",
+      "el": "Τέσσερα ίδια"
+     },
+     "if": "me.four_of_a_kind == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "first(groups(dice, d => d)) >= 4 ? sum(dice, d => d) : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "four_of_a_kind",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Four of a kind = {pts}",
+        "el": "{p:me}: Τέσσερα ίδια = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "full_house",
+     "label": {
+      "en": "Full house",
+      "el": "Φουλ"
+     },
+     "if": "me.full_house == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "len(groups(dice, d => d)) == 2 && first(groups(dice, d => d)) == 3 ? 25 : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "full_house",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Full house = {pts}",
+        "el": "{p:me}: Φουλ = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "small_straight",
+     "label": {
+      "en": "Small straight",
+      "el": "Μικρή κέντα"
+     },
+     "if": "me.small_straight == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "any(unique(dice), s => all(range(s, s + 3), v => contains(dice, v))) ? 30 : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "small_straight",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Small straight = {pts}",
+        "el": "{p:me}: Μικρή κέντα = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "large_straight",
+     "label": {
+      "en": "Large straight",
+      "el": "Μεγάλη κέντα"
+     },
+     "if": "me.large_straight == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "any(unique(dice), s => all(range(s, s + 4), v => contains(dice, v))) ? 40 : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "large_straight",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Large straight = {pts}",
+        "el": "{p:me}: Μεγάλη κέντα = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "yahtzee",
+     "label": {
+      "en": "Yahtzee",
+      "el": "Γιάτζι"
+     },
+     "if": "me.yahtzee == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "first(groups(dice, d => d)) == 5 ? 50 : 0"
+      },
+      {
+       "op": "set",
+       "pvar": "yahtzee",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Yahtzee = {pts}",
+        "el": "{p:me}: Γιάτζι = {pts}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "chance",
+     "label": {
+      "en": "Chance",
+      "el": "Τύχη"
+     },
+     "if": "me.chance == null",
+     "do": [
+      {
+       "op": "let",
+       "name": "pts",
+       "value": "sum(dice, d => d)"
+      },
+      {
+       "op": "set",
+       "pvar": "chance",
+       "value": "pts"
+      },
+      {
+       "op": "add",
+       "pvar": "total",
+       "value": "pts"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me}: Chance = {pts}",
+        "el": "{p:me}: Τύχη = {pts}"
+       }
+      }
+     ]
+    }
+   ],
+   "bot": "1"
+  }
+ ],
+ "end": {
+  "when": "all(players(), p => p.ones != null && p.twos != null && p.threes != null && p.fours != null && p.fives != null && p.sixes != null && p.three_of_a_kind != null && p.four_of_a_kind != null && p.full_house != null && p.small_straight != null && p.large_straight != null && p.yahtzee != null && p.chance != null)",
+  "winners": "best(players(), p => p.total)"
+ },
+ "bot": {
+  "eval": "me.total / 300"
+ },
+ "rulesText": {
+  "en": "Roll 5 dice; keep some and roll the rest again, up to 3 rolls. Then fill one empty box of your score sheet (📋). When all boxes are filled, the highest total wins.",
+  "el": "Ρίξε 5 ζάρια· κράτα όσα θέλεις και ξαναρίξε τα άλλα, έως 3 φορές. Μετά γράψε σε ένα κενό κουτί του φύλλου (📋). Όταν γεμίσουν όλα, νικά το μεγαλύτερο σύνολο."
+ },
+ "blueprint": {
+  "kind": "dicesheet",
+  "params": {
+   "minPlayers": 1,
+   "maxPlayers": 4,
+   "dice": 5,
+   "sides": 6,
+   "rolls": 3,
+   "bonusAt": 63,
+   "bonus": 35,
+   "music": "jazz",
+   "boxes": [
+    {
+     "id": "ones",
+     "nameEn": "Ones",
+     "nameEl": "Άσσοι",
+     "kind": "face",
+     "n": 1,
+     "points": 0
+    },
+    {
+     "id": "twos",
+     "nameEn": "Twos",
+     "nameEl": "Δυάρια",
+     "kind": "face",
+     "n": 2,
+     "points": 0
+    },
+    {
+     "id": "threes",
+     "nameEn": "Threes",
+     "nameEl": "Τριάρια",
+     "kind": "face",
+     "n": 3,
+     "points": 0
+    },
+    {
+     "id": "fours",
+     "nameEn": "Fours",
+     "nameEl": "Τεσσάρια",
+     "kind": "face",
+     "n": 4,
+     "points": 0
+    },
+    {
+     "id": "fives",
+     "nameEn": "Fives",
+     "nameEl": "Πεντάρια",
+     "kind": "face",
+     "n": 5,
+     "points": 0
+    },
+    {
+     "id": "sixes",
+     "nameEn": "Sixes",
+     "nameEl": "Εξάρια",
+     "kind": "face",
+     "n": 6,
+     "points": 0
+    },
+    {
+     "id": "three_of_a_kind",
+     "nameEn": "Three of a kind",
+     "nameEl": "Τρία ίδια",
+     "kind": "kind",
+     "n": 3,
+     "points": 0
+    },
+    {
+     "id": "four_of_a_kind",
+     "nameEn": "Four of a kind",
+     "nameEl": "Τέσσερα ίδια",
+     "kind": "kind",
+     "n": 4,
+     "points": 0
+    },
+    {
+     "id": "full_house",
+     "nameEn": "Full house",
+     "nameEl": "Φουλ",
+     "kind": "fullhouse",
+     "n": 1,
+     "points": 25
+    },
+    {
+     "id": "small_straight",
+     "nameEn": "Small straight",
+     "nameEl": "Μικρή κέντα",
+     "kind": "straight",
+     "n": 4,
+     "points": 30
+    },
+    {
+     "id": "large_straight",
+     "nameEn": "Large straight",
+     "nameEl": "Μεγάλη κέντα",
+     "kind": "straight",
+     "n": 5,
+     "points": 40
+    },
+    {
+     "id": "yahtzee",
+     "nameEn": "Yahtzee",
+     "nameEl": "Γιάτζι",
+     "kind": "allsame",
+     "n": 1,
+     "points": 50
+    },
+    {
+     "id": "chance",
+     "nameEn": "Chance",
+     "nameEl": "Τύχη",
+     "kind": "chance",
+     "n": 1,
+     "points": 0
+    }
+   ]
+  }
+ }
+}

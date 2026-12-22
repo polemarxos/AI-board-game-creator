@@ -10,7 +10,7 @@ Imports System.Threading.Tasks
 ''' <summary>"Build it for me": from the manuals in sources\ to a tested game, using a local Ollama model for the parts that need
 ''' understanding (reading the rules, naming pictures, writing and fixing the rules). Every step saves its result, so the
 ''' work can stop and continue, and every result can still be changed by hand afterwards.</summary>
-Public Class AutoBuilder
+Partial Public Class AutoBuilder
     Public Shared ReadOnly StageNames As String() = {
         "Read the manuals", "Understand the game", "Prepare the pictures", "Write the rules", "Test with computer players and fix", "Make the app"}
 
@@ -18,6 +18,16 @@ Public Class AutoBuilder
     Private ReadOnly P As GameProject
     ''' <summary>The AI to use (built-in, Ollama or online). Required.</summary>
     Public Engine As AiEngine
+    ''' <summary>Optional: a (stronger, online) AI that writes and fixes the rules; Nothing = Engine does everything.</summary>
+    Public RulesEngine As AiEngine
+    ''' <summary>True while the rules are written or fixed (then RulesEngine answers, if there is one).</summary>
+    Private rulesPhase As Boolean
+    ''' <summary>The AI that answers now.</summary>
+    Private ReadOnly Property CurrentEngine As AiEngine
+        Get
+            Return If(rulesPhase AndAlso RulesEngine IsNot Nothing, RulesEngine, Engine)
+        End Get
+    End Property
     Public FixRounds As Integer = 5
     Public TestGames As Integer = 12
     Public MakeApp As Boolean = True
@@ -100,13 +110,18 @@ Public Class AutoBuilder
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
         ' the reading steps keep the AI's answers: a step whose input did not change is not asked again
-        Dim realEngine = Engine
+        Dim realEngine = Engine, realRules = RulesEngine
         Dim saved = TryCast(Engine, CachedAiEngine)
         If saved Is Nothing Then saved = New CachedAiEngine(Engine, WorkFile("ai-answers")) : Engine = saved
+        Dim savedRules As CachedAiEngine = Nothing
+        If RulesEngine IsNot Nothing Then
+            savedRules = New CachedAiEngine(RulesEngine, WorkFile("ai-answers-rules")) : RulesEngine = savedRules
+            Say("The rules are written and fixed by the online AI; the rest by " & If(TypeOf realEngine Is LocalAiEngine, "the built-in AI", "the main AI") & ".")
+        End If
         Try
-            Await RunAllStages(fromStage, saved)
+            Await RunAllStages(fromStage, saved, savedRules)
         Finally
-            Engine = realEngine
+            Engine = realEngine : RulesEngine = realRules : rulesPhase = False
             If saved.Hits > 0 Then Say("⏩ " & saved.Hits & " AI answer(s) reused, because their input did not change (the button 'Forget the AI's answers' asks everything again).")
         End Try
     End Function
@@ -116,7 +131,7 @@ Public Class AutoBuilder
         CachedAiEngine.Forget(WorkFile("ai-answers"))
     End Sub
 
-    Private Async Function RunAllStages(fromStage As Integer, saved As CachedAiEngine) As Task
+    Private Async Function RunAllStages(fromStage As Integer, saved As CachedAiEngine, Optional savedRules As CachedAiEngine = Nothing) As Task
         Dim oldManual = If(File.Exists(WorkFile("manual.txt")), File.ReadAllText(WorkFile("manual.txt")), Nothing)
         If fromStage <= 0 Then File.Delete(WorkFile("manual.txt"))
         Preflight(fromStage)
@@ -126,6 +141,8 @@ Public Class AutoBuilder
             If i = 5 AndAlso Not MakeApp Then StageChanged(i, "skipped") : Continue For
             ct.ThrowIfCancellationRequested()
             saved.Enabled = i <= 3
+            If savedRules IsNot Nothing Then savedRules.Enabled = i <= 3
+            rulesPhase = i = 3 OrElse i = 4
             StageStart(i)
             Say("━━ " & (i + 1) & ". " & StageNames(i))
             Try
@@ -435,6 +452,29 @@ Public Class AutoBuilder
         Return sb.ToString()
     End Function
 
+    ''' <summary>The newer game types whose rulebooks have tell-tale words: the type, or "" when no type is clear.</summary>
+    Friend Shared Function CountWord(text As String, word As String, Optional cap As Integer = 6) As Integer
+        ' whole words only ("route" is not in "throughout", "city" not in "CityState")
+        Dim w = word.Trim()
+        If w = "" Then Return 0
+        Return Math.Min(cap, Regex.Matches(text, "(?<![\p{L}\d])" & Regex.Escape(w) & "(?![\p{L}\d])", RegexOptions.IgnoreCase).Count)
+    End Function
+
+    Friend Shared Function FamilyByWords(rules As String) As String
+        Dim t = " " & If(rules, "").ToLowerInvariant() & " "
+        Dim count = Function(words As String()) words.Sum(Function(w) CountWord(t, w, 4))
+        Dim cards = count({" card", "cards"})
+        Dim lines = count({"in a row", "in a line", "column", "diagonal", "horizontal", "vertical", "tic-tac", "grid"})
+        Dim sheet = count({"score sheet", "scoresheet", "scorecard", "score card", "reroll", "re-roll", "roll again", "full house", "yahtzee", "kniffel", " box"})
+        Dim draft = count({"pass the rest", "pass your hand", "pass the remaining", "draft", "to the left", "at the same time", "simultaneously"})
+        Dim teams = count({"mission", " vote", "votes", " team", "spy", "spies", "traitor", "loyal", "leader", "approve", "reject"})
+        If lines >= 4 AndAlso cards <= 2 Then Return "lines"
+        If sheet >= 4 AndAlso cards <= 2 Then Return "dicesheet"
+        If draft >= 3 AndAlso cards >= 2 Then Return "draft"
+        If teams >= 8 Then Return "teams"
+        Return ""
+    End Function
+
     Private Async Function Understand() As Task
         Dim rules = Await RulesText()
         Dim prompt = "Read this board game rulebook and describe the game as JSON." & vbLf &
@@ -446,10 +486,14 @@ Public Class AutoBuilder
             "  dungeon: heroes explore a map, fight monsters, find treasure (HeroQuest, Descent)" & vbLf &
             "  race: roll and move pieces along a track (Ludo, Snakes and Ladders, Goose)" & vbLf &
             "  trick: trick-taking card game (Hearts, Whist, Spades, Bridge)" & vbLf &
-            "  sets: collect sets of cards for points (Sushi Go, Rummy, Go Fish)" & vbLf &
+            "  sets: collect sets of cards for points from a market or by asking (Rummy, Go Fish)" & vbLf &
+            "  draft: everyone picks a card at the same time and passes the rest of the hand (Sushi Go, 7 Wonders picking)" & vbLf &
+            "  lines: put pieces on a grid to make a line (tic-tac-toe, Connect Four, Gomoku)" & vbLf &
+            "  dicesheet: roll dice, keep some, reroll, fill a box of a score sheet (Yahtzee, Kniffel, Generala)" & vbLf &
+            "  teams: secret teams, the leader picks a team for a mission, everyone votes (The Resistance, Avalon)" & vbLf &
             "  deckbuild: buy cards from a market to improve your own deck (Dominion)" & vbLf &
             "  area: armies fight for areas of a map (Risk, Small World)" & vbLf &
-            "  bluff: hidden roles, bluffing and claims (Coup, Werewolf, Secret Hitler)" & vbLf &
+            "  bluff: hidden roles, bluffing and claims of roles (Coup)" & vbLf &
             "  auction: bid money for items (For Sale, High Society, Modern Art)" & vbLf &
             "  workers: place workers on action spaces to get resources (Stone Age, Lords of Waterdeep)" & vbLf &
             "  coop: all players together against the game (Pandemic, Forbidden Island)" & vbLf &
@@ -461,6 +505,13 @@ Public Class AutoBuilder
             "=== RULEBOOK ===" & vbLf & rules
         StepTo(0.1, "the AI reads the rulebook")
         Dim a = Await AskJson("You are a board game expert. Answer only with JSON.", prompt, AnalysisSchema)
+        ' a small model can miss the kind of game: when the rulebook clearly reads like one of the newer game types, use it
+        Dim byWords = FamilyByWords(rules)
+        If byWords <> "" AndAlso Json.Str(a, "family", "other") <> byWords Then
+            Say("The AI said '" & Json.Str(a, "family", "other") & "', but the rulebook reads like a '" & byWords & "' game (" & Blueprints.Titles(byWords) & ") — using that.")
+            a("family") = byWords
+            a("simple") = False
+        End If
         ' older fields used by the rest of the steps
         Dim fam = Json.Str(a, "family", "other")
         a("style") = If({"drawplay", "shed", "refill", "dice"}.Contains(fam), fam, "")
@@ -475,12 +526,17 @@ Public Class AutoBuilder
     Private Const AnalysisSchema As String = "{""type"":""object"",""properties"":{" &
         """title"":{""type"":""object"",""properties"":{""en"":{""type"":""string""},""el"":{""type"":""string""}}}," &
         """players"":{""type"":""object"",""properties"":{""min"":{""type"":""integer""},""max"":{""type"":""integer""}}}," &
-        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""bluff"",""auction"",""workers"",""coop"",""other""]}," &
+        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""bluff"",""auction"",""workers"",""coop"",""draft"",""lines"",""dicesheet"",""teams"",""other""]}," &
         """kind"":{""enum"":[""cards"",""dice"",""board"",""mixed""]},""simple"":{""type"":""boolean""}," &
         """components"":{""type"":""array"",""items"":{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""die"",""board"",""token""]},""count"":{""type"":""integer""},""notes"":{""type"":""string""}}}}," &
         """board"":{""type"":""object"",""properties"":{""type"":{""enum"":[""none"",""grid"",""hex"",""graph""]},""width"":{""type"":""integer""},""height"":{""type"":""integer""},""notes"":{""type"":""string""}}}," &
         """setup"":{""type"":""string""},""turn"":{""type"":""string""},""end"":{""type"":""string""},""winner"":{""type"":""string""}," &
         """hardParts"":{""type"":""array"",""items"":{""type"":""string""}}}}"
+
+    ''' <summary>The game summary, or a minimal one when the reading steps never ran (a game made by hand or imported).</summary>
+    Private Function AnalysisOrDefault() As Dictionary(Of String, Object)
+        Return If(File.Exists(WorkFile("analysis.json")), Analysis(), Json.NewObj("title", Json.NewObj("en", P.Name, "el", P.Name)))
+    End Function
 
     Private Function Analysis() As Dictionary(Of String, Object)
         Return Json.Obj(Json.Parse(File.ReadAllText(WorkFile("analysis.json"))))
@@ -755,6 +811,7 @@ Public Class AutoBuilder
         File.WriteAllText(WorkFile("rules-written.txt"), Date.Now.ToString("s"))
         File.Delete(WorkFile("tested.txt"))
         ApplyRules(text)
+        Await WriteRuleTests(text, rules)
     End Function
 
     ''' <summary>The AI fills in the settings of a ready-made game type (blueprint); the Studio makes the rules.</summary>
@@ -931,7 +988,7 @@ Public Class AutoBuilder
     End Function
 
     ''' <summary>Cards with effect "custom": the AI writes their ops in the rules format, checked one by one.</summary>
-    Private Async Function WriteCustomCards(d As GameDesign, rules As String, Optional only As List(Of DesignCard) = Nothing) As Task
+    Private Async Function WriteCustomCards(d As GameDesign, rules As String, Optional only As List(Of DesignCard) = Nothing, Optional notes As String = "") As Task
         Dim todo = If(only, d.Cards.Where(Function(c) c.Effect = "custom" AndAlso (c.Ops Is Nothing OrElse c.Ops.Count = 0)).ToList())
         If todo.Count = 0 Then Return
         Dim slug = GameProject.Slug(P.Name)
@@ -973,12 +1030,14 @@ Public Class AutoBuilder
             For Each c In batch
                 req.AppendLine(idOf(c) & " (" & c.NameEn & ", value " & c.Value & "): " & If(c.CustomText.Trim() <> "", c.CustomText, c.TextEn))
             Next
+            req.Append(Patterns.Block(String.Join(" ", batch.Select(Function(c) c.NameEn & " " & If(c.CustomText.Trim() <> "", c.CustomText, c.TextEn)))))
+            If notes.Trim() <> "" Then req.AppendLine().AppendLine("=== WHAT WENT WRONG WITH THE LAST VERSION (fix it) ===").AppendLine(notes.Trim())
             req.AppendLine().AppendLine("=== RULEBOOK ===").AppendLine(rules)
             Dim extraNote = ""
             For attempt = 1 To 2
                 Dim ans As Dictionary(Of String, Object)
                 Try
-                    ans = Await AskJson(RulesPrompt.SystemPrompt(), req.ToString() & extraNote)
+                    ans = Await AskJson(RulesPrompt.SystemPrompt(False), req.ToString() & extraNote)
                 Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
                     Say("  " & ex.Message) : Exit For
                 End Try
@@ -1151,11 +1210,7 @@ Public Class AutoBuilder
         For Each k In KindSamples
             Dim score = 0
             For Each w In k.Words
-                Dim n = 0, i = t.IndexOf(w, StringComparison.Ordinal)
-                While i >= 0 AndAlso n < 6
-                    n += 1 : i = t.IndexOf(w, i + w.Length, StringComparison.Ordinal)
-                End While
-                score += n
+                score += CountWord(t, w, 6)
             Next
             If score > bestScore Then bestScore = score : bestFile = k.File : bestTitle = k.Title
         Next
@@ -1176,7 +1231,7 @@ Public Class AutoBuilder
             Return ""
         End Try
         ' leave room for the answer (about a third of what fits)
-        If Engine Is Nothing OrElse used + txt.Length > Engine.ContextChars * 2 \ 3 Then Return ""
+        If CurrentEngine Is Nothing OrElse used + txt.Length > CurrentEngine.ContextChars * 2 \ 3 Then Return ""
         Say("  using the sample game " & k.File & " as an example (" & k.Title & ")")
         Return vbLf & vbLf & "=== EXAMPLE OF A SIMILAR KIND OF GAME (" & k.Title & ") — copy its patterns where they fit, not its content ===" & vbLf & txt
     End Function
@@ -1189,6 +1244,7 @@ Public Class AutoBuilder
             If File.Exists(f) Then sys &= vbLf & vbLf & "=== COMPLETE BOARD EXAMPLE (move, reveal rooms, fight) ===" & vbLf & File.ReadAllText(f)
         End If
         sys &= KindExample(a, rules, sys.Length + rules.Length + 4000, hasBoard)
+        sys &= Patterns.Block(Json.Stringify(a), 3, 4000)
         Dim user As New StringBuilder()
         user.AppendLine("Write the complete game definition (one JSON object) for this game.")
         user.AppendLine("Use the pictures listed below for the cards (""image"") and pieces when they match. Keep every card's effect in ""onPlay"" (or the right event).")
@@ -1252,8 +1308,12 @@ Public Class AutoBuilder
         Dim n = 0
         Dim sets = Json.Obj(Json.GetV(ans, "set"))
         If sets IsNot Nothing Then
+            ' "cards" and "remove" put inside "set" by mistake still mean cards to change / take out
+            For Each k In {"cards", "remove"}
+                If sets.ContainsKey(k) AndAlso Json.GetV(ans, k) Is Nothing Then ans(k) = sets(k)
+            Next
             For Each kv In sets
-                If kv.Key = "cards" OrElse kv.Key = "format" Then Continue For
+                If kv.Key = "cards" OrElse kv.Key = "remove" OrElse kv.Key = "format" Then Continue For
                 Dim oldObj = Json.Obj(Json.GetV(cur, kv.Key)), newObj = Json.Obj(kv.Value)
                 If oldObj IsNot Nothing AndAlso newObj IsNot Nothing AndAlso kv.Key <> "tokensByPlayers" Then
                     ' "end", "dice": change only the keys given
@@ -1377,6 +1437,15 @@ Public Class AutoBuilder
     ''' <summary>"Tell the AI what's wrong": changes the game as asked, then tests it again with computer players
     ''' (and lets the AI fix what the tests find). Works on the game-type settings, the Game Maker design, or the rules.</summary>
     Public Async Function ChangeAsync(request As String, token As CancellationToken, Optional recheckBook As Boolean = False) As Task
+        rulesPhase = True
+        Try
+            Await ChangeCoreAsync(request, token, recheckBook)
+        Finally
+            rulesPhase = False
+        End Try
+    End Function
+
+    Private Async Function ChangeCoreAsync(request As String, token As CancellationToken, recheckBook As Boolean) As Task
         ct = token
         If Engine Is Nothing Then Throw New InvalidOperationException("No AI chosen.")
         If Not File.Exists(P.GameFile) Then Throw New InvalidOperationException("The game has no rules yet: press 'Build my game' first.")
@@ -1429,6 +1498,14 @@ Public Class AutoBuilder
         ' every round is saved: if the PC sleeps or the Studio closes, Continue goes on from the same round
         Dim stateFile = WorkFile("fix-state.json"), bestFile = WorkFile("fix-best.json")
         Dim aiRound = 0, autoFixes = 0, lastSig = "", stuck = False
+        Dim tests = LoadRuleTests()
+        If tests.Count > 0 Then Say("Rule tests from the rulebook: " & tests.Count & " (every test game must pass them).")
+        Dim details = ""
+        Dim ignored As New HashSet(Of String)                     ' causes the designer said to ignore or leave
+        Dim causeRounds As New Dictionary(Of String, Integer)     ' AI rounds spent on each cause
+        Dim asked As New HashSet(Of String)
+        Dim designerSays As New Dictionary(Of String, String)     ' the designer's answer for a cause
+        Dim jobJs = Function() Json.NewObj("tests", tests, "cov", True)
         Try
             If File.Exists(stateFile) Then
                 Dim st = Json.Obj(Json.Parse(File.ReadAllText(stateFile)))
@@ -1467,13 +1544,18 @@ Public Class AutoBuilder
                 Else
                     ' a quick check first (2 games for every number of players): broken rules do not need the long test
                     Say("Quick check: computer players play 2 games for every number of players…")
-                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, 2, "easy", 120, Log), ct)
-                    problems = HeadlessTest.Problems(rep)
+                    Dim job = Json.Stringify(jobJs(), False)
+                    Dim rep = Await Task.Run(Function() HeadlessTest.Run(server, 2, "easy", 120, Log, "", job), ct)
+                    tests = DropBrokenTests(rep, tests)
+                    problems = DropIgnored(HeadlessTest.Problems(rep), ignored)
                     If problems = "" Then
                         Say("Testing: computer players play " & TestGames & " games for every number of players…")
-                        rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log), ct)
-                        problems = HeadlessTest.Problems(rep)
+                        Dim job2 = Json.Stringify(jobJs(), False)
+                        rep = Await Task.Run(Function() HeadlessTest.Run(server, TestGames, "easy", 240, Log, "", job2), ct)
+                        tests = DropBrokenTests(rep, tests)
+                        problems = DropIgnored(HeadlessTest.Problems(rep), ignored)
                     End If
+                    details = If(rep Is Nothing, "", HeadlessTest.Details(rep))
                     score = If(problems = "", 0, 10 + problems.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries).Length)
                     If rep IsNot Nothing Then File.WriteAllText(WorkFile("last-test.json"), rep)
                     If problems = "" Then Say("✔ All test games ran without problems.") Else Say("Test problems:" & vbLf & problems)
@@ -1486,31 +1568,81 @@ Public Class AutoBuilder
                 If quick IsNot Nothing Then
                     autoFixes += 1
                     Say("⚡ Fixed without the AI: " & String.Join(", ", done))
-                    ApplyRules(Finish(quick, Analysis()))
+                    ApplyRules(Finish(quick, AnalysisOrDefault()))
                     SaveState()
                     Continue Do
                 End If
                 If aiRound >= FixRounds Then Exit Do
                 ' 2. stuck: the last AI round changed nothing about the problems — more rounds would only waste time
                 Dim sig = ProblemSignature(problems)
-                If aiRound > 0 AndAlso sig = lastSig Then
+                ' 3. one cause per round: the biggest problem first (a smaller question gets a better answer)
+                Dim focus = OneCause(problems)
+                Dim cause = MainCause(focus.Item1)
+                Dim rounds = If(causeRounds.ContainsKey(cause), causeRounds(cause), 0)
+                Dim isStuck = aiRound > 0 AndAlso sig = lastSig
+                ' 4. a rule that keeps failing (twice fixed, or the last round changed nothing): ask the designer
+                If (isStuck OrElse rounds >= 2) AndAlso AskFix IsNot Nothing AndAlso S.AskWhenUnclear AndAlso Not asked.Contains(cause) Then
+                    asked.Add(cause)
+                    Dim fnd = Await Investigate(focus.Item1, details, server, tests, If(File.Exists(WorkFile("manual.txt")), Await RulesText(), ""))
+                    Dim qn As New RuleQuestion With {.Problem = Regex.Replace(focus.Item1.Split({vbLf}, StringSplitOptions.RemoveEmptyEntries)(0).Trim(), "^\d+\s*[×x?]\s*", ""), .Explanation = fnd.Cause}
+                    If fnd.Fix <> "" Then qn.Options.Add("Fix it like this: " & fnd.Fix)
+                    qn.Options.Add(IgnoreAnswer) : qn.Options.Add(LeaveAnswer)
+                    qn.Guess = qn.Options(0)
+                    Say("❓ This problem keeps coming back — asking you: " & qn.Problem)
+                    Dim answer = Await AskFix(qn)
+                    If answer IsNot Nothing Then
+                        If answer = "" Then answer = qn.Guess
+                        If answer = IgnoreAnswer OrElse answer = LeaveAnswer Then
+                            ignored.Add(cause)
+                            Dim tid = TestOfProblem(focus.Item1, tests)
+                            If tid <> "" AndAlso answer = IgnoreAnswer Then
+                                tests = tests.Where(Function(o) Json.Str(Json.Obj(o), "id") <> tid).ToList() : SaveRuleTests(tests)
+                            End If
+                            Say("  you said: " & answer & ".")
+                            lastSig = "" : SaveState()
+                            Continue Do
+                        End If
+                        designerSays(cause) = answer
+                        File.AppendAllText(WorkFile("decisions.txt"), "About '" & qn.Problem & "': " & answer & vbLf)
+                        Say("  you said: " & answer)
+                        isStuck = False
+                    End If
+                End If
+                If isStuck Then
                     Say("⏹ The last fix round did not change the problems, so the fixing stops here (more rounds would give the same).")
                     stuck = True
                     Exit Do
                 End If
                 lastSig = sig
                 aiRound += 1
-                ' 3. one cause per round: the biggest problem first (a smaller question gets a better answer)
-                Dim focus = OneCause(problems)
+                causeRounds(cause) = rounds + 1
                 Say("Fix round " & aiRound & " of " & FixRounds & If(focus.Item2 > 1, " (the biggest of " & focus.Item2 & " problems first)", "") & "…")
-                Dim fixedText As String
+                Dim fixedText As String = Nothing
                 Try
+                    Dim rules = If(File.Exists(WorkFile("manual.txt")), Await RulesText(), "")
+                    ' 5. the AI first finds the cause with the test tools, then changes the rules
+                    Dim fnd = Await Investigate(focus.Item1, details, server, tests, rules)
+                    If fnd.WrongTest <> "" AndAlso tests.Any(Function(o) Json.Str(Json.Obj(o), "id") = fnd.WrongTest) Then
+                        Say("  the AI found that the rule test '" & fnd.WrongTest & "' is itself wrong: it is taken out.")
+                        tests = tests.Where(Function(o) Json.Str(Json.Obj(o), "id") <> fnd.WrongTest).ToList() : SaveRuleTests(tests)
+                        SaveState()
+                        Continue Do
+                    End If
+                    Dim baseTask = focus.Item1 & If(details <> "", vbLf & vbLf & "=== WHAT THE TEST SAW ===" & vbLf & details, "") &
+                               If(fnd.Text <> "", vbLf & vbLf & fnd.Text, "") &
+                               If(designerSays.ContainsKey(cause), vbLf & vbLf & "THE DESIGNER SAYS ABOUT THIS PROBLEM (follow it): " & designerSays(cause), "")
+                    Dim task = baseTask & Patterns.Block(focus.Item1 & " " & fnd.Cause & " " & fnd.Fix, 2, 3000)
+                    ' 6. a problem inside one special card: only that card is written again (the card writer adds its own examples)
+                    If Await TryFixOneCard(If(baseTask.Length > 3500, baseTask.Substring(0, 3500) & " …", baseTask), rules) Then
+                        SaveState()
+                        Continue Do
+                    End If
                     If File.Exists(Path.Combine(P.Folder, "design.json")) OrElse File.Exists(Path.Combine(P.Folder, "blueprint.json")) Then
                         ' a Game Maker design or a game-type setting: fix that (small), not the whole rules file
-                        fixedText = Await ChangeText("The computer test games found these problems; change the game so they are gone (keep everything else):" & vbLf & focus.Item1, Analysis(), If(File.Exists(WorkFile("manual.txt")), Await RulesText(), ""))
+                        fixedText = Await ChangeText("The computer test games found these problems; change the game so they are gone (keep everything else):" & vbLf & task, AnalysisOrDefault(), rules)
                     Else
                         fixedText = Await EditFullRules(text, "This game definition has problems. Fix them." & If(P.Notes <> "", vbLf & "Designer notes: " & P.Notes, "") &
-                                                        vbLf & vbLf & "=== PROBLEMS ===" & vbLf & focus.Item1)
+                                                        vbLf & vbLf & "=== PROBLEMS ===" & vbLf & task)
                     End If
                 Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
                     ' the build goes on with the best version so far (it is not stopped by a fix that cannot be made)
@@ -1518,7 +1650,7 @@ Public Class AutoBuilder
                     SaveState()
                     Exit Do
                 End Try
-                ApplyRules(Finish(fixedText, Analysis()))
+                ApplyRules(Finish(fixedText, AnalysisOrDefault()))
                 SaveState()
             Loop
             ' balance check for the play-test report: one thinking player against easy ones (only when the rules work)
@@ -1628,7 +1760,7 @@ Public Class AutoBuilder
         Dim bookPart = If(String.IsNullOrEmpty(rules), "", vbLf & vbLf & "=== RULEBOOK ===" & vbLf & rules)
         Dim need = sys.Length + task.Length + bookPart.Length + compact.Length * 2.15 + 3000
         Dim result As Dictionary(Of String, Object) = Nothing
-        If need < Engine.ContextChars * 0.9 AndAlso Environment.GetEnvironmentVariable("BGS_EDITS_ONLY") <> "1" Then
+        If need < CurrentEngine.ContextChars * 0.9 AndAlso Environment.GetEnvironmentVariable("BGS_EDITS_ONLY") <> "1" Then
             Try
                 result = Await AskJson(sys, task & vbLf & vbLf & "Output the complete new definition (only the JSON)." & vbLf & vbLf & "=== CURRENT DEFINITION ===" & vbLf & compact & bookPart)
             Catch ex As AiTooLongException
@@ -1655,7 +1787,12 @@ Public Class AutoBuilder
     ' used by the Rules (advanced) page: the same size-safe way of changing the rules
     Public Async Function EditRulesAsync(current As String, task As String, token As CancellationToken) As Task(Of String)
         ct = token
-        Return Await EditFullRules(current, task)
+        rulesPhase = True
+        Try
+            Return Await EditFullRules(current, task)
+        Finally
+            rulesPhase = False
+        End Try
     End Function
 
     ''' <summary>Applies {"op","path","value"} edits; returns how many worked (the others are described in notes).</summary>
@@ -2004,9 +2141,9 @@ Public Class AutoBuilder
             Dim u = user.Replace("=== RULEBOOK ===" & vbCrLf & book, "").Replace("=== RULEBOOK ===" & vbLf & book, "").Replace(book, "")
             Dim sys = "You help turn the board game rulebook below into a phone game. Follow the instructions in each message exactly." & vbLf & vbLf &
                       "=== RULEBOOK ===" & vbLf & book & BookExtras()
-            Return Await Engine.AskAsync(sys, system & vbLf & vbLf & u.TrimEnd() & vbLf & "(The rulebook is at the start.)", If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
+            Return Await CurrentEngine.AskAsync(sys, system & vbLf & vbLf & u.TrimEnd() & vbLf & "(The rulebook is at the start.)", If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
         End If
-        Return Await Engine.AskAsync(system, user, If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
+        Return Await CurrentEngine.AskAsync(system, user, If(jsonMode, If(schema, "{}"), Nothing), Nothing, Token, ct)
     End Function
 
     ''' <summary>Asks for JSON; if the answer is not valid JSON, asks once more with the error.</summary>

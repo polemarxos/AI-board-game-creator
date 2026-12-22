@@ -1,0 +1,2405 @@
+[
+{
+"id": "guess-card",
+"title": "Guess another player's card; if right, they are out",
+"words": [
+"guess",
+"name a",
+"name a number",
+"name a card",
+"knocked out",
+"eliminate"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(others(), p => !p.protected)",
+"as": "target",
+"prompt": {
+"en": "Guard: choose a player",
+"el": "Φρουρός: διάλεξε παίκτη"
+},
+"ifNone": [
+{
+"op": "log",
+"text": {
+"en": "No one can be targeted.",
+"el": "Κανένας στόχος."
+}
+}
+]
+},
+{
+"op": "if",
+"cond": "target != null",
+"then": [
+{
+"op": "choose",
+"kind": "type",
+"list": "['priest','baron','handmaid','prince','king','countess','princess']",
+"as": "guess",
+"prompt": {
+"en": "Name a card",
+"el": "Ονόμασε μια κάρτα"
+},
+"bot": "it == 'princess' ? 0.3 : it == 'priest' || it == 'baron' || it == 'handmaid' || it == 'prince' ? 1 : 0.5"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} guesses {guess} for {p:target}",
+"el": "{p:me} μαντεύει {guess} για {p:target}"
+}
+},
+{
+"op": "if",
+"cond": "any(zone('hand', target), c => c.type == guess)",
+"then": [
+{
+"op": "log",
+"text": {
+"en": "Correct! {p:target} is out.",
+"el": "Σωστά! {p:target} αποκλείεται."
+}
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "target",
+"to": "played",
+"toOf": "target",
+"pick": "all"
+},
+{
+"op": "eliminate",
+"player": "target"
+}
+],
+"else": [
+{
+"op": "log",
+"text": {
+"en": "Wrong guess.",
+"el": "Λάθος."
+}
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "look-at-hand",
+"title": "Look at another player's hand (only you see it)",
+"words": [
+"look at",
+"peek",
+"see the hand",
+"secretly look"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(others(), p => !p.protected)",
+"as": "target",
+"prompt": {
+"en": "Priest: look at whose hand?",
+"el": "Ιερέας: ποιανού το χέρι;"
+}
+},
+{
+"op": "if",
+"cond": "target != null",
+"then": [
+{
+"op": "reveal",
+"cards": "zone('hand', target)",
+"to": "[me]",
+"text": {
+"en": "{p:target}'s hand",
+"el": "Το χέρι του {p:target}"
+}
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} looks at {p:target}'s hand",
+"el": "{p:me} κοιτάζει το χέρι του {p:target}"
+}
+}
+]
+}
+]
+},
+{
+"id": "compare-hands",
+"title": "Compare hands; the lower card is out",
+"words": [
+"compare",
+"lower",
+"higher",
+"secretly compare"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(others(), p => !p.protected)",
+"as": "target",
+"prompt": {
+"en": "Baron: compare with whom?",
+"el": "Βαρόνος: σύγκριση με ποιον;"
+}
+},
+{
+"op": "if",
+"cond": "target != null",
+"then": [
+{
+"op": "reveal",
+"cards": "concat(zone('hand', me), zone('hand', target))",
+"to": "[me, target]",
+"text": {
+"en": "Baron: {p:me} vs {p:target}",
+"el": "Βαρόνος: {p:me} vs {p:target}"
+}
+},
+{
+"op": "let",
+"name": "a",
+"value": "top('hand', me).value"
+},
+{
+"op": "let",
+"name": "b",
+"value": "top('hand', target).value"
+},
+{
+"op": "if",
+"cond": "a > b",
+"then": [
+{
+"op": "log",
+"text": {
+"en": "{p:target} loses the comparison and is out.",
+"el": "{p:target} χάνει τη σύγκριση και αποκλείεται."
+}
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "target",
+"to": "played",
+"toOf": "target",
+"pick": "all"
+},
+{
+"op": "eliminate",
+"player": "target"
+}
+]
+},
+{
+"op": "if",
+"cond": "b > a",
+"then": [
+{
+"op": "log",
+"text": {
+"en": "{p:me} loses the comparison and is out.",
+"el": "{p:me} χάνει τη σύγκριση και αποκλείεται."
+}
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "me",
+"to": "played",
+"toOf": "me",
+"pick": "all"
+},
+{
+"op": "eliminate",
+"player": "me"
+}
+]
+},
+{
+"op": "if",
+"cond": "a == b",
+"then": [
+{
+"op": "log",
+"text": {
+"en": "Tie — nothing happens.",
+"el": "Ισοπαλία — τίποτα."
+}
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "protection",
+"title": "Protected until your next turn (others' cards cannot choose you)",
+"words": [
+"protect",
+"immune",
+"cannot choose you",
+"until your next turn",
+"safe"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "set",
+"pvar": "protected",
+"value": true
+}
+]
+},
+{
+"id": "discard-and-draw",
+"title": "A player discards their hand and draws a new card",
+"words": [
+"discard",
+"draws a new",
+"draw a new card",
+"discard their hand"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(active(), p => p == me || !p.protected)",
+"as": "target",
+"prompt": {
+"en": "Prince: who discards?",
+"el": "Πρίγκιπας: ποιος πετάει;"
+}
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "target",
+"to": "played",
+"toOf": "target",
+"pick": "all",
+"as": "gone"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:target} discards {c:gone}",
+"el": "{p:target} πετάει {c:gone}"
+}
+},
+{
+"op": "if",
+"cond": "len(ofType(gone, 'princess')) > 0",
+"then": [
+{
+"op": "eliminate",
+"player": "target"
+}
+],
+"else": [
+{
+"op": "if",
+"cond": "count('deck') > 0",
+"then": [
+{
+"op": "move",
+"from": "deck",
+"to": "hand",
+"toOf": "target"
+}
+],
+"else": [
+{
+"op": "move",
+"from": "aside",
+"to": "hand",
+"toOf": "target"
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "swap-hands",
+"title": "Trade hands with another player",
+"words": [
+"trade",
+"swap",
+"exchange hands",
+"switch hands"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(others(), p => !p.protected)",
+"as": "target",
+"prompt": {
+"en": "King: trade with whom?",
+"el": "Βασιλιάς: ανταλλαγή με ποιον;"
+}
+},
+{
+"op": "if",
+"cond": "target != null",
+"then": [
+{
+"op": "let",
+"name": "mine",
+"value": "zone('hand', me)"
+},
+{
+"op": "let",
+"name": "theirs",
+"value": "zone('hand', target)"
+},
+{
+"op": "move",
+"cards": "mine",
+"to": "hand",
+"toOf": "target"
+},
+{
+"op": "move",
+"cards": "theirs",
+"to": "hand",
+"toOf": "me"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} trades hands with {p:target}",
+"el": "{p:me} ανταλλάσσει χέρι με {p:target}"
+}
+}
+]
+}
+]
+},
+{
+"id": "out-if-discarded",
+"title": "If this card is discarded you are out",
+"words": [
+"if you discard",
+"knocked out",
+"lose the round",
+"out of the round"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "move",
+"from": "hand",
+"to": "played",
+"pick": "all"
+},
+{
+"op": "eliminate",
+"player": "me"
+}
+]
+},
+{
+"id": "reaction-when-chosen",
+"title": "A reaction: when another player's card chooses the holder (onChosen; chooser, by; cancel)",
+"words": [
+"in response",
+"when chosen",
+"chooses you",
+"targets you",
+"reveal",
+"instead",
+"cancel",
+"assassin"
+],
+"from": "court-assassin",
+"note": "Put these ops in \"onChosen\", not \"onPlay\".",
+"ops": [
+{
+"op": "if",
+"cond": "by != null && typeOf(by) == 'guard'",
+"then": [
+{
+"op": "reveal",
+"cards": "[card]",
+"text": {
+"en": "{p:me} reveals the Assassin!",
+"el": "Ο {p:me} αποκαλύπτει τον Δολοφόνο!"
+}
+},
+{
+"op": "log",
+"text": {
+"en": "{p:chooser} is out — the Assassin strikes",
+"el": "Ο {p:chooser} αποκλείεται — χτυπά ο Δολοφόνος"
+}
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "chooser",
+"to": "played",
+"toOf": "chooser",
+"pick": "all"
+},
+{
+"op": "eliminate",
+"player": "chooser"
+},
+{
+"op": "move",
+"cards": "[card]",
+"to": "played"
+},
+{
+"op": "if",
+"cond": "count('deck') > 0",
+"then": [
+{
+"op": "move",
+"from": "deck",
+"to": "hand"
+}
+]
+},
+{
+"op": "cancel"
+}
+]
+}
+]
+},
+{
+"id": "round-end-tokens",
+"title": "At the round's end: the winner(s) get a token; the game ends at a goal",
+"words": [
+"token",
+"round ends",
+"end of the round",
+"affection",
+"goal",
+"win the game"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "let",
+"name": "ws",
+"value": "best(active(), p => top('hand', p).value)"
+},
+{
+"op": "if",
+"cond": "len(ws) > 1",
+"then": [
+{
+"op": "let",
+"name": "ws",
+"value": "best(ws, p => sum(zone('played', p), c => c.value))"
+}
+]
+},
+{
+"op": "forEach",
+"list": "active()",
+"as": "p",
+"do": [
+{
+"op": "reveal",
+"cards": "zone('hand', p)"
+}
+]
+},
+{
+"op": "add",
+"pvar": "tokens",
+"of": "ws",
+"value": 1
+},
+{
+"op": "log",
+"text": {
+"en": "{p:ws} wins the round!",
+"el": "{p:ws} κερδίζει τον γύρο!"
+}
+},
+{
+"op": "nextPlayer",
+"player": "first(ws)"
+}
+]
+},
+{
+"id": "play-one-card",
+"title": "A turn: draw a card, play one from your hand, its effect happens (trigger)",
+"words": [
+"draw a card",
+"play a card",
+"then play",
+"turn"
+],
+"from": "love-letter-classic",
+"note": "",
+"ops": [
+{
+"op": "set",
+"pvar": "protected",
+"value": false
+},
+{
+"op": "move",
+"from": "deck",
+"to": "hand"
+},
+{
+"op": "choose",
+"kind": "card",
+"from": "hand",
+"as": "played",
+"filter": "!(any(zone('hand'), c => c.type == 'countess') && (it.type == 'king' || it.type == 'prince'))",
+"prompt": {
+"en": "Play a card",
+"el": "Παίξε μια κάρτα"
+},
+"bot": "it.type == 'princess' ? -10 : -it.value"
+},
+{
+"op": "move",
+"cards": "played",
+"to": "played"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} plays {c:played}",
+"el": "{p:me} παίζει {c:played}"
+}
+},
+{
+"op": "trigger",
+"card": "played"
+}
+]
+},
+{
+"id": "skip-next",
+"title": "Skip: the next player loses their turn",
+"words": [
+"skip",
+"loses a turn",
+"miss a turn",
+"lose their turn"
+],
+"from": "uno-lite",
+"note": "",
+"ops": [
+{
+"op": "log",
+"text": {
+"en": "{p:next(me)} is skipped",
+"el": "Ο {p:next(me)} χάνει τη σειρά"
+}
+},
+{
+"op": "nextPlayer",
+"player": "next(next(me))"
+}
+]
+},
+{
+"id": "reverse-direction",
+"title": "Reverse: the order of play changes direction (global var direction)",
+"words": [
+"reverse",
+"direction",
+"order of play",
+"counterclockwise",
+"clockwise"
+],
+"from": "uno-lite",
+"note": "",
+"ops": [
+{
+"op": "set",
+"var": "direction",
+"value": "-direction"
+},
+{
+"op": "log",
+"text": {
+"en": "The direction changes",
+"el": "Αλλάζει η φορά"
+}
+},
+{
+"op": "if",
+"cond": "playerCount == 2",
+"then": [
+{
+"op": "nextPlayer",
+"player": "me"
+}
+]
+}
+]
+},
+{
+"id": "draw-two",
+"title": "Next player draws 2 cards and loses their turn",
+"words": [
+"draw two",
+"draw 2",
+"draws two",
+"+2",
+"penalty"
+],
+"from": "uno-lite",
+"note": "",
+"ops": [
+{
+"op": "move",
+"from": "deck",
+"to": "hand",
+"toOf": "next(me)",
+"count": 2
+},
+{
+"op": "log",
+"text": {
+"en": "{p:next(me)} draws 2",
+"el": "Ο {p:next(me)} τραβάει 2"
+}
+},
+{
+"op": "nextPlayer",
+"player": "next(next(me))"
+}
+]
+},
+{
+"id": "choose-colour",
+"title": "Wild: the player chooses a colour (kind value with labels)",
+"words": [
+"wild",
+"choose a colour",
+"choose a color",
+"name a colour",
+"name a suit"
+],
+"from": "uno-lite",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "value",
+"list": "['red','green','blue','yellow']",
+"as": "nc",
+"prompt": {
+"en": "Choose the colour",
+"el": "Διάλεξε χρώμα"
+},
+"labels": {
+"red": {
+"en": "Red",
+"el": "κόκκινο"
+},
+"green": {
+"en": "Green",
+"el": "πράσινο"
+},
+"blue": {
+"en": "Blue",
+"el": "μπλε"
+},
+"yellow": {
+"en": "Yellow",
+"el": "κίτρινο"
+}
+},
+"bot": "count(zone('hand'), c => c.col == it)"
+},
+{
+"op": "set",
+"var": "colour",
+"value": "nc"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} chooses {nc}",
+"el": "Ο {p:me} διαλέγει {nc}"
+}
+}
+]
+},
+{
+"id": "match-and-play",
+"title": "Play a card matching the top card (colour or number), or draw",
+"words": [
+"match",
+"same colour",
+"same color",
+"same number",
+"same suit",
+"top card of the discard"
+],
+"from": "uno-lite",
+"note": "",
+"ops": [
+{
+"op": "let",
+"name": "ok",
+"value": "filter(zone('hand'), c => c.col == 'wild' || c.col == colour || c.face == top('discard').face)"
+},
+{
+"op": "if",
+"cond": "len(ok) == 0",
+"then": [
+{
+"op": "move",
+"from": "deck",
+"to": "hand",
+"as": "drawn"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} draws a card",
+"el": "Ο {p:me} τραβάει κάρτα"
+}
+},
+{
+"op": "set",
+"local": "ok",
+"value": "filter([drawn], c => c != null && (c.col == 'wild' || c.col == colour || c.face == top('discard').face))"
+}
+]
+},
+{
+"op": "if",
+"cond": "len(ok) > 0",
+"then": [
+{
+"op": "choose",
+"kind": "card",
+"list": "ok",
+"as": "played",
+"prompt": {
+"en": "Play a card",
+"el": "Παίξε μια κάρτα"
+},
+"bot": "it.num + (it.col == colour ? 1 : 0)"
+},
+{
+"op": "move",
+"cards": "played",
+"to": "discard"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} plays {c:played}",
+"el": "Ο {p:me} παίζει {c:played}"
+}
+},
+{
+"op": "if",
+"cond": "played.col != 'wild'",
+"then": [
+{
+"op": "set",
+"var": "colour",
+"value": "played.col"
+}
+]
+},
+{
+"op": "trigger",
+"card": "played"
+}
+]
+}
+]
+},
+{
+"id": "draft-pick-pass",
+"title": "Everyone picks one card at once, then passes the rest of their hand to the left",
+"words": [
+"draft",
+"pass",
+"pick one",
+"simultaneously",
+"at the same time",
+"pass the rest"
+],
+"from": "sushi-draft",
+"note": "",
+"ops": [
+{
+"op": "repeat",
+"while": "count(zone('hand', me)) > 0",
+"do": [
+{
+"op": "choose",
+"players": "players()",
+"kind": "card",
+"from": "hand",
+"as": "picks",
+"prompt": {
+"en": "Pick a card to keep (everyone picks at the same time)",
+"el": "Διάλεξε κάρτα (όλοι διαλέγουν μαζί)"
+},
+"bot": "it.type == 'squid' ? 3 : it.type == 'sashimi' ? 2 : it.type == 'tempura' ? 2 : 1"
+},
+{
+"op": "forEach",
+"list": "players()",
+"as": "p",
+"do": [
+{
+"op": "move",
+"cards": "[picks[p]]",
+"to": "picked",
+"toOf": "p"
+},
+{
+"op": "move",
+"from": "hand",
+"fromOf": "p",
+"to": "pass",
+"toOf": "left(p)",
+"pick": "all"
+}
+]
+},
+{
+"op": "forEach",
+"list": "players()",
+"as": "p",
+"do": [
+{
+"op": "move",
+"from": "pass",
+"fromOf": "p",
+"to": "hand",
+"toOf": "p",
+"pick": "all"
+}
+]
+},
+{
+"op": "log",
+"text": {
+"en": "Everyone passes their hand to the left",
+"el": "Όλοι δίνουν το χέρι τους αριστερά"
+}
+}
+]
+}
+]
+},
+{
+"id": "round-end-scoring",
+"title": "Score at the end of a round from the cards each player kept",
+"words": [
+"score",
+"end of the round",
+"points",
+"set",
+"majority"
+],
+"from": "sushi-draft",
+"note": "",
+"ops": [
+{
+"op": "forEach",
+"list": "players()",
+"as": "p",
+"do": [
+{
+"op": "add",
+"pvar": "score",
+"of": "p",
+"value": "5 * floor(count(ofType(zone('picked', p), 'tempura')) / 2) + 10 * floor(count(ofType(zone('picked', p), 'sashimi')) / 3) + [0, 1, 3, 6, 10, 15][min(5, count(ofType(zone('picked', p), 'dumpling')))] + 2 * count(ofType(zone('picked', p), 'nigiri')) + count(ofType(zone('picked', p), 'egg')) + 3 * count(ofType(zone('picked', p), 'squid'))"
+},
+{
+"op": "move",
+"from": "picked",
+"fromOf": "p",
+"to": "deck",
+"pick": "all"
+}
+]
+},
+{
+"op": "shuffle",
+"zone": "deck"
+},
+{
+"op": "log",
+"text": {
+"en": "Round {round} scored",
+"el": "Ο γύρος {round} βαθμολογήθηκε"
+}
+}
+]
+},
+{
+"id": "dice-keep-reroll",
+"title": "Roll dice, keep some and reroll the rest (up to 3 rolls)",
+"words": [
+"reroll",
+"re-roll",
+"keep",
+"dice",
+"roll again",
+"three times"
+],
+"from": "dice-sheet",
+"note": "",
+"ops": [
+{
+"op": "roll",
+"dice": 5,
+"sides": 6,
+"as": "dice"
+},
+{
+"op": "let",
+"name": "rolls",
+"value": 1
+},
+{
+"op": "repeat",
+"while": "rolls < 3",
+"do": [
+{
+"op": "log",
+"text": {
+"en": "{p:me} rolls {dice}",
+"el": "Ο {p:me} φέρνει {dice}"
+}
+},
+{
+"op": "choose",
+"kind": "cards",
+"list": "dice",
+"min": 0,
+"max": 5,
+"as": "keep",
+"optional": true,
+"passLabel": {
+"en": "Keep none",
+"el": "Κανένα"
+},
+"prompt": {
+"en": "Roll {rolls} of 3 — choose the dice to KEEP (all 5 = stop)",
+"el": "Ρίψη {rolls} από 3 — διάλεξε τα ζάρια που ΚΡΑΤΑΣ (και τα 5 = τέλος)"
+},
+"bot": "countOf(dice, it) >= 2 || it >= 5 ? 1 : 0"
+},
+{
+"op": "if",
+"cond": "len(keep ?? []) == 5",
+"then": [
+{
+"op": "set",
+"local": "rolls",
+"value": 3
+}
+],
+"else": [
+{
+"op": "roll",
+"dice": "5 - len(keep ?? [])",
+"sides": 6,
+"as": "r"
+},
+{
+"op": "set",
+"local": "dice",
+"value": "concat(keep ?? [], r)"
+},
+{
+"op": "add",
+"local": "rolls",
+"value": 1
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "score-sheet-box",
+"title": "Fill one empty box of a score sheet (playerVars with sheet: true)",
+"words": [
+"score sheet",
+"box",
+"category",
+"scorecard",
+"cross off",
+"fill in"
+],
+"from": "dice-sheet",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "action",
+"as": "box",
+"prompt": {
+"en": "Dice {dice} — choose a box",
+"el": "Ζάρια {dice} — διάλεξε κουτί"
+},
+"options": [
+{
+"id": "s1",
+"label": {
+"en": "Ones",
+"el": "Άσσοι"
+},
+"if": "me.s1 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 1) * 1"
+},
+{
+"op": "set",
+"pvar": "s1",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Ones = {pts}",
+"el": "{p:me}: Άσσοι = {pts}"
+}
+}
+]
+},
+{
+"id": "s2",
+"label": {
+"en": "Twos",
+"el": "Δυάρια"
+},
+"if": "me.s2 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 2) * 2"
+},
+{
+"op": "set",
+"pvar": "s2",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Twos = {pts}",
+"el": "{p:me}: Δυάρια = {pts}"
+}
+}
+]
+},
+{
+"id": "s3",
+"label": {
+"en": "Threes",
+"el": "Τριάρια"
+},
+"if": "me.s3 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 3) * 3"
+},
+{
+"op": "set",
+"pvar": "s3",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Threes = {pts}",
+"el": "{p:me}: Τριάρια = {pts}"
+}
+}
+]
+},
+{
+"id": "s4",
+"label": {
+"en": "Fours",
+"el": "Τεσσάρια"
+},
+"if": "me.s4 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 4) * 4"
+},
+{
+"op": "set",
+"pvar": "s4",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Fours = {pts}",
+"el": "{p:me}: Τεσσάρια = {pts}"
+}
+}
+]
+},
+{
+"id": "s5",
+"label": {
+"en": "Fives",
+"el": "Πεντάρια"
+},
+"if": "me.s5 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 5) * 5"
+},
+{
+"op": "set",
+"pvar": "s5",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Fives = {pts}",
+"el": "{p:me}: Πεντάρια = {pts}"
+}
+}
+]
+},
+{
+"id": "s6",
+"label": {
+"en": "Sixes",
+"el": "Εξάρια"
+},
+"if": "me.s6 == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "count(dice, d => d == 6) * 6"
+},
+{
+"op": "set",
+"pvar": "s6",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Sixes = {pts}",
+"el": "{p:me}: Εξάρια = {pts}"
+}
+}
+]
+},
+{
+"id": "three",
+"label": {
+"en": "Three of a kind",
+"el": "Τρία ίδια"
+},
+"if": "me.three == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "first(groups(dice, d => d)) >= 3 ? sum(dice, d => d) : 0"
+},
+{
+"op": "set",
+"pvar": "three",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Three of a kind = {pts}",
+"el": "{p:me}: Τρία ίδια = {pts}"
+}
+}
+]
+},
+{
+"id": "full",
+"label": {
+"en": "Full house",
+"el": "Φουλ"
+},
+"if": "me.full == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "first(groups(dice, d => d)) == 3 && len(groups(dice, d => d)) == 2 ? 25 : 0"
+},
+{
+"op": "set",
+"pvar": "full",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Full house = {pts}",
+"el": "{p:me}: Φουλ = {pts}"
+}
+}
+]
+},
+{
+"id": "straight",
+"label": {
+"en": "Straight",
+"el": "Κέντα"
+},
+"if": "me.straight == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "len(unique(dice)) == 5 && max(dice, d => d) - min(dice, d => d) == 4 ? 40 : 0"
+},
+{
+"op": "set",
+"pvar": "straight",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Straight = {pts}",
+"el": "{p:me}: Κέντα = {pts}"
+}
+}
+]
+},
+{
+"id": "yahtzee",
+"label": {
+"en": "Five of a kind",
+"el": "Πέντε ίδια"
+},
+"if": "me.yahtzee == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "first(groups(dice, d => d)) == 5 ? 50 : 0"
+},
+{
+"op": "set",
+"pvar": "yahtzee",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Five of a kind = {pts}",
+"el": "{p:me}: Πέντε ίδια = {pts}"
+}
+}
+]
+},
+{
+"id": "chance",
+"label": {
+"en": "Chance",
+"el": "Τύχη"
+},
+"if": "me.chance == null",
+"do": [
+{
+"op": "let",
+"name": "pts",
+"value": "sum(dice, d => d)"
+},
+{
+"op": "set",
+"pvar": "chance",
+"value": "pts"
+},
+{
+"op": "add",
+"pvar": "total",
+"value": "pts"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me}: Chance = {pts}",
+"el": "{p:me}: Τύχη = {pts}"
+}
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "market-buy-trade",
+"title": "Take resources, buy from a market, or offer a trade the other player can accept",
+"words": [
+"resource",
+"buy",
+"market",
+"trade",
+"offer",
+"accept",
+"cost",
+"pay"
+],
+"from": "gem-traders",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "action",
+"as": "act",
+"prompt": {
+"en": "Your turn",
+"el": "Η σειρά σου"
+},
+"bot": "it == 'buy' ? 3 : it == 'take' ? 2 : 1",
+"options": [
+{
+"id": "take",
+"label": {
+"en": "Take 2 different gems",
+"el": "Πάρε 2 διαφορετικά πετράδια"
+},
+"do": [
+{
+"op": "choose",
+"kind": "cards",
+"list": "['ruby','sapph','emer']",
+"min": 2,
+"max": 2,
+"as": "two",
+"labels": {
+"ruby": {
+"en": "Ruby",
+"el": "Ρουμπίνι"
+},
+"sapph": {
+"en": "Sapphire",
+"el": "Ζαφείρι"
+},
+"emer": {
+"en": "Emerald",
+"el": "Σμαράγδι"
+}
+},
+"prompt": {
+"en": "Choose 2 gems",
+"el": "Διάλεξε 2 πετράδια"
+},
+"bot": "-pv(me, it)"
+},
+{
+"op": "forEach",
+"list": "two",
+"as": "gm",
+"do": [
+{
+"op": "switch",
+"on": "gm",
+"cases": {
+"ruby": [
+{
+"op": "add",
+"pvar": "ruby",
+"value": 1
+}
+],
+"sapph": [
+{
+"op": "add",
+"pvar": "sapph",
+"value": 1
+}
+],
+"emer": [
+{
+"op": "add",
+"pvar": "emer",
+"value": 1
+}
+]
+}
+}
+]
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} takes {two}",
+"el": "Ο {p:me} παίρνει {two}"
+}
+}
+]
+},
+{
+"id": "buy",
+"label": {
+"en": "Buy a mine",
+"el": "Αγόρασε ορυχείο"
+},
+"if": "any(zone('market'), c => me.ruby >= max(0, c.cr - count(filter(zone('owned'), o => o.bonus == 'ruby'))) && me.sapph >= max(0, c.cs - count(filter(zone('owned'), o => o.bonus == 'sapph'))) && me.emer >= max(0, c.ce - count(filter(zone('owned'), o => o.bonus == 'emer'))))",
+"do": [
+{
+"op": "choose",
+"kind": "card",
+"list": "filter(zone('market'), c => me.ruby >= max(0, c.cr - count(filter(zone('owned'), o => o.bonus == 'ruby'))) && me.sapph >= max(0, c.cs - count(filter(zone('owned'), o => o.bonus == 'sapph'))) && me.emer >= max(0, c.ce - count(filter(zone('owned'), o => o.bonus == 'emer'))))",
+"as": "m",
+"prompt": {
+"en": "Buy which mine?",
+"el": "Ποιο ορυχείο;"
+},
+"bot": "it.pts * 3 + 1"
+},
+{
+"op": "add",
+"pvar": "ruby",
+"value": "-max(0, m.cr - count(filter(zone('owned'), o => o.bonus == 'ruby')))"
+},
+{
+"op": "add",
+"pvar": "sapph",
+"value": "-max(0, m.cs - count(filter(zone('owned'), o => o.bonus == 'sapph')))"
+},
+{
+"op": "add",
+"pvar": "emer",
+"value": "-max(0, m.ce - count(filter(zone('owned'), o => o.bonus == 'emer')))"
+},
+{
+"op": "move",
+"cards": "[m]",
+"to": "owned"
+},
+{
+"op": "add",
+"pvar": "points",
+"value": "m.pts"
+},
+{
+"op": "if",
+"cond": "count('deck') > 0",
+"then": [
+{
+"op": "move",
+"from": "deck",
+"to": "market"
+}
+]
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} buys {c:m}",
+"el": "Ο {p:me} αγοράζει {c:m}"
+}
+}
+]
+},
+{
+"id": "trade",
+"label": {
+"en": "Offer a trade",
+"el": "Πρότεινε ανταλλαγή"
+},
+"if": "me.ruby + me.sapph + me.emer > 0",
+"do": [
+{
+"op": "choose",
+"kind": "value",
+"list": "filter(['ruby','sapph','emer'], k => pv(me, k) > 0)",
+"labels": {
+"ruby": {
+"en": "Ruby",
+"el": "Ρουμπίνι"
+},
+"sapph": {
+"en": "Sapphire",
+"el": "Ζαφείρι"
+},
+"emer": {
+"en": "Emerald",
+"el": "Σμαράγδι"
+}
+},
+"as": "give",
+"prompt": {
+"en": "Give one…",
+"el": "Δίνω ένα…"
+},
+"bot": "pv(me, it)"
+},
+{
+"op": "choose",
+"kind": "value",
+"list": "filter(['ruby','sapph','emer'], k => k != give)",
+"labels": {
+"ruby": {
+"en": "Ruby",
+"el": "Ρουμπίνι"
+},
+"sapph": {
+"en": "Sapphire",
+"el": "Ζαφείρι"
+},
+"emer": {
+"en": "Emerald",
+"el": "Σμαράγδι"
+}
+},
+"as": "want",
+"prompt": {
+"en": "…for one",
+"el": "…για ένα"
+},
+"bot": "-pv(me, it)"
+},
+{
+"op": "choose",
+"kind": "player",
+"list": "filter(others(), p => pv(p, want) > 0)",
+"as": "with",
+"prompt": {
+"en": "Offer to whom?",
+"el": "Σε ποιον;"
+}
+},
+{
+"op": "if",
+"cond": "with != null",
+"then": [
+{
+"op": "choose",
+"player": "with",
+"kind": "option",
+"as": "ans",
+"prompt": {
+"en": "{p:me} offers 1 {give} for 1 {want}",
+"el": "Ο {p:me} προσφέρει 1 {give} για 1 {want}"
+},
+"bot": "it == 'yes' ? (pv(me, want) > 2 ? 1 : 0) : 0.5",
+"options": [
+{
+"id": "yes",
+"label": {
+"en": "Accept",
+"el": "Δέχομαι"
+}
+},
+{
+"id": "no",
+"label": {
+"en": "Decline",
+"el": "Αρνούμαι"
+}
+}
+]
+},
+{
+"op": "if",
+"cond": "ans == 'yes'",
+"then": [
+{
+"op": "switch",
+"on": "give",
+"cases": {
+"ruby": [
+{
+"op": "add",
+"pvar": "ruby",
+"value": -1
+},
+{
+"op": "add",
+"pvar": "ruby",
+"of": "with",
+"value": 1
+}
+],
+"sapph": [
+{
+"op": "add",
+"pvar": "sapph",
+"value": -1
+},
+{
+"op": "add",
+"pvar": "sapph",
+"of": "with",
+"value": 1
+}
+],
+"emer": [
+{
+"op": "add",
+"pvar": "emer",
+"value": -1
+},
+{
+"op": "add",
+"pvar": "emer",
+"of": "with",
+"value": 1
+}
+]
+}
+},
+{
+"op": "switch",
+"on": "want",
+"cases": {
+"ruby": [
+{
+"op": "add",
+"pvar": "ruby",
+"value": 1
+},
+{
+"op": "add",
+"pvar": "ruby",
+"of": "with",
+"value": -1
+}
+],
+"sapph": [
+{
+"op": "add",
+"pvar": "sapph",
+"value": 1
+},
+{
+"op": "add",
+"pvar": "sapph",
+"of": "with",
+"value": -1
+}
+],
+"emer": [
+{
+"op": "add",
+"pvar": "emer",
+"value": 1
+},
+{
+"op": "add",
+"pvar": "emer",
+"of": "with",
+"value": -1
+}
+]
+}
+},
+{
+"op": "log",
+"text": {
+"en": "{p:with} accepts the trade",
+"el": "Ο {p:with} δέχεται"
+}
+}
+],
+"else": [
+{
+"op": "log",
+"text": {
+"en": "{p:with} declines",
+"el": "Ο {p:with} αρνείται"
+}
+}
+]
+}
+]
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "team-vote-mission",
+"title": "Leader picks a team (kind players), everyone votes at once, the team plays secret success/fail",
+"words": [
+"team",
+"vote",
+"leader",
+"mission",
+"approve",
+"reject",
+"spy",
+"traitor",
+"secret role"
+],
+"from": "hidden-roles",
+"note": "",
+"ops": [
+{
+"op": "let",
+"name": "size",
+"value": "playerCount <= 5 ? 2 : 3"
+},
+{
+"op": "choose",
+"player": "leader",
+"kind": "players",
+"list": "players()",
+"min": "size",
+"max": "size",
+"as": "team",
+"prompt": {
+"en": "You lead: choose {size} players for the mission",
+"el": "Είσαι αρχηγός: διάλεξε {size} παίκτες για την αποστολή"
+},
+"bot": "pv(me, 'spy') ? (pv(it, 'spy') ? 1 : 0.5) : (it == me ? 1 : 0.6)"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:leader} picks {p:team} for the mission",
+"el": "Ο {p:leader} διαλέγει τους {p:team}"
+}
+},
+{
+"op": "choose",
+"players": "players()",
+"kind": "option",
+"as": "votes",
+"prompt": {
+"en": "Vote on the team {p:team}",
+"el": "Ψήφισε την ομάδα {p:team}"
+},
+"bot": "it == 'yes' ? (contains(team, me) || pv(me, 'spy') ? 1 : 0.6) : 0.5",
+"options": [
+{
+"id": "yes",
+"label": {
+"en": "Approve",
+"el": "Υπέρ"
+}
+},
+{
+"id": "no",
+"label": {
+"en": "Reject",
+"el": "Κατά"
+}
+}
+]
+},
+{
+"op": "let",
+"name": "yes",
+"value": "count(players(), p => votes[p] == 'yes')"
+},
+{
+"op": "log",
+"text": {
+"en": "{yes} of {playerCount} approve",
+"el": "{yes} από {playerCount} υπέρ"
+}
+},
+{
+"op": "if",
+"cond": "yes * 2 > playerCount",
+"then": [
+{
+"op": "choose",
+"players": "team",
+"kind": "option",
+"as": "cardsPlayed",
+"prompt": {
+"en": "Mission: play your card secretly",
+"el": "Αποστολή: παίξε κρυφά την κάρτα σου"
+},
+"bot": "it == 'fail' ? (pv(me, 'spy') ? 0.8 : 0) : 0.5",
+"options": [
+{
+"id": "success",
+"label": {
+"en": "Success",
+"el": "Επιτυχία"
+}
+},
+{
+"id": "fail",
+"label": {
+"en": "Fail",
+"el": "Αποτυχία"
+},
+"if": "me.spy"
+}
+]
+},
+{
+"op": "let",
+"name": "nf",
+"value": "count(team, p => cardsPlayed[p] == 'fail')"
+},
+{
+"op": "if",
+"cond": "nf > 0",
+"then": [
+{
+"op": "add",
+"var": "fails",
+"value": 1
+},
+{
+"op": "log",
+"text": {
+"en": "The mission fails ({nf} fail card(s))",
+"el": "Η αποστολή αποτυγχάνει ({nf} κάρτες αποτυχίας)"
+}
+}
+],
+"else": [
+{
+"op": "add",
+"var": "wins",
+"value": 1
+},
+{
+"op": "log",
+"text": {
+"en": "The mission succeeds",
+"el": "Η αποστολή πετυχαίνει"
+}
+}
+]
+}
+],
+"else": [
+{
+"op": "log",
+"text": {
+"en": "The team is rejected",
+"el": "Η ομάδα απορρίπτεται"
+}
+}
+]
+},
+{
+"op": "set",
+"var": "leader",
+"value": "(leader + 1) % playerCount"
+}
+]
+},
+{
+"id": "secret-role-setup",
+"title": "Deal one secret role card each and copy it to a hidden player variable",
+"words": [
+"secret role",
+"hidden role",
+"role card",
+"team",
+"loyal"
+],
+"from": "hidden-roles",
+"note": "",
+"ops": [
+{
+"op": "shuffle",
+"zone": "roles"
+},
+{
+"op": "deal",
+"from": "roles",
+"to": "role",
+"count": 1
+},
+{
+"op": "forEach",
+"list": "players()",
+"as": "p",
+"do": [
+{
+"op": "set",
+"pvar": "spy",
+"of": "p",
+"value": "first(zone('role', p)).spy"
+}
+]
+},
+{
+"op": "set",
+"var": "leader",
+"value": "rand(playerCount)"
+}
+]
+},
+{
+"id": "monsters-chase",
+"title": "After the heroes, each monster attacks a hero next to it or walks towards the nearest one",
+"words": [
+"monster",
+"enemy",
+"moves towards",
+"chase",
+"attack",
+"co-operative",
+"cooperative"
+],
+"from": "hero-crawl",
+"note": "",
+"ops": [
+{
+"op": "if",
+"cond": "me == last(active())",
+"then": [
+{
+"op": "forEach",
+"list": "onBoard(m => m.foe)",
+"as": "m",
+"do": [
+{
+"op": "let",
+"name": "near",
+"value": "first(sort(onBoard(x => x.type == 'hero'), x => distance(m.at, x.at)))"
+},
+{
+"op": "if",
+"cond": "near != null",
+"then": [
+{
+"op": "if",
+"cond": "adjacent(m.at, near.at)",
+"then": [
+{
+"op": "call",
+"proc": "fight",
+"args": {
+"a": "m",
+"d": "near"
+}
+}
+],
+"else": [
+{
+"op": "let",
+"name": "step",
+"value": "towards(m.at, near.at)"
+},
+{
+"op": "if",
+"cond": "step != null",
+"then": [
+{
+"op": "movePiece",
+"piece": "m",
+"to": "step"
+}
+]
+}
+]
+}
+]
+}
+]
+},
+{
+"op": "forEach",
+"list": "players()",
+"as": "p",
+"do": [
+{
+"op": "if",
+"cond": "len(filter(piecesOf(p, 'hero'), x => x.at != null)) == 0",
+"then": [
+{
+"op": "eliminate",
+"player": "p"
+}
+]
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "dice-combat",
+"title": "Combat: attack dice against defence dice, hits reduce body points",
+"words": [
+"combat",
+"attack",
+"defend",
+"defence",
+"damage",
+"hit",
+"wound",
+"skull"
+],
+"from": "hero-crawl",
+"note": "",
+"ops": [
+{
+"op": "roll",
+"dice": "a.attack + (a.owner >= 0 ? sum(zone('gear', a.owner), c => c.atk) : 0)",
+"sides": 6,
+"as": "ar"
+},
+{
+"op": "roll",
+"dice": "d.defend + (d.owner >= 0 ? sum(zone('gear', d.owner), c => c.def) : 0)",
+"sides": 6,
+"as": "dr"
+},
+{
+"op": "let",
+"name": "hits",
+"value": "max(0, count(ar, x => x >= 4) - count(dr, x => x >= 5))"
+},
+{
+"op": "set",
+"piece": "d",
+"prop": "body",
+"value": "d.body - hits"
+},
+{
+"op": "log",
+"text": {
+"en": "{a.name} attacks {d.name}: {hits} damage",
+"el": "Ο {a.name} χτυπά τον {d.name}: {hits} ζημιά"
+}
+},
+{
+"op": "if",
+"cond": "d.body <= 0",
+"then": [
+{
+"op": "removePiece",
+"piece": "d"
+},
+{
+"op": "log",
+"text": {
+"en": "{d.name} falls!",
+"el": "Ο {d.name} πέφτει!"
+}
+},
+{
+"op": "if",
+"cond": "d.foe",
+"then": [
+{
+"op": "add",
+"var": "slain",
+"value": 1
+}
+]
+}
+]
+}
+]
+},
+{
+"id": "drop-and-line",
+"title": "Drop a piece into a column (it falls down) and check for a line of four",
+"words": [
+"drop",
+"column",
+"in a row",
+"line",
+"four",
+"connect",
+"diagonal"
+],
+"from": "connect-four",
+"note": "",
+"ops": [
+{
+"op": "choose",
+"kind": "value",
+"list": "filter(range(0, 6), x => pieceAt(space(x, 0)) == null)",
+"as": "col",
+"labels": {
+"0": {
+"en": "Column 1",
+"el": "Στήλη 1"
+},
+"1": {
+"en": "Column 2",
+"el": "Στήλη 2"
+},
+"2": {
+"en": "Column 3",
+"el": "Στήλη 3"
+},
+"3": {
+"en": "Column 4",
+"el": "Στήλη 4"
+},
+"4": {
+"en": "Column 5",
+"el": "Στήλη 5"
+},
+"5": {
+"en": "Column 6",
+"el": "Στήλη 6"
+},
+"6": {
+"en": "Column 7",
+"el": "Στήλη 7"
+}
+},
+"prompt": {
+"en": "Drop a disc in a column",
+"el": "Ρίξε πούλι σε στήλη"
+},
+"bot": "3 - abs(it - 3)"
+},
+{
+"op": "let",
+"name": "y",
+"value": "max(filter(range(0, 5), r => pieceAt(space(col, r)) == null))"
+},
+{
+"op": "let",
+"name": "dest",
+"value": "space(col, y)"
+},
+{
+"op": "place",
+"piece": "first(filter(piecesOf(me, 'disc'), pc => pc.at == null))",
+"at": "dest"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} drops a disc in column {col + 1}",
+"el": "Ο {p:me} ρίχνει πούλι στη στήλη {col + 1}"
+}
+},
+{
+"op": "if",
+"cond": "any([[1,0],[0,1],[1,1],[1,-1]], d => 1 + len(takeWhile(ray(dest, d[0], d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) + len(takeWhile(ray(dest, -d[0], -d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) >= 4)",
+"then": [
+{
+"op": "win",
+"players": "[me]",
+"text": {
+"en": "{p:me} has four in a row!",
+"el": "Ο {p:me} έχει τέσσερα στη σειρά!"
+}
+}
+]
+}
+]
+},
+{
+"id": "claim-route",
+"title": "Claim a route on a map by paying cards of its colour; tickets score if two cities are connected",
+"words": [
+"route",
+"claim",
+"ticket",
+"connect",
+"railway",
+"cities",
+"network"
+],
+"from": "train-routes",
+"note": "",
+"ops": [
+{
+"op": "let",
+"name": "can",
+"value": "filter(spaces(s => s.route && pieceAt(s) == null), s => s.len <= me.trains && count(filter(zone('hand'), c => c.col == s.color)) >= s.len)"
+},
+{
+"op": "choose",
+"kind": "action",
+"as": "act",
+"prompt": {
+"en": "Your turn",
+"el": "Η σειρά σου"
+},
+"bot": "it == 'claim' ? 2 : 1",
+"options": [
+{
+"id": "draw",
+"label": {
+"en": "Draw 2 train cards",
+"el": "Τράβα 2 κάρτες"
+},
+"if": "count('deck') + count('discard') > 0",
+"do": [
+{
+"op": "move",
+"from": "deck",
+"to": "hand",
+"count": 2
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} draws train cards",
+"el": "Ο {p:me} τραβάει κάρτες"
+}
+}
+]
+},
+{
+"id": "claim",
+"label": {
+"en": "Claim a route",
+"el": "Πάρε μια διαδρομή"
+},
+"if": "len(can) > 0",
+"do": [
+{
+"op": "choose",
+"kind": "space",
+"list": "can",
+"as": "r",
+"prompt": {
+"en": "Choose a route",
+"el": "Διάλεξε διαδρομή"
+},
+"bot": "it.len"
+},
+{
+"op": "move",
+"cards": "slice(filter(zone('hand'), c => c.col == r.color), 0, r.len)",
+"to": "discard"
+},
+{
+"op": "place",
+"piece": "first(filter(piecesOf(me, 'train'), pc => pc.at == null))",
+"at": "r"
+},
+{
+"op": "add",
+"pvar": "trains",
+"value": "-r.len"
+},
+{
+"op": "log",
+"text": {
+"en": "{p:me} claims {r.name}",
+"el": "Ο {p:me} παίρνει {r.name}"
+}
+}
+]
+},
+{
+"id": "pass",
+"label": {
+"en": "Pass",
+"el": "Πάσο"
+},
+"if": "count('deck') + count('discard') == 0 && len(can) == 0"
+}
+]
+}
+]
+}
+]

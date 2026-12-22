@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 
@@ -33,6 +33,8 @@ Public Class AppSettings
     Public Property CheckUpdates As Boolean = True
     ' when the rulebook is unclear: True = the Studio asks (when someone is there), False = the AI decides and goes on
     Public Property AskWhenUnclear As Boolean = True
+    ''' <summary>"online": the rules are written and fixed by the online AI (its key below), everything else by the main AI.</summary>
+    Public Property RulesAi As String = "same"
     ' phone app updates: off | github (releases of a repository) | server (your own web server, uploaded with scp)
     Public Property AppUpdates As String = "off"
     Public Property UpdRepo As String = ""          ' owner/repo
@@ -159,6 +161,7 @@ Public Class AppSettings
                 s.FirstRunDone = Bool(d, "firstRunDone", False)
                 s.CheckUpdates = Bool(d, "checkUpdates", True)
                 s.AskWhenUnclear = Bool(d, "askWhenUnclear", True)
+                s.RulesAi = Json.Str(d, "rulesAi", "same")
                 s.AppUpdates = Json.Str(d, "appUpdates", "off") : s.UpdRepo = Json.Str(d, "updRepo") : s.UpdTokenProtected = Json.Str(d, "updToken")
                 s.UpdSsh = Json.Str(d, "updSsh") : s.UpdPort = CInt(Json.Num(d, "updPort", 22)) : s.UpdDir = Json.Str(d, "updDir") : s.UpdUrl = Json.Str(d, "updUrl")
                 s.UpdAuto = Bool(d, "updAuto", False)
@@ -183,7 +186,7 @@ Public Class AppSettings
                             "ollamaUrl", OllamaUrl, "ollamaModel", OllamaModel, "ollamaContext", CDbl(OllamaContext),
                             "onlineProvider", OnlineProvider, "onlineUrl", OnlineUrl, "onlineModel", OnlineModel, "onlineKey", OnlineKeyProtected,
                             "lastProject", LastProject, "playtestPort", CDbl(PlaytestPort), "advanced", Advanced, "firstRunDone", FirstRunDone,
-                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "appUpdates", AppUpdates, "updRepo", UpdRepo, "updToken", UpdTokenProtected,
+                            "checkUpdates", CheckUpdates, "askWhenUnclear", AskWhenUnclear, "rulesAi", RulesAi, "appUpdates", AppUpdates, "updRepo", UpdRepo, "updToken", UpdTokenProtected,
                             "updSsh", UpdSsh, "updPort", CDbl(UpdPort), "updDir", UpdDir, "updUrl", UpdUrl, "updAuto", UpdAuto, "skipVersion", SkipVersion, "recent", Recent.Cast(Of Object).ToList())
         File.WriteAllText(FilePath, Json.Stringify(d))
     End Sub

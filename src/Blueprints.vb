@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Globalization
 Imports System.Text
@@ -12,19 +12,23 @@ Public NotInheritable Class Blueprints
     Private Sub New()
     End Sub
 
-    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area", "auction", "workers", "coop", "bluff"}
+    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area", "auction", "workers", "coop", "bluff", "lines", "dicesheet", "draft", "teams"}
 
     Public Shared ReadOnly Titles As New Dictionary(Of String, String) From {
         {"dungeon", "Dungeon crawler (heroes, monsters, rooms, dice combat — like HeroQuest)"},
         {"race", "Roll-and-move race (Snakes & Ladders, Ludo, Goose game)"},
         {"trick", "Trick-taking card game (Hearts, Whist, Oh Hell, Spades-like)"},
-        {"sets", "Set collection (Sushi Go drafting, collect sets from a market)"},
+        {"sets", "Set collection (collect sets of cards from a market)"},
         {"deckbuild", "Deck-builder (Dominion-like: buy cards, build your deck)"},
         {"area", "Area control on a map (Risk-like territories, armies, dice battles)"},
         {"auction", "Auction game (For Sale, High Society, Modern Art-like: bid for items)"},
         {"workers", "Worker placement (Stone Age, Lords of Waterdeep-like: place workers on action spaces)"},
         {"coop", "Cooperative against the game (Pandemic, Forbidden Island-like: everyone wins or loses together)"},
-        {"bluff", "Bluffing with hidden roles (Coup-like: claim roles, challenge, block)"}}
+        {"bluff", "Bluffing with hidden roles (Coup-like: claim roles, challenge, block)"},
+        {"lines", "Lines on a grid (tic-tac-toe, Connect Four, Gomoku: first to N in a row)"},
+        {"dicesheet", "Dice with a score sheet (Yahtzee-like: keep and reroll, fill a box)"},
+        {"draft", "Drafting (Sushi Go-like: everyone picks a card at once and passes the rest)"},
+        {"teams", "Hidden teams and missions (The Resistance-like: pick a team, vote, succeed or fail)"}}
 
     ' ============================== small helpers ==============================
     ''' <summary>JSON template: ` stands for a double quote; %name% is replaced by the JSON of the matching value.</summary>
@@ -167,6 +171,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : Return WorkersDescribe
             Case "coop" : Return CoopDescribe
             Case "bluff" : Return BluffDescribe
+            Case "lines" : Return LinesDescribe
+            Case "dicesheet" : Return SheetDescribe
+            Case "draft" : Return DraftDescribe
+            Case "teams" : Return TeamsDescribe
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -184,6 +192,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : t = WorkersExample
             Case "coop" : t = CoopExample
             Case "bluff" : t = BluffExample
+            Case "lines" : t = LinesExample
+            Case "dicesheet" : t = SheetExample
+            Case "draft" : t = DraftExample
+            Case "teams" : t = TeamsExample
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return JO(t)
@@ -202,6 +214,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : t = WorkersSchema
             Case "coop" : t = CoopSchema
             Case "bluff" : t = BluffSchema
+            Case "lines" : t = LinesSchema
+            Case "dicesheet" : t = SheetSchema
+            Case "draft" : t = DraftSchema
+            Case "teams" : t = TeamsSchema
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return t.Replace("`"c, """"c)
@@ -221,6 +237,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : WorkersProblems(p, r)
             Case "coop" : CoopProblems(p, r)
             Case "bluff" : BluffProblems(p, r)
+            Case "lines" : LinesProblems(p, r)
+            Case "dicesheet" : SheetProblems(p, r)
+            Case "draft" : DraftProblems(p, r)
+            Case "teams" : TeamsProblems(p, r)
             Case Else : r.Add("Unknown game kind '" & kind & "'.")
         End Select
         Return r
@@ -239,6 +259,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : Return WorkersNormalize(src)
             Case "coop" : Return CoopNormalize(src)
             Case "bluff" : Return BluffNormalize(src)
+            Case "lines" : Return LinesNormalize(src)
+            Case "dicesheet" : Return SheetNormalize(src)
+            Case "draft" : Return DraftNormalize(src)
+            Case "teams" : Return TeamsNormalize(src)
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -259,6 +283,10 @@ Public NotInheritable Class Blueprints
             Case "workers" : g = WorkersGenerate(n)
             Case "coop" : g = CoopGenerate(n)
             Case "bluff" : g = BluffGenerate(n)
+            Case "lines" : g = LinesGenerate(n)
+            Case "dicesheet" : g = SheetGenerate(n)
+            Case "draft" : g = DraftGenerate(n)
+            Case "teams" : g = TeamsGenerate(n)
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Dim res As New Dictionary(Of String, Object)

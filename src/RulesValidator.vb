@@ -27,7 +27,7 @@ Public NotInheritable Class RulesValidator
         "range", "concat", "unique", "slice", "without", "ofType", "typeOf", "owner", "zoneOf", "isCard", "name", "pv", "gv", "prop", "rand", "abs", "floor", "ceil", "round",
         "str", "num", "not", "if", "countOf", "groups", "keys", "values", "get",
         "isSpace", "isPiece", "spaces", "space", "neighbors", "adjacent", "distance", "blocked", "piecesAt", "pieceAt", "spaceOf", "pieces", "onBoard", "piecesOf", "reach", "los", "lineOfSight",
-        "ray", "dirs", "path", "connected", "towards", "takeWhile"}
+        "ray", "dirs", "path", "connected", "towards", "takeWhile", "logged", "plays"}
 
     ''' <summary>The bare names an expression may use (see NamesOf); Nothing = do not check names.</summary>
     <ThreadStatic> Private Shared knownNames As HashSet(Of String)

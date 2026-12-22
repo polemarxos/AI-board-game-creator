@@ -57,13 +57,17 @@ of game the rulebook describes and fills in a tested, ready-made game type:
 | Dungeon crawler | HeroQuest |
 | Roll and move race | Ludo, Snakes & Ladders |
 | Trick-taking | Hearts, Whist |
-| Set collection | Sushi Go, Rummy-like |
+| Set collection | Rummy-like |
 | Deck-builder | Dominion |
 | Area control | Risk |
 | Bluffing / hidden roles | Coup, Werewolf |
 | Auction / bidding | For Sale, High Society |
 | Worker placement | Stone Age |
 | Cooperative against the game | Pandemic, Forbidden Island |
+| Lines on a grid | Tic-tac-toe, Connect Four, Gomoku |
+| Dice with a score sheet | Yahtzee, Kniffel |
+| Drafting (pick and pass) | Sushi Go |
+| Hidden teams and missions | The Resistance, Avalon |
 
 Games that fit none of these are written in the full rules format ([docs/RULES-FORMAT.md](docs/RULES-FORMAT.md)) — that
 works best with a big model or the online AI. The engine handles, and the AI is shown a tested sample game of, each of these:
@@ -116,6 +120,16 @@ and downloads it from Hugging Face into `models\`:
   corrected there, and **Ask the AI…** describes any card to the AI.
 - **📊 Play-test report**: game length, wins per seat, how often each card is played, and what looks unusual.
 - **Unclear rules**: the AI asks you what the game should do where the rulebook is unclear (or decides itself, if you untick *Ask me when the rulebook is unclear*).
+- **Rule tests**: after writing the rules, the AI writes checks from the rulebook (deck size for each number of players,
+  hand limits, how the game ends, that every special card really does something). Every test game must pass them
+  (`autobuild\rule-tests.json`, editable).
+- **The AI tests before it fixes**: when a test game fails, the AI first looks for the cause with test tools — plays
+  games with a chosen number of players, searches their logs, looks at a game at any turn, reads any part of the rules,
+  and tries out its own checks — and only then changes the rules. A problem inside one special card rewrites only that card.
+- **A rule that keeps failing**: after two fix rounds the Studio asks you, with what the AI found and the 📖 page:
+  fix it like this, the check is wrong, or leave it.
+- **A separate AI for the rules** (Settings → AI): the built-in AI reads the rulebook and pictures, and an online AI
+  (your key) writes and fixes the rules — a few cents per game for much better rules.
 - **🩺 Health check**: one click (and automatically after every build) checks rules, test games, rulebook, pictures, app and publishing.
 - **🖨 Print-and-play** PDF of all cards (with backs and cut marks), the board and the rules.
 - **🌐 Web version**: the game as a website (GitHub Pages or your server) — plays on iPhone and PC browsers too.
@@ -175,6 +189,8 @@ BoardGameStudio --check     "C:\BoardGameStudio\Games\mygame"
 BoardGameStudio --build     "C:\BoardGameStudio\Games\mygame"
 BoardGameStudio --blueprint dungeon example game.json
 BoardGameStudio --tools [repair]
+BoardGameStudio --merge-design design.json changes.json out.json   (a changes-only design edit, without the AI)
+BoardGameStudio --autofix game.json out.json                        (the quick fixes, without the AI)
 ```
 
 ## Building from source

@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Net
@@ -14,6 +14,8 @@ Public Class PlaytestServer
     Public RuntimeDir As String
     Public GameDir As String
     Public Event Report(json As String)
+    ''' <summary>What the next automatic test should do (rule tests, which parts ran, logs, one game's state): served at /api/job.</summary>
+    Public Job As String = "{}"
     Public Event Log(msg As String)
 
     Public Sub New(runtimeWww As String, gameDir As String, port As Integer)
@@ -72,6 +74,7 @@ Public Class PlaytestServer
                 End Using
                 Send(res, 200, "text/plain", Encoding.UTF8.GetBytes("ok")) : Return
             End If
+            If p = "/api/job" Then Send(res, 200, "application/json", Encoding.UTF8.GetBytes(If(Job, "{}"))) : Return
             Dim file As String = Nothing
             If p.StartsWith("/www/game/") Then
                 file = SafeJoin(GameDir, p.Substring("/www/game/".Length))

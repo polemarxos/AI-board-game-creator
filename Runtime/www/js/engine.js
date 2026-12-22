@@ -239,7 +239,7 @@
       newCtx(parent, vars) { const id = ++st.ctxN; st.ctxs[id] = { p: parent == null ? null : parent, v: vars || {} }; return id; },
       setLocal(cid, name, val) { const r = A.ctxVar(cid, name); (r.ok ? r.c : st.ctxs[cid]).v[name] = val; },
       event(e) { e.s = ++st.seq; st.ev.push(e); if (st.ev.length > 60) st.ev.splice(0, st.ev.length - 60); },
-      log(text, args, to) { st.log.push({ s: ++st.seq, x: text, a: args || {}, to: to == null ? null : toList(to) }); if (st.log.length > 300) st.log.splice(0, st.log.length - 300); }
+      log(text, args, to) { st.log.push({ s: ++st.seq, t: st.turnNo, x: text, a: args || {}, to: to == null ? null : toList(to) }); if (st.log.length > 300) st.log.splice(0, st.log.length - 300); }
     };
     return A;
   }
@@ -258,6 +258,12 @@
         return A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]).length;
       case 'top': { const z = Array.isArray(a[0]) ? a[0] : A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]); return z.length ? z[z.length - 1] : null; }
       case 'bottom': { const z = Array.isArray(a[0]) ? a[0] : A.zoneList(a[0], a[1] == null ? (I.zones[a[0]] && I.zones[a[0]].scope === 'player' ? A.me(cid) : null) : a[1]); return z.length ? z[0] : null; }
+      case 'logged': { // tests: how many log lines of this game so far contain the text (case ignored)
+        const t = String(a[0] == null ? '' : a[0]).toLowerCase();
+        const L = st.__lines || st.log.map(e => logText(def, st, e));
+        return L.filter(l => l.toLowerCase().includes(t)).length;
+      }
+      case 'plays': return st.stats && a[0] != null ? (st.stats[a[0]] || 0) : 0; // tests: how often cards of a type were played
       case 'players': return st.players.map((_, i) => i);
       case 'active': return A.active();
       case 'others': case 'opponents': { const p = a[0] == null ? A.me(cid) : a[0]; return A.active().filter(i => i !== p); }
@@ -522,6 +528,7 @@
 
   function exec(def, st, A, op, path, fr) {
     st.lastPath = path;
+    if (st.cov) st.cov[path] = (st.cov[path] || 0) + 1; // tests: which parts of the rules ever ran
     const c = fr.c;
     const E = src => A.eval(src, c);
     const owner = (v, dflt) => v === undefined ? dflt : E(v);
@@ -671,6 +678,22 @@
     throw new Error("Unknown op '" + op.op + "'");
   }
 
+  // one log line as plain English text (for tests, failure reports and the AI)
+  function logText(def, st, e) {
+    const I = info(def);
+    const name = (o, id) => { const D = o[id]; return D ? txt(D.name, 'en') || id : id; };
+    const show = (k, v) => {
+      const l = Array.isArray(v) ? v : [v];
+      if (k === 'p') return l.map(i => st.players[i] ? st.players[i].name : String(i)).join(', ');
+      if (k === 'c') return l.map(t => name(I.cards, t)).join(', ');
+      if (k === 'pc') return l.map(t => name(I.pieces, t)).join(', ');
+      if (k === 's') return l.map(x => { const S = I.board && I.board.spaces[x]; return S && S.name != null ? txt(S.name, 'en') : String(x).replace(/^#/, ''); }).join(', ');
+      if (v == null) return '–';
+      return typeof v === 'object' ? JSON.stringify(v) : String(v);
+    };
+    const t = typeof e.x === 'string' ? e.x : (e.x && (e.x.en || Object.values(e.x)[0])) || '';
+    return t.replace(/\{([^{}]+)\}/g, (m, inner) => { const a = e.a && e.a[inner]; return a ? show(a.k, a.v) : m; });
+  }
   function fillText(A, text, cid) {
     // text: "string" or {en:..., el:...}; placeholders {expr}, {p:expr} player, {c:expr} card(s)
     const sample = typeof text === 'string' ? text : (text.en || Object.values(text)[0] || '');
@@ -954,5 +977,5 @@
     return out;
   }
 
-  BGS.Engine = { create, step, answer, view, info, txt, isCard, isSpace, isPiece, hiddenFrom, api, clone, rng, shuffleArr, at, neighborsOf, distanceOf };
+  BGS.Engine = { create, step, answer, view, info, txt, logText, isCard, isSpace, isPiece, hiddenFrom, api, clone, rng, shuffleArr, at, neighborsOf, distanceOf };
 })(typeof window !== 'undefined' ? window : globalThis);

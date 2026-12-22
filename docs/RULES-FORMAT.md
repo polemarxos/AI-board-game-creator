@@ -237,6 +237,23 @@ Pattern — co-op adventure: after the last hero (`if me == last(active())`), `f
 - Hidden roles and teams (The Resistance): deal one secret role card each (counts by player number), copy it into a `"hidden": true` playerVar; the leader picks a team with `kind: players`; everybody votes at once; team members play Success/Fail at once (the Fail option has `"if": "me.spy"`); the winners are a team: `filter(players(), p => p.spy)`. See `Samples/hidden-roles.json`.
 - Personal decks: cards with `"perPlayer": true`, then in setup `forEach players` move `first(filter(zone('pool'), c => c.type == …))` to each player.
 
+## Rule tests
+The Studio writes checks from the rulebook (`autobuild\rule-tests.json`) that every computer test game must pass. You can
+edit that file; a check that does not work itself (unknown name, error) is taken out by itself.
+```json
+{"tests": [
+  {"id": "deck", "rule": "16 cards with 2-4 players", "kind": "setup", "players": "2-4", "expect": "count('deck') + count('aside') + sum(players(), p => count('hand', p)) == 16"},
+  {"id": "hand", "rule": "At most 2 cards in a hand", "kind": "always", "expect": "all(players(), p => count('hand', p) <= 2)"},
+  {"id": "princess", "rule": "Discarding the Princess knocks you out", "kind": "sometimes", "expect": "logged('Princess') > 0"},
+  {"id": "winner", "rule": "One player wins", "kind": "end", "expect": "len(winners) == 1"}
+]}
+```
+- `kind`: `setup` (right after set-up), `always` (after every move), `never` (must never be true), `end` (when the game
+  ends; `winners` = list of seats), `sometimes` (must happen at least once in a game).
+- `players` (optional): `"2-4"`, `"5+"`, `3` or `[5, 6]`. `when` (optional): check only while this is true.
+- Two functions exist for tests: `logged('words')` = how many log lines so far contain the words, `plays('cardId')` = how
+  often cards with that id were played.
+
 ## Limits
 Good for card games, dice games, bidding, bluffing, set collection, trick taking, drafting, reaction cards, score sheets,
 resources and trading, hidden roles and teams, co-op games, and board games with squares, hexes or map spaces

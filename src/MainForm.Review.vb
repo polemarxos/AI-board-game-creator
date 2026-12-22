@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -280,6 +280,69 @@ Partial Public Class MainForm
             End If
             If r <> DialogResult.OK Then Return Nothing
             Return boxes.Select(Function(b) b.Text.Replace("   (the AI's guess)", "").Trim()).ToList()
+        End Using
+    End Function
+
+    ''' <summary>A rule keeps failing in the tests: shows the problem, what the AI found and its proposed fix, and asks what to do.</summary>
+    Private Function AskAboutRule(q As AutoBuilder.RuleQuestion) As Threading.Tasks.Task(Of String)
+        Dim tcs As New Threading.Tasks.TaskCompletionSource(Of String)()
+        BeginInvoke(New Action(Sub()
+                                   Try
+                                       tcs.SetResult(ShowRuleDialog(q))
+                                   Catch ex As Exception
+                                       tcs.SetResult(Nothing)
+                                   End Try
+                               End Sub))
+        Return tcs.Task
+    End Function
+
+    Friend Function ShowRuleDialog(q As AutoBuilder.RuleQuestion) As String
+        Taskbar.Notify(Me, "A rule keeps failing", "The computer test games keep finding the same problem. The build waits for your answer.", True)
+        Using dlg As New Form() With {.Text = "A rule keeps failing in the test games", .Size = New Size(800, 390), .StartPosition = FormStartPosition.CenterParent,
+                                      .FormBorderStyle = FormBorderStyle.FixedDialog, .MaximizeBox = False, .MinimizeBox = False}
+            Dim panel As New FlowLayoutPanel() With {.Dock = DockStyle.Fill, .FlowDirection = FlowDirection.TopDown, .WrapContents = False, .AutoScroll = True, .Padding = New Padding(10)}
+            panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(740, 0), .Font = New Font("Segoe UI", 10),
+                .Text = "The AI fixed this twice but the test games still find it. You know the game: tell it what the rule should do, or that the check is wrong."})
+            Dim pl As New Label() With {.AutoSize = True, .MaximumSize = New Size(640, 0), .Font = New Font("Segoe UI", 10, FontStyle.Bold), .Margin = New Padding(3, 12, 3, 2), .Text = q.Problem}
+            Dim book As RulebookPages = Nothing
+            Try
+                If proj IsNot Nothing Then book = New RulebookPages(proj)
+            Catch
+            End Try
+            Dim pg = book?.Find(q.Problem & " " & q.Explanation)
+            If pg IsNot Nothing Then
+                Dim bk = book
+                Dim pb As New Button() With {.Text = "📖 Page", .AutoSize = True, .Margin = New Padding(8, 8, 3, 2)}
+                AddHandler pb.Click, Sub() bk.Show(dlg, pg, q.Problem)
+                panel.Controls.Add(Row(pl, pb))
+            Else
+                panel.Controls.Add(pl)
+            End If
+            If q.Explanation <> "" Then
+                panel.Controls.Add(New Label() With {.AutoSize = True, .MaximumSize = New Size(740, 0), .Font = New Font("Segoe UI", 9.5F), .ForeColor = Color.DimGray, .Margin = New Padding(3, 8, 3, 2),
+                                   .Text = "What the AI found out: " & q.Explanation})
+            End If
+            panel.Controls.Add(New Label() With {.AutoSize = True, .Font = New Font("Segoe UI", 10), .Margin = New Padding(3, 14, 3, 2), .Text = "What should happen? (choose, or type what the rule really says)"})
+            Dim cb As New ComboBox() With {.Width = 740, .DropDownStyle = ComboBoxStyle.DropDown, .Font = New Font("Segoe UI", 10)}
+            For Each o In q.Options : cb.Items.Add(o) : Next
+            cb.SelectedIndex = Math.Max(0, q.Options.IndexOf(q.Guess))
+            panel.Controls.Add(cb)
+            Dim always As New CheckBox() With {.Text = "From now on let the AI decide (don't ask)", .AutoSize = True, .Margin = New Padding(3, 14, 3, 3)}
+            panel.Controls.Add(always)
+            Dim ok As New Button() With {.Text = "Use this answer", .Size = New Size(160, 34), .DialogResult = DialogResult.OK}
+            Dim guess As New Button() With {.Text = "Let the AI decide", .Size = New Size(150, 34), .DialogResult = DialogResult.Ignore}
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 48, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            bottom.Controls.Add(ok) : bottom.Controls.Add(guess)
+            dlg.AcceptButton = ok
+            dlg.Controls.Add(panel) : dlg.Controls.Add(bottom)
+            Dim r = dlg.ShowDialog(Me)
+            If always.Checked Then
+                S.AskWhenUnclear = False : S.Save()
+                If hAskUnclear IsNot Nothing Then hAskUnclear.Checked = False
+            End If
+            If r = DialogResult.Ignore Then Return ""
+            If r <> DialogResult.OK Then Return Nothing
+            Return cb.Text.Trim()
         End Using
     End Function
 

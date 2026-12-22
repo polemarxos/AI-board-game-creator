@@ -63,6 +63,14 @@ Public Module Program
                     Dim ab As New AutoBuilder(s, p) With {.Engine = eng,
                         .Log = Sub(m) Console.WriteLine(m), .StageChanged = Sub(i, st) Console.WriteLine("[stage " & (i + 1) & " " & st & "]"), .MakeApp = Not args.Contains("noapk"),
                         .Progress = Sub(f, w) Console.WriteLine("[progress " & CInt(f * 100) & "% " & w & "]")}
+                    ' BGS_ASKFIX: the answer a designer would give when a rule keeps failing (tests the question without a window)
+                    Dim askAns = Environment.GetEnvironmentVariable("BGS_ASKFIX")
+                    If askAns IsNot Nothing Then
+                        ab.AskFix = Function(q)
+                                        Console.WriteLine("❓ ASKED: " & q.Problem & " | AI found: " & q.Explanation & " | options: " & String.Join(" / ", q.Options))
+                                        Return Threading.Tasks.Task.FromResult(If(askAns = "ignore", AutoBuilder.IgnoreAnswer, askAns))
+                                    End Function
+                    End If
                     If args(0) = "--change" Then
                         ab.FixRounds = 3
                         ab.ChangeAsync(args(2), Threading.CancellationToken.None).GetAwaiter().GetResult()
@@ -92,10 +100,20 @@ Public Module Program
                     If fixedTxt IsNot Nothing Then File.WriteAllText(args(2), fixedTxt)
                     Console.WriteLine(If(done.Count = 0, "nothing fixed", String.Join(vbLf, done)))
                     Return 0
+                Case "--testcheck"
+                    ' game.json + rule-tests.json: which tests can work with these rules
+                    Dim g = Json.Obj(Json.Parse(File.ReadAllText(args(1))))
+                    For Each o In If(Json.Arr(Json.GetV(Json.Obj(Json.Parse(File.ReadAllText(args(2)))), "tests")), New List(Of Object))
+                        Dim why = AutoBuilder.TestProblem(Json.Obj(o), g)
+                        Console.WriteLine(If(why = "", "ok   ", "out  ") & Json.Str(Json.Obj(o), "id") & If(why = "", "", " — " & why))
+                    Next
+                    Return 0
                 Case "--closest"
                     ' which sample game the AI gets as an extra example for a rulebook text file
                     Dim k = AutoBuilder.ClosestSample(File.ReadAllText(args(1)))
                     Console.WriteLine(If(k.File, "(none)") & If(k.Title Is Nothing, "", " — " & k.Title))
+                    Dim fw = AutoBuilder.FamilyByWords(File.ReadAllText(args(1)))
+                    Console.WriteLine("game type by its words: " & If(fw = "", "(none clear)", fw))
                     Return 0
                 Case "--blueprint"
                     Dim kind = args(1)
@@ -255,6 +273,7 @@ Public Module Program
                                             f.OpenProject(args(1))
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_BUSY") = "1" Then f.DemoProgress()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_UNCLEAR") = "1" Then f.DemoUnclear()
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_RULEQ") = "1" Then f.DemoRuleQuestion()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_CARDS") = "1" Then
                                                 Dim cr As New CardReview(GameProject.Load(args(1)))
                                                 cr.StartPosition = FormStartPosition.Manual : cr.Location = f.Location : cr.Size = f.Size

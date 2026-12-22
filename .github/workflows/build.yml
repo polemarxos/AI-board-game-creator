@@ -29,6 +29,9 @@ jobs:
       - name: Game engine tests (computer players play the sample games)
         run: |
           node tests/simall.js Samples --games 10
+      - name: Test core tests (rule tests, failure reports, tested examples)
+        run: |
+          node tests/testcore.js
       - name: Game types (blueprints) tests
         run: |
           dotnet run --project tests/blueprints -c Release -- tests/blueprints/out 10

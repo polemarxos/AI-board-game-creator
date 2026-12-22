@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.16.0 — the AI tests the game like a person would
+- **Rule tests from the rulebook.** After writing the rules, the AI writes checks that every computer test game must
+  pass: the number of cards for each number of players, the set-up, hand limits, how a round and the game end, who
+  wins, and that every special card really does something. A failed check is a problem the fix rounds work on, just
+  like a game that never ends; a check that does not work itself is taken out by itself (`autobuild\rule-tests.json`).
+- **The AI looks for the cause before it fixes.** In every fix round the AI first uses test tools: play games with a
+  chosen number of players, search what happened in their logs, look at a game at any turn (all zones, variables,
+  the open choice, the values of its own expressions), read any part of the rules, and try out its own checks. Then it
+  changes the rules with what it found. It can also find that a rule test is itself wrong.
+- **Better reports when a test game fails:** the last log lines before it went wrong, the choice that was open, a
+  choice that keeps coming back (a game that never ends), and the parts of the rules that never happened in any game.
+- **One card at a time:** when the problem is inside one special card of a Game Maker game, only that card's rule is
+  written again.
+- **A rule that keeps failing is asked about.** After two fix rounds on the same problem the Studio shows it with what
+  the AI found, its proposed fix and the 📖 rulebook page: fix it like this, the check is wrong, leave it, or type what
+  the rule really says. (Untick *Ask me when the rulebook is unclear* to let the AI decide.)
+- **A separate AI for the rules** (Settings → AI): the built-in AI keeps reading the rulebook, the pictures and doing
+  the checks, while an online AI (your key) writes and fixes the rules — a few cents per game for much better rules.
+- **Tested examples for the AI:** 26 small rule examples, each taken from a sample game that passes the computer
+  tests (guess a card, compare hands, swap hands, reactions, skip/reverse, wild colour, drafting, keep-and-reroll dice,
+  score sheets, markets and trading, team votes, monsters that chase, dice combat, lines on a grid, routes…). The AI
+  gets the 2–3 that fit the card or problem it is writing (`docs\patterns.json`).
+- **Four new ready-made game types:** lines on a grid (tic-tac-toe, Connect Four, Gomoku), dice with a score sheet
+  (Yahtzee), drafting (Sushi Go), hidden teams with missions (The Resistance). 14 game types in all.
+- The built-in AI's answers can now have a length limit (shorter, faster answers while it investigates).
+- Rule tests that name things the rules do not have (a piece, zone or card id, a function) are left out when they are
+  written, so no fix round chases a problem that is not there.
+- When the rulebook clearly reads like one of the new game types (in a row / column / diagonal; score sheet / reroll;
+  pass the rest; mission / vote / team) and the AI chose another type, the Studio uses the right one and says so.
+- Fixed: the example picker of 1.15 matched parts of words ("route" in "throughout", "city" in "CityState") — it gave
+  the Love Letter Premium rulebook a train-routes example. Whole words only now.
+- Fixed: a changes-only design answer that put "remove" or "cards" inside "set" changed nothing (now understood).
+- The special-card writer's question is about a third shorter (no full Love Letter game in it any more — it gets the
+  matching tested examples instead): faster, and it fits a smaller AI memory.
+
 ## 1.15.2 — faster "Fix" for Game Maker games, Assassin-type cards
 - **Fix / Fix all / Tell the AI what's wrong / the test-fix rounds are much faster on Game Maker games.** The AI used to
   write the whole design again for every change (all cards with their special rules, thousands of words: 30–40 minutes

@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Threading
@@ -33,7 +33,9 @@ Public NotInheritable Class HeadlessTest
     End Function
 
     ''' <summary>Plays `games` games per player count with computer players. Returns the report (JSON text) or Nothing on timeout.</summary>
-    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String), Optional extra As String = "") As String
+    Public Shared Function Run(server As PlaytestServer, games As Integer, level As String, timeoutSec As Integer, log As Action(Of String), Optional extra As String = "", Optional job As String = Nothing) As String
+        server.Job = If(job, "{}")
+        If job IsNot Nothing Then extra &= "&job=1"
         Dim browser = FindBrowser()
         If browser Is Nothing Then Throw New Exception("Microsoft Edge or Google Chrome is needed for the automatic test.")
         Dim got As String = Nothing
@@ -90,6 +92,63 @@ Public NotInheritable Class HeadlessTest
                 If fin > 0 AndAlso Json.Num(o, "avgTurns") < 2 Then sb.AppendLine(kv.Key & " players: games end after " & Json.Num(o, "avgTurns") & " turns — the end condition is probably true from the start.")
                 If fin > 0 AndAlso Json.Num(o, "draws") = fin Then sb.AppendLine(kv.Key & " players: nobody ever wins — check end.winners.")
             Next
+        End If
+        ' rule tests written from the rulebook (a test that itself does not work is not a problem of the game)
+        For Each t In TestResults(report)
+            If t.Broken <> "" Then Continue For
+            If t.Fails > 0 Then
+                sb.AppendLine("Rule test failed: " & t.Rule & " — " & t.Expect & " was false in " & t.Fails & " of " & t.Games & " games" & If(t.Example <> "", " (e.g. " & t.Example & ")", ""))
+            ElseIf t.Kind = "sometimes" AndAlso t.Hits = 0 AndAlso t.Games > 0 Then
+                sb.AppendLine("Rule test failed: " & t.Rule & " — never happened in " & t.Games & " games (" & t.Expect & ")")
+            End If
+        Next
+        Return sb.ToString().Trim()
+    End Function
+
+    Public Class TestResult
+        Public Id, Rule, Kind, Expect, Example, Broken As String
+        Public Games, Fails, Hits As Integer
+    End Class
+
+    ''' <summary>The rule tests' results of a report (with the rule and check from the tests sent in the job).</summary>
+    Public Shared Function TestResults(report As String) As List(Of TestResult)
+        Dim L As New List(Of TestResult)
+        If report Is Nothing Then Return L
+        Dim r = Json.Obj(Json.Parse(report))
+        Dim tests = Json.Obj(Json.GetV(r, "tests"))
+        If tests Is Nothing Then Return L
+        Dim defs = If(Json.Arr(Json.GetV(r, "testDefs")), New List(Of Object))
+        For Each kv In tests
+            Dim o = Json.Obj(kv.Value)
+            Dim d = defs.Select(Function(x) Json.Obj(x)).FirstOrDefault(Function(x) x IsNot Nothing AndAlso Json.Str(x, "id") = kv.Key)
+            L.Add(New TestResult With {.Id = kv.Key, .Rule = If(d Is Nothing, kv.Key, Json.Str(d, "rule", kv.Key)), .Kind = If(d Is Nothing, "", Json.Str(d, "kind", "always")),
+                  .Expect = If(d Is Nothing, "", Json.Str(d, "expect")), .Example = Json.Str(o, "ex"), .Broken = Json.Str(o, "err"),
+                  .Games = CInt(Json.Num(o, "games")), .Fails = CInt(Json.Num(o, "fails")), .Hits = CInt(Json.Num(o, "hits"))})
+        Next
+        Return L
+    End Function
+
+    ''' <summary>What the AI needs to see about a failure: the last log lines of a failed game, the open choice,
+    ''' a choice that keeps coming back, and the parts of the rules that never ran. "" when there is nothing.</summary>
+    Public Shared Function Details(report As String) As String
+        If report Is Nothing Then Return ""
+        Dim r = Json.Obj(Json.Parse(report))
+        Dim sb As New Text.StringBuilder()
+        Dim f = Json.Obj(Json.GetV(r, "failure"))
+        If f IsNot Nothing Then
+            sb.AppendLine("A failed test game (" & Json.Num(f, "players") & " players, game " & Json.Num(f, "game") & ", turn " & Json.Num(f, "turn") & "): " & Json.Str(f, "error") & If(Json.Str(f, "at") <> "", " @ " & Json.Str(f, "at"), ""))
+            If Json.Str(f, "loop") <> "" Then sb.AppendLine("  " & Json.Str(f, "loop"))
+            If Json.Str(f, "pending") <> "" AndAlso Json.Str(f, "pending") <> "no open choice" Then sb.AppendLine("  Open choice: " & Json.Str(f, "pending"))
+            Dim tail = Json.Arr(Json.GetV(f, "tail"))
+            If tail IsNot Nothing AndAlso tail.Count > 0 Then
+                sb.AppendLine("  The last log lines of that game:")
+                For Each l In tail : sb.AppendLine("    " & CStr(l)) : Next
+            End If
+        End If
+        Dim nr = Json.Arr(Json.GetV(r, "neverRan"))
+        If nr IsNot Nothing AndAlso nr.Count > 0 Then
+            sb.AppendLine("Parts of the rules that never happened in any test game (a rule that can never happen may be written wrong):")
+            For Each l In nr.Take(12) : sb.AppendLine("  • " & CStr(l)) : Next
         End If
         Return sb.ToString().Trim()
     End Function

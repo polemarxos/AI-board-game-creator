@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Net.Http
@@ -114,15 +114,25 @@ Public NotInheritable Class RulesPrompt
 
     Public Shared Function FormatReference() As String
         Dim f = Path.Combine(AppSettings.AppDir, "docs", "RULES-FORMAT.md")
-        Return If(File.Exists(f), File.ReadAllText(f), "(RULES-FORMAT.md is missing next to the program)")
+        If Not File.Exists(f) Then Return "(RULES-FORMAT.md is missing next to the program)"
+        ' the rule-test section is for people editing rule-tests.json; the AI that writes rules does not need it
+        Return Text.RegularExpressions.Regex.Replace(File.ReadAllText(f), "(?ms)^## Rule tests\r?\n.*?(?=^## )", "")
     End Function
 
     Public Shared Function Example() As String
         Dim f = Path.Combine(AppSettings.AppDir, "Samples", "love-letter-classic.json")
-        Return If(File.Exists(f), File.ReadAllText(f), "")
+        If Not File.Exists(f) Then Return ""
+        ' without the spaces of the pretty file: about a third shorter for the AI
+        Try
+            Return Json.Stringify(Json.Parse(File.ReadAllText(f)), False)
+        Catch
+            Return File.ReadAllText(f)
+        End Try
     End Function
 
-    Public Shared Function SystemPrompt() As String
+    ''' <summary>The instructions and the format reference; withExample = also the complete Love Letter game (left out where
+    ''' smaller, better-matched examples are given, to keep the question short).</summary>
+    Public Shared Function SystemPrompt(Optional withExample As Boolean = True) As String
         Return "You are an expert board game designer and programmer. You turn board game rulebooks into game definitions " &
                "for a rules engine. The definition is ONE JSON object in the format described below. Follow the format exactly: " &
                "only the ops, fields and expression functions it lists exist. Use short lower-case ids. Give every text both " &
@@ -130,8 +140,8 @@ Public NotInheritable Class RulesPrompt
                "turn structure, every card effect, scoring, end of game, player-count differences. Where the rulebook is silent, " &
                "choose the most common interpretation and add a log message or keep it simple. Add ""bot"" hints to choices where " &
                "a simple score helps the computer players. Output only the JSON, no explanations." & vbLf & vbLf &
-               "=== FORMAT REFERENCE ===" & vbLf & FormatReference() & vbLf & vbLf &
-               "=== COMPLETE EXAMPLE (Love Letter) ===" & vbLf & Example()
+               "=== FORMAT REFERENCE ===" & vbLf & FormatReference() &
+               If(withExample, vbLf & vbLf & "=== COMPLETE EXAMPLE (Love Letter) ===" & vbLf & Example(), "")
     End Function
 
     ''' <summary>Rulebook text, trimmed to fit the model's context (about 3.5 characters per token, leaving room for the answer).</summary>

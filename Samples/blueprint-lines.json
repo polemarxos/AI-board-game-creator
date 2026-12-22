@@ -1,0 +1,149 @@
+{
+ "format": "bgs-1",
+ "id": "lines0",
+ "title": {
+  "en": "Four in a Row (blueprint sample)",
+  "el": "Τέσσερα στη Σειρά (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 2
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#1b2a4a",
+  "accent": "#f2c14e"
+ },
+ "vars": {},
+ "playerVars": {},
+ "zones": [
+  {
+   "id": "none",
+   "scope": "shared",
+   "hidden": true
+  }
+ ],
+ "cards": [],
+ "board": {
+  "type": "grid",
+  "width": 7,
+  "height": 6
+ },
+ "pieces": [
+  {
+   "id": "stone",
+   "name": {
+    "en": "Disc",
+    "el": "Πούλι"
+   },
+   "perPlayer": true,
+   "count": 21,
+   "icon": "●"
+  }
+ ],
+ "turn": [
+  {
+   "op": "choose",
+   "kind": "value",
+   "list": "filter(range(0, 6), x => pieceAt(space(x, 0)) == null)",
+   "as": "col",
+   "labels": {
+    "0": {
+     "en": "Column 1",
+     "el": "Στήλη 1"
+    },
+    "1": {
+     "en": "Column 2",
+     "el": "Στήλη 2"
+    },
+    "2": {
+     "en": "Column 3",
+     "el": "Στήλη 3"
+    },
+    "3": {
+     "en": "Column 4",
+     "el": "Στήλη 4"
+    },
+    "4": {
+     "en": "Column 5",
+     "el": "Στήλη 5"
+    },
+    "5": {
+     "en": "Column 6",
+     "el": "Στήλη 6"
+    },
+    "6": {
+     "en": "Column 7",
+     "el": "Στήλη 7"
+    }
+   },
+   "prompt": {
+    "en": "Drop a piece in a column",
+    "el": "Ρίξε ένα πούλι σε μια στήλη"
+   },
+   "bot": "3 - abs(it - 3)"
+  },
+  {
+   "op": "let",
+   "name": "y",
+   "value": "max(filter(range(0, 5), r => pieceAt(space(col, r)) == null))"
+  },
+  {
+   "op": "let",
+   "name": "dest",
+   "value": "space(col, y)"
+  },
+  {
+   "op": "place",
+   "piece": "first(filter(piecesOf(me, 'stone'), pc => pc.at == null))",
+   "at": "dest"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:me} plays {s:dest}",
+    "el": "Ο {p:me} παίζει {s:dest}"
+   }
+  },
+  {
+   "op": "if",
+   "cond": "any([[1,0],[0,1],[1,1],[1,-1]], d => 1 + len(takeWhile(ray(dest, d[0], d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) + len(takeWhile(ray(dest, -d[0], -d[1]), t => pieceAt(t) != null && pieceAt(t).owner == me)) >= 4)",
+   "then": [
+    {
+     "op": "win",
+     "players": "[me]",
+     "text": {
+      "en": "{p:me} has 4 in a row!",
+      "el": "Ο {p:me} έχει 4 στη σειρά!"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "len(spaces(s => pieceAt(s) == null)) == 0",
+  "winners": "[]"
+ },
+ "bot": {
+  "eval": "0.5"
+ },
+ "rulesText": {
+  "en": "Take turns putting a piece into a column (it falls down). The first with 4 in a row (also diagonally) wins.",
+  "el": "Παίζετε με τη σειρά βάζοντας ένα πούλι σε μια στήλη (πέφτει κάτω). Νικά όποιος κάνει πρώτος 4 στη σειρά."
+ },
+ "blueprint": {
+  "kind": "lines",
+  "params": {
+   "width": 7,
+   "height": 6,
+   "lineLength": 4,
+   "gravity": true,
+   "diagonal": true,
+   "pieceEn": "Disc",
+   "pieceEl": "Πούλι",
+   "music": "calm",
+   "minPlayers": 2,
+   "maxPlayers": 2
+  }
+ }
+}

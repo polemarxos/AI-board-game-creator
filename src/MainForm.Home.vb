@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -370,6 +370,15 @@ Partial Public Class MainForm
                    End Sub
         ab.RulesReady = AddressOf ApplyAiRules
         ab.AskUser = Function(qs) AskUnclear(qs)
+        ab.AskFix = Function(q) AskAboutRule(q)
+        ' the rules can be written by the online AI while the rest stays on the built-in AI
+        If S.RulesAi = "online" AndAlso S.AiMode <> "online" AndAlso S.OnlineKey <> "" Then
+            Try
+                ab.RulesEngine = New OnlineEngine(S)
+            Catch ex As Exception
+                Log("⚠ The online AI for the rules could not start (" & ex.Message & "): the main AI writes them.")
+            End Try
+        End If
         ab.Progress = Sub(f, what)
                           hProgFrac = f : hProgWhat = what : hTokCount = 0
                           If IsHandleCreated Then BeginInvoke(New Action(AddressOf ShowProgress))
@@ -403,6 +412,15 @@ Partial Public Class MainForm
             New AutoBuilder.UnclearRule With {.Question = "When two players tie with the same highest card at the end of a round, who wins the round?", .Options = New List(Of String) From {"Both win a token", "The one with the higher total of played cards", "Nobody"}, .Guess = "The one with the higher total of played cards"},
             New AutoBuilder.UnclearRule With {.Question = "If the deck is empty when a Prince is played, what does the player draw?", .Options = New List(Of String) From {"The face-down set-aside card", "Nothing"}, .Guess = "The face-down set-aside card"}}
         BeginInvoke(New Action(Sub() ShowUnclearDialog(qs)))
+    End Sub
+
+    Friend Sub DemoRuleQuestion()
+        Dim q As New AutoBuilder.RuleQuestion With {.Problem = "Rule test failed: The Assassin knocks out a player who chooses its holder with a Guard — never happened in 24 games",
+            .Explanation = "The Assassin's effect is written in onPlay, so it only runs when the Assassin itself is played, never when a Guard chooses its holder."}
+        q.Options.Add("Fix it like this: move the Assassin's ops to onChosen and check typeOf(by) == 'guard'")
+        q.Options.Add(AutoBuilder.IgnoreAnswer) : q.Options.Add(AutoBuilder.LeaveAnswer)
+        q.Guess = q.Options(0)
+        BeginInvoke(New Action(Sub() ShowRuleDialog(q)))
     End Sub
 
     Friend Sub DemoProgress()

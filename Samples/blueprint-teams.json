@@ -1,0 +1,356 @@
+{
+ "format": "bgs-1",
+ "id": "teams0",
+ "title": {
+  "en": "The Resistance-like (blueprint sample)",
+  "el": "Αντίσταση (δείγμα)"
+ },
+ "players": {
+  "min": 5,
+  "max": 10
+ },
+ "theme": {
+  "music": "mystery",
+  "bg": "#1f1f2b",
+  "accent": "#c94c4c"
+ },
+ "vars": {
+  "wins": {
+   "start": 0,
+   "label": {
+    "en": "Missions won",
+    "el": "Επιτυχημένες"
+   },
+   "show": true
+  },
+  "fails": {
+   "start": 0,
+   "label": {
+    "en": "Missions failed",
+    "el": "Αποτυχημένες"
+   },
+   "show": true
+  },
+  "rejects": {
+   "start": 0,
+   "label": {
+    "en": "Rejected teams",
+    "el": "Απορρίψεις"
+   },
+   "show": true
+  },
+  "leader": 0
+ },
+ "playerVars": {
+  "evil": {
+   "start": false,
+   "hidden": true,
+   "label": {
+    "en": "Spies",
+    "el": "Κατάσκοποι"
+   },
+   "icon": "🕵",
+   "flag": true
+  }
+ },
+ "zones": [
+  {
+   "id": "roles",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "role",
+   "scope": "player",
+   "show": "owner",
+   "layout": "row",
+   "label": {
+    "en": "Your team",
+    "el": "Η ομάδα σου"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "evil",
+   "name": {
+    "en": "Spies",
+    "el": "Κατάσκοποι"
+   },
+   "count": {
+    "5": 2,
+    "6": 2,
+    "7": 3,
+    "8": 3,
+    "9": 3,
+    "10": 4,
+    "default": 2
+   },
+   "color": "#7a2e2e",
+   "props": {
+    "evil": true
+   },
+   "zone": "roles",
+   "text": {
+    "en": "Make the missions fail. Do not get caught.",
+    "el": "Κάνε τις αποστολή να αποτύχουν. Μην σε πιάσουν."
+   }
+  },
+  {
+   "id": "good",
+   "name": {
+    "en": "Resistance",
+    "el": "Αντίσταση"
+   },
+   "count": {
+    "5": 3,
+    "6": 4,
+    "7": 4,
+    "8": 5,
+    "9": 6,
+    "10": 6,
+    "default": 3
+   },
+   "color": "#2e5a7a",
+   "props": {
+    "evil": false
+   },
+   "zone": "roles",
+   "text": {
+    "en": "Make the missions succeed.",
+    "el": "Κάνε τις αποστολή να πετύχουν."
+   }
+  }
+ ],
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "roles"
+  },
+  {
+   "op": "deal",
+   "from": "roles",
+   "to": "role",
+   "count": 1
+  },
+  {
+   "op": "forEach",
+   "list": "players()",
+   "as": "p",
+   "do": [
+    {
+     "op": "set",
+     "pvar": "evil",
+     "of": "p",
+     "value": "first(zone('role', p)).evil"
+    }
+   ]
+  },
+  {
+   "op": "set",
+   "var": "leader",
+   "value": "rand(playerCount)"
+  }
+ ],
+ "turn": [
+  {
+   "op": "let",
+   "name": "size",
+   "value": "playerCount <= 5 ? 2 : 3"
+  },
+  {
+   "op": "choose",
+   "player": "leader",
+   "kind": "players",
+   "list": "players()",
+   "min": "size",
+   "max": "size",
+   "as": "team",
+   "prompt": {
+    "en": "You lead: choose {size} players for the mission",
+    "el": "Είσαι αρχηγός: διάλεξε {size} παίκτες για την αποστολή"
+   },
+   "bot": "pv(me, 'evil') ? (pv(it, 'evil') ? 1 : 0.5) : (it == me ? 1 : 0.6)"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{p:leader} picks {p:team} for the mission",
+    "el": "Ο {p:leader} διαλέγει τους {p:team} για την αποστολή"
+   }
+  },
+  {
+   "op": "choose",
+   "players": "players()",
+   "kind": "option",
+   "as": "votes",
+   "prompt": {
+    "en": "Vote on the team {p:team}",
+    "el": "Ψήφισε την ομάδα {p:team}"
+   },
+   "bot": "it == 'yes' ? (contains(team, me) || pv(me, 'evil') ? 1 : 0.6) : 0.5",
+   "options": [
+    {
+     "id": "yes",
+     "label": {
+      "en": "Approve",
+      "el": "Υπέρ"
+     }
+    },
+    {
+     "id": "no",
+     "label": {
+      "en": "Reject",
+      "el": "Κατά"
+     }
+    }
+   ]
+  },
+  {
+   "op": "let",
+   "name": "yes",
+   "value": "count(players(), p => votes[p] == 'yes')"
+  },
+  {
+   "op": "log",
+   "text": {
+    "en": "{yes} of {playerCount} approve",
+    "el": "{yes} από {playerCount} υπέρ"
+   }
+  },
+  {
+   "op": "if",
+   "cond": "yes * 2 > playerCount",
+   "then": [
+    {
+     "op": "set",
+     "var": "rejects",
+     "value": 0
+    },
+    {
+     "op": "choose",
+     "players": "team",
+     "kind": "option",
+     "as": "played",
+     "prompt": {
+      "en": "The mission: play your card secretly",
+      "el": "Η αποστολή: παίξε κρυφά την κάρτα σου"
+     },
+     "bot": "it == 'fail' ? (pv(me, 'evil') ? 0.8 : 0) : 0.5",
+     "options": [
+      {
+       "id": "success",
+       "label": {
+        "en": "Success",
+        "el": "Επιτυχία"
+       }
+      },
+      {
+       "id": "fail",
+       "label": {
+        "en": "Fail",
+        "el": "Αποτυχία"
+       },
+       "if": "me.evil"
+      }
+     ]
+    },
+    {
+     "op": "let",
+     "name": "nf",
+     "value": "count(team, p => played[p] == 'fail')"
+    },
+    {
+     "op": "if",
+     "cond": "nf >= 1",
+     "then": [
+      {
+       "op": "add",
+       "var": "fails",
+       "value": 1
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "The mission fails ({nf} fail card(s))",
+        "el": "Η αποστολή αποτυγχάνει ({nf} κάρτες αποτυχίας)"
+       }
+      }
+     ],
+     "else": [
+      {
+       "op": "add",
+       "var": "wins",
+       "value": 1
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "The mission succeeds",
+        "el": "Η αποστολή πετυχαίνει"
+       }
+      }
+     ]
+    }
+   ],
+   "else": [
+    {
+     "op": "log",
+     "text": {
+      "en": "The team is rejected",
+      "el": "Η ομάδα απορρίπτεται"
+     }
+    },
+    {
+     "op": "add",
+     "var": "rejects",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "op": "set",
+   "var": "leader",
+   "value": "(leader + 1) % playerCount"
+  }
+ ],
+ "end": {
+  "when": "wins >= 3 || fails >= 3 || rejects >= 5 || turnNo >= 60",
+  "winners": "wins >= 3 ? filter(players(), p => !p.evil) : filter(players(), p => p.evil)"
+ },
+ "bot": {
+  "eval": "0.5"
+ },
+ "rulesText": {
+  "en": "Some players are secretly Spies. Each turn the leader picks a team, everybody votes, and the team plays Success or Fail in secret (only Spies may fail). 3 successful missions: the Resistance win; 3 failed ones or 5 rejected teams in a row: the Spies win.",
+  "el": "Μερικοί παίκτες είναι κρυφά Κατάσκοποι. Κάθε σειρά ο αρχηγός διαλέγει ομάδα, όλοι ψηφίζουν και η ομάδα παίζει κρυφά Επιτυχία ή Αποτυχία. 3 επιτυχίες: νικούν οι Αντίσταση· 3 αποτυχίες: νικούν οι Κατάσκοποι."
+ },
+ "blueprint": {
+  "kind": "teams",
+  "params": {
+   "minPlayers": 5,
+   "maxPlayers": 10,
+   "winMissions": 3,
+   "maxRejects": 5,
+   "failsNeeded": 1,
+   "evilByPlayers": {
+    "5": 2,
+    "6": 2,
+    "7": 3,
+    "8": 3,
+    "9": 3,
+    "10": 4
+   },
+   "teamSmall": 2,
+   "teamLarge": 3,
+   "goodEn": "Resistance",
+   "goodEl": "Αντίσταση",
+   "evilEn": "Spies",
+   "evilEl": "Κατάσκοποι",
+   "missionEn": "mission",
+   "missionEl": "αποστολή",
+   "music": "mystery"
+  }
+ }
+}
