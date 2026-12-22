@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.19.0 — 2026-12-23
+
+### Added
+- **Delete a game:** right-click a game on the Home screen → 🗑 Delete this game…
+  - The game's folder goes to the Recycle Bin, so it can be brought back.
+  - It asks first. If the game has a signing key, it warns that the app already on phones could then never be updated, and points to "Back up the signing key".
+  - If the game is open, it is closed first. It also leaves the recent list.
+  - If the folder cannot go to the Recycle Bin, the Studio asks before deleting it for good.
+  - It cannot be used while a build is running.
+
 ## 1.18.1 — 2026-12-23
 
 ### Fixed

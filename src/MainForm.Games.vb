@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -114,12 +114,67 @@ Partial Public Class MainForm
                                                                 open()
                                                                 BackupKeystore(False)
                                                             End Sub)
-        p.ContextMenuStrip = menu : pic.ContextMenuStrip = menu : name.ContextMenuStrip = menu
+        menu.Items.Add(New ToolStripSeparator())
+        menu.Items.Add("🗑 Delete this game…", Nothing, Sub() DeleteGame(folder, g.Name))
+        p.ContextMenuStrip = menu : pic.ContextMenuStrip = menu : name.ContextMenuStrip = menu : info.ContextMenuStrip = menu
         ' Dock=Top stacks in reverse order of adding
         btn.Visible = Not (isOpen AndAlso apk Is Nothing) ' the open game without an app: step 3 makes it
         p.Controls.Add(btn) : p.Controls.Add(info) : p.Controls.Add(name) : p.Controls.Add(pic)
         Return p
     End Function
+
+    ''' <summary>Right-click → Delete: the game's folder goes to the Recycle Bin (it can be brought back from there).</summary>
+    Private Sub DeleteGame(folder As String, name As String)
+        If hBusy IsNot Nothing Then SetStatus("Wait until the build is finished (or press Stop) to delete a game.") : Return
+        Dim hasKey = GameArchive.KeyFiles(folder).Count > 0
+        Dim hasApp = LatestApkIn(folder) IsNot Nothing
+        Dim msg = "Delete """ & name & """?" & vbLf & vbLf &
+                  "Its folder goes to the Recycle Bin, with the rulebook, pictures, rules" & If(hasApp, " and the phone apps", "") & "." & vbLf &
+                  folder
+        If hasKey Then msg &= vbLf & vbLf & "⚠ Its signing key goes too. Without it, the app already on phones can never be updated again. " &
+                              "If you may want that, press No and first right-click → Back up the signing key."
+        If MessageBox.Show(Me, msg, "Delete a game", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+        Dim same = Function(a As String, b As String) String.Equals(Path.GetFullPath(a).TrimEnd("\"c, "/"c), Path.GetFullPath(b).TrimEnd("\"c, "/"c), StringComparison.OrdinalIgnoreCase)
+        Dim isOpen = proj IsNot Nothing AndAlso same(proj.Folder, folder)
+        If isOpen Then
+            ' close it first: the playtest server and the editors must let go of its files
+            StopServer()
+            proj = Nothing
+            Text = "Board Game Studio"
+        End If
+        thumbCache.Clear() ' the pictures may be open from the folder
+        GC.Collect() : GC.WaitForPendingFinalizers()
+        Dim gone = False
+        Try
+#If MONOCHECK Then
+            Throw New PlatformNotSupportedException("no Recycle Bin here")
+#Else
+            Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(folder, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                                                                     Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin)
+#End If
+            gone = True
+        Catch ex As OperationCanceledException
+            Log("Delete cancelled.")
+        Catch ex As Exception
+            If MessageBox.Show(Me, "It could not go to the Recycle Bin (" & ex.Message & ")." & vbLf & vbLf & "Delete it for good instead?", "Delete a game",
+                               MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) = DialogResult.Yes Then
+                Try
+                    Directory.Delete(folder, True) : gone = True
+                Catch ex2 As Exception
+                    MessageBox.Show(Me, "Could not delete it: " & ex2.Message & vbLf & "(Is a file of the game open in another program?)", "Delete a game")
+                End Try
+            End If
+        End Try
+        If gone Then
+            S.Recent.RemoveAll(Function(x) same(x, folder))
+            If S.LastProject <> "" AndAlso same(S.LastProject, folder) Then S.LastProject = ""
+            Try : S.Save() : Catch : End Try
+            FillRecent()
+            Log("🗑 Deleted " & name & " (it is in the Recycle Bin if you need it back).")
+        End If
+        If isOpen Then ShowWelcome() Else RefreshHome()
+        RefreshGallery()
+    End Sub
 
     Private Shared Function LatestApkIn(folder As String) As String
         Dim o = Path.Combine(folder, "out")
