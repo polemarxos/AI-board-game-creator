@@ -13,10 +13,15 @@ Public Module Program
     '''   BoardGameStudio --blueprint KIND [settings.json | example] game.json
     '''   BoardGameStudio --tools [repair]                download the tools into the tools folder
     '''   BoardGameStudio --ai-selftest cpu|gpu MODEL.gguf  load the built-in AI and ask one question</summary>
+    ''' <summary>What the last run was doing when it closed by itself (Nothing = it ended normally).</summary>
+    Friend LastRunDied As String
+
     <STAThread>
     Public Function Main(args As String()) As Integer
         If args.Length >= 1 AndAlso args(0).StartsWith("--") Then Return Cli(args)
         ErrorLog.Start()
+        LastRunDied = Crash.Begin()
+        AddHandler Application.ApplicationExit, Sub(o, e) Crash.EndOk()
         ' every unexpected error is written to data\logs and shown in plain words instead of closing the Studio
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException)
         AddHandler Application.ThreadException, Sub(o, e) ShowProblem("the window", e.Exception)
@@ -31,6 +36,7 @@ Public Module Program
         Application.SetHighDpiMode(HighDpiMode.SystemAware)
 #End If
         Application.Run(New MainForm())
+        Crash.EndOk()
         Return 0
     End Function
 

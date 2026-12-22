@@ -422,12 +422,15 @@ Public Class LocalAiEngine
             If perTok > 0 Then
                 Dim freeGB As Double
                 If useGpu AndAlso layers = -1 Then
-                    freeGB = vram - 1.2 - m.MmprojGB - If(expertsInRam, 2.5, m.SizeGB) - 0.6 ' 0.6 GB for the working buffers
+                    ' working buffers: about 0.9 GB (two text slots and guessing-ahead snapshots); safer memory leaves 1.5 GB more
+                    ' (other programs can grow while the AI works, and a card that runs out kills the program)
+                    freeGB = vram - 1.2 - m.MmprojGB - If(expertsInRam, 2.5, m.SizeGB) - 0.9 - If(LocalAi.SafeMode, 1.5, 0)
                 Else
                     freeGB = Math.Min(Hardware.RamGB() - m.SizeGB - m.MmprojGB - 6, 8)
                 End If
                 Dim cap = If(trained > 0, Math.Min(trained, 131072), 65536)
                 If Not (useGpu AndAlso layers = -1) Then cap = Math.Min(cap, 65536) ' long texts are slow on the processor
+                If LocalAi.SafeMode Then cap = Math.Min(cap, 32768)
                 Dim fit = CInt(Math.Min(cap, Math.Floor(freeGB * 0.85 * 1073741824.0 / perTok)))
                 fit -= fit Mod 4096
                 ' always compressed (half the memory, very small quality cost); longer than the default when there is room
@@ -442,7 +445,7 @@ Public Class LocalAiEngine
             Try
                 Dim big = compress AndAlso l = layers
                 ai = New LocalAi(m.ModelPath, m.MmprojPath, If(big, ctxTok, m.ContextTokens), l, expertsInRam AndAlso l = layers, big, If(big, m.ContextTokens, 0))
-                LocalAi.Log?.Invoke("AI memory: " & ai.ContextTokens.ToString("N0") & " tokens (about " & (ai.ContextTokens * 3 \ 1000) & "k characters of rulebook and questions)" & If(ai.Compressed, ", compressed", "") & ".")
+                LocalAi.Log?.Invoke("AI memory: " & ai.ContextTokens.ToString("N0") & " tokens (about " & (ai.ContextTokens * 3 \ 1000) & "k characters of rulebook and questions)" & If(ai.Compressed, ", compressed", "") & If(LocalAi.SafeMode, ", safer memory (Settings → AI)", "") & ".")
                 If expertsInRam AndAlso l = layers Then LocalAi.Log?.Invoke("The AI's main part runs on the graphics card, its experts in RAM.")
                 If l <> layers Then LocalAi.Log?.Invoke("The AI runs partly on the processor (" & If(l = 0, "all", "some") & " layers), because the graphics card memory is full.")
                 Exit For

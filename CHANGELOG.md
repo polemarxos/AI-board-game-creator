@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.17.1 — 2026-12-22
+
+### Fixed
+- **The Studio closed by itself (no error) at "Write the rules"** with the built-in AI on the graphics card. The AI's reading memory (two text slots plus guessing-ahead snapshots) did not fit next to other programs, and the graphics driver ended the program before an error could be written.
+  - The memory test at start now tries the same memory the AI really uses, so the right size is chosen from the start.
+  - The memory planner keeps more room on the graphics card for working buffers.
+  - If the reading memory still does not fit, the AI tries once more with less working memory and no guessing ahead, instead of closing.
+  - Models with experts kept in RAM keep them in RAM for the reading memory too.
+
+### Added
+- **Settings → AI → Safer AI memory**: a little less text at once, no guessing ahead, 1.5 GB more left free on the graphics card.
+- **The Studio notices when it closed by itself.** At the next start the log says what the AI was doing at that moment, and when it was the AI's memory, Safer AI memory is turned on automatically.
+
 ## 1.17.0 — check the numbers once, test every card, learn from every game
 - **Game sheet.** In step 2 the AI fills in one page: every component with its copies for each number of players
   (e.g. Guard "2-4: 5; 5-8: 8"), the set-up, a turn, the end of a round and of the game. You check it once in a

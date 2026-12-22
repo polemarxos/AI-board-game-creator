@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Text
@@ -40,6 +40,13 @@ Public Class LocalAi
     Public ReadOnly ModelFile As String
 
     Public Shared Log As Action(Of String)
+    ''' <summary>Told what the AI is about to do with the graphics card: if the program dies inside the AI library (a
+    ''' crash .NET cannot catch), the next start can say what it was doing (see Crash.vb).</summary>
+    Public Shared Crumb As Action(Of String)
+    ''' <summary>Working memory was cut after the graphics card was too full.</summary>
+    Private tight As Boolean = SafeMode
+    ''' <summary>Safer memory: smaller working buffers and no guessing ahead (set after an AI crash, or in Settings).</summary>
+    Public Shared SafeMode As Boolean
 
     Shared Sub New()
         ' quiet llama.cpp; only errors go to our log
@@ -60,8 +67,9 @@ Public Class LocalAi
         mp = New ModelParams(modelFile) With {
             .ContextSize = CUInt(contextTokens),
             .GpuLayerCount = If(gpuLayers < 0, 999, gpuLayers),
-            .BatchSize = 1024, .UBatchSize = 512,
+            .BatchSize = If(SafeMode, 512UI, 1024UI), .UBatchSize = If(SafeMode, 256UI, 512UI),
             .FlashAttention = Nothing}
+        If SafeMode Then specOff = True
         ' mixture-of-experts: keep the expert weights in RAM (like llama.cpp --override-tensor "ffn_.*_exps=CPU")
         If expertsInRam Then mp.TensorBufferOverrides.Add(New LLama.Abstractions.TensorBufferOverride("\.ffn_(up|down|gate|gate_up)_exps", "CPU"))
         ' compressed AI memory (8-bit key/value cache): about half the memory, so twice as much rulebook fits
@@ -69,17 +77,22 @@ Public Class LocalAi
             mp.TypeK = GGMLType.GGML_TYPE_Q8_0 : mp.TypeV = GGMLType.GGML_TYPE_Q8_0 : mp.FlashAttention = True
         End If
         weights = LLamaWeights.LoadFromFile(mp)
-        ' make sure the memory for this much text can really be made; otherwise go back to the plain, smaller one
+        ' make sure the memory for this much text can really be made — the same kind the questions use later (two text
+        ' slots, snapshots for guessing ahead), so a card that is too full is found now and not in the middle of a build;
+        ' otherwise go back to the plain, smaller one
         Try
-            Using test = weights.CreateContext(mp)
+            Crumb?.Invoke("testing the AI's memory (" & contextTokens & " tokens)")
+            Using test = weights.CreateContext(CacheParams())
             End Using
         Catch ex As Exception When compressMemory OrElse fallbackTokens > 0
             Log?.Invoke("AI: the large memory could not be made (" & ex.Message & "); using " & If(fallbackTokens > 0, fallbackTokens, contextTokens) & " tokens.")
             mp.TypeK = Nothing : mp.TypeV = Nothing : mp.FlashAttention = Nothing
             If fallbackTokens > 0 Then mp.ContextSize = CUInt(fallbackTokens) : Me.ContextTokens = fallbackTokens
-            Using test = weights.CreateContext(mp)
+            Crumb?.Invoke("testing the AI's smaller memory (" & Me.ContextTokens & " tokens)")
+            Using test = weights.CreateContext(CacheParams())
             End Using
         End Try
+        Crumb?.Invoke("")
         Compressed = mp.TypeK IsNot Nothing
         If Not String.IsNullOrEmpty(mmprojFile) AndAlso File.Exists(mmprojFile) Then visionFile = mmprojFile
         ' BGS_LOAD_VISION=1: load it at once (the old way)
@@ -148,6 +161,7 @@ Public Class LocalAi
                 DropCache() ' free its memory for the picture question
             End If
             If Not String.IsNullOrEmpty(imageFile) Then LoadVision()
+            Crumb?.Invoke(If(String.IsNullOrEmpty(imageFile), "making the AI's memory for a question", "making the AI's memory for a picture"))
             Using context = weights.CreateContext(mp)
                 Dim ex = If(vision IsNot Nothing, New InteractiveExecutor(context, vision), New InteractiveExecutor(context))
                 Dim u = user
@@ -247,6 +261,18 @@ Public Class LocalAi
         End Try
     End Function
 
+    ''' <summary>The memory the text questions use: two text slots (the kept rulebook and the question) and, when
+    ''' guessing ahead is on, a few snapshots of the running state so guessed words can be taken back.</summary>
+    Private Function CacheParams() As ModelParams
+        Dim cp As New ModelParams(ModelFile) With {.ContextSize = mp.ContextSize, .BatchSize = mp.BatchSize, .UBatchSize = mp.UBatchSize,
+                                                   .FlashAttention = mp.FlashAttention, .SeqMax = 2, .KVUnified = True,
+                                                   .TypeK = mp.TypeK, .TypeV = mp.TypeV, .GpuLayerCount = mp.GpuLayerCount}
+        If Not specOff Then cp.RecurrentRollbackSnapshots = CUInt(DraftMax + 1)
+        For Each o In mp.TensorBufferOverrides : cp.TensorBufferOverrides.Add(o) : Next ' MoE experts stay in RAM here too
+        If tight Then cp.BatchSize = Math.Min(cp.BatchSize, 256UI) : cp.UBatchSize = Math.Min(cp.UBatchSize, 128UI)
+        Return cp
+    End Function
+
     Private Sub DropCache()
         cacheCtx?.Dispose()
         cacheCtx = Nothing
@@ -256,12 +282,18 @@ Public Class LocalAi
     Private Function AskCached(system As String, user As String, grammar As String, maxTokens As Integer,
                                onToken As Action(Of String), ct As CancellationToken) As String
         If cacheCtx Is Nothing Then
-            Dim cp As New ModelParams(ModelFile) With {.ContextSize = mp.ContextSize, .BatchSize = mp.BatchSize, .UBatchSize = mp.UBatchSize,
-                                                       .FlashAttention = mp.FlashAttention, .SeqMax = 2, .KVUnified = True,
-                                                       .TypeK = mp.TypeK, .TypeV = mp.TypeV}
-            ' guessed words can be taken back: the running state of Qwen3.5/3.8 keeps a few snapshots for that
-            If Not specOff Then cp.RecurrentRollbackSnapshots = CUInt(DraftMax + 1)
-            cacheCtx = weights.CreateContext(cp)
+            Crumb?.Invoke("making the AI's reading memory (" & ContextTokens & " tokens)")
+            Try
+                cacheCtx = weights.CreateContext(CacheParams())
+            Catch ex As Exception When Not tight
+                ' the graphics card is too full for the reading memory: try once more with less working memory and no guessing ahead
+                Log?.Invoke("AI: the graphics card is too full for the AI's working memory; trying with less (slower, but it keeps going).")
+                GC.Collect() : GC.WaitForPendingFinalizers()
+                tight = True : specOff = True
+                Crumb?.Invoke("making a smaller AI reading memory")
+                cacheCtx = weights.CreateContext(CacheParams())
+            End Try
+            Crumb?.Invoke("")
             cachedStart = Nothing
             If Not specOff AndAlso Not CanTakeBack(cacheCtx) Then
                 specOff = True

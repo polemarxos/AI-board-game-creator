@@ -32,6 +32,8 @@ Partial Public Class MainForm
     Public Sub New()
         S = AppSettings.Load()
         LocalAi.Log = Sub(m) Log(m)
+        LocalAi.Crumb = Sub(c) Crash.Mark(c)
+        LocalAi.SafeMode = S.AiSafeMemory
         AddHandler OnlineEngine.Waiting, Sub(m) Log(m)
         Text = "Board Game Studio"
         Size = New Size(1360, 880)
@@ -122,6 +124,7 @@ Partial Public Class MainForm
                               If S.LastProject <> "" AndAlso File.Exists(Path.Combine(S.LastProject, "project.json")) Then OpenProject(S.LastProject) Else ShowWelcome()
                               tabs.SelectedTab = tabHome
                               RefreshHome()
+                              ReportLastCrash()
                               If AppSettings.UsesFallbackRoot Then Log("The Studio's own folder cannot be used for its files (read-only, or the path has Greek letters or spaces), so tools, AI models and games are kept in " & AppSettings.Root & ".")
                               If S.CheckUpdates Then CheckForUpdate(False)
                           End Sub
@@ -130,6 +133,25 @@ Partial Public Class MainForm
                                     StopServer()
                                     Try : S.Save() : Catch : End Try
                                 End Sub
+    End Sub
+
+    ''' <summary>The last run closed by itself: say so, and when it happened while the AI used the graphics card, turn on the safer AI memory.</summary>
+    Private Sub ReportLastCrash()
+        Dim died = Program.LastRunDied
+        If died Is Nothing Then Return
+        If died <> "" Then
+            Log("⚠ Last time the Studio closed by itself while " & died & " — the graphics card ran out of memory inside the AI (that kind of crash leaves no error).")
+            If Not S.AiSafeMemory Then
+                S.AiSafeMemory = True : LocalAi.SafeMode = True
+                Try : S.Save() : Catch : End Try
+                Log("✔ Safer AI memory is now on (Settings → AI): a little less text at once and no guessing ahead, so it fits next to other programs. " &
+                    "Closing programs that use the graphics card (browsers with videos, games) also helps.")
+            Else
+                Log("Safer AI memory was already on. Close programs that use the graphics card, or choose a smaller AI model (Settings → AI), or 'Runs on: Processor only'.")
+            End If
+        Else
+            Log("⚠ Last time the Studio closed by itself (not while the AI was working). If it happens again, Help → Report a problem.")
+        End If
     End Sub
 
     ' ---------- helpers ----------

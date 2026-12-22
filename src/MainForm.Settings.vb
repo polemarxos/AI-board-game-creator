@@ -10,6 +10,7 @@ Partial Public Class MainForm
     Private sToolsInfo, sPcInfo, sModelNote, sAiState As Label
     Private sJdk, sSdk, sPoppler, sEsrgan, sTess As TextBox
     Private sRulesOnline As CheckBox
+    Private sSafeMem As CheckBox
     Private sMode, sModel, sBackend, sOllamaModel, sProvider As ComboBox
     Private sOllama, sOnlineUrl, sOnlineModel, sKey As TextBox
     Private sCtx As NumericUpDown
@@ -112,6 +113,8 @@ Partial Public Class MainForm
         sRulesOnline = New CheckBox() With {.AutoSize = True, .Text = "Write and fix the rules with the online AI (a few cents per game, much better rules) — reading the rulebook, pictures and checks stay on the AI above"}
         AddHandler sRulesOnline.CheckedChanged, Sub() ShowAiGroups()
         gAi.Controls.Add(Row(sRulesOnline))
+        sSafeMem = New CheckBox() With {.AutoSize = True, .Text = "Safer AI memory — a little less text at once, no guessing ahead (turn on if the Studio closes by itself while the AI works)"}
+        gAi.Controls.Add(Row(sSafeMem))
         gAi.Controls.Add(Row(Lbl("Use:"), sMode, sAiState))
 
         ' ---------- updates ----------
@@ -254,6 +257,7 @@ Partial Public Class MainForm
         sBackend.SelectedIndex = Math.Max(0, Array.IndexOf({"auto", "gpu", "cpu"}, S.LocalBackend))
         sMode.SelectedIndex = Math.Max(0, Array.IndexOf(Modes, S.AiMode))
         sRulesOnline.Checked = S.RulesAi = "online"
+        sSafeMem.Checked = S.AiSafeMemory
         sOllama.Text = S.OllamaUrl : sOllamaModel.Text = S.OllamaModel
         sCtx.Value = Math.Max(sCtx.Minimum, Math.Min(sCtx.Maximum, S.OllamaContext))
         sProvider.SelectedIndex = If(S.OnlineProvider = "anthropic", 0, If(S.OnlineProvider = "gemini", 2, 1))
@@ -274,6 +278,11 @@ Partial Public Class MainForm
         Dim oldMode = S.AiMode, oldModel = S.LocalModelId, oldBackend = S.LocalBackend
         S.AiMode = Modes(Math.Max(0, sMode.SelectedIndex))
         S.RulesAi = If(sRulesOnline.Checked, "online", "same")
+        If S.AiSafeMemory <> sSafeMem.Checked Then
+            ' the built-in AI is made again with the other memory the next time it is needed
+            S.AiSafeMemory = sSafeMem.Checked : LocalAi.SafeMode = sSafeMem.Checked
+            Try : Ai.Unload() : Catch : End Try
+        End If
         Dim m = SelectedModel()
         Dim rec = ModelCatalog.Recommend(Hardware.VramGB(), Hardware.RamGB())
         S.LocalModelId = If(m Is Nothing OrElse m.Id = rec.Id, "", m.Id)
