@@ -23,7 +23,7 @@
       let res; try { res = G.BGS.TestCore.inspect(def, job.inspect); } catch (e) { res = { error: e.message }; }
       say(JSON.stringify(res, null, 1)); post({ ok: true, inspect: res }); return;
     }
-    const opts = { tests: job.tests || null, cov: !!job.cov, keepLog: !!job.keepLog };
+    const opts = { tests: job.tests || null, cov: !!job.cov, keepLog: !!job.keepLog, explore: !!job.explore };
     const level = q.get('level') || 'easy';
     // smart=normal|hard: in every game one seat (a different one each game) is a thinking player, the others play easy —
     // shows whether skill matters (a game of pure luck gives the thinking player no edge)
@@ -31,6 +31,9 @@
     const report = { ok: true, game: def.id, games: 0, errors: [], perCount: {}, level, smart };
     say('Automatic test of ' + (def.title && (def.title.en || def.title)) + ' — ' + N + ' games per player count, bots: ' + level);
     const TC = G.BGS.TestCore;
+    // every third game has explorer players (when asked): they go for what was tried least
+    const seen = { plays: {}, opts: {} };
+    const explorerFor = g => opts.explore && g % 3 === 2 ? Object.assign({}, opts, { seen }) : opts;
     const counts = []; for (let np = def.players.min; np <= def.players.max; np++) if (!job.counts || job.counts.includes(np)) counts.push(np);
     if (!counts.length) counts.push(def.players.min);
     const newR = np => ({ games: 0, finished: 0, wins: Array(np).fill(0), draws: 0, turns: 0, choices: 0, maxTurns: 0, ms: 0, smartGames: 0, smartWins: 0 });
@@ -52,7 +55,7 @@
       for (let g = 0; g < N; g++) {
         let r;
         if (results) { r = results[np + '/' + g]; if (!r) continue; R.ms += r.ms || 0; }
-        else r = TC.playOne(def, np, g, level, smart, opts);
+        else r = TC.playOne(def, np, g, level, smart, explorerFor(g));
         TC.addResult(report, R, r, smart);
         if (report.errors.length > 30) break;
         if (!results && g % 10 === 9) await new Promise(res => setTimeout(res, 0));
@@ -63,6 +66,7 @@
     }
     const uniq = {}; report.errors.forEach(e => { const k = e.error + ' @ ' + e.at; uniq[k] = (uniq[k] || 0) + 1; });
     report.errorSummary = Object.entries(uniq).map(([k, n]) => n + '× ' + k);
+    TC.runScenarios(def, opts.tests, report, 4);
     report.ok = report.errors.length === 0;
     if (report.cov) { report.neverRan = TC.neverRan(def, report.cov); delete report.cov; }
     if (opts.tests) report.testDefs = opts.tests;

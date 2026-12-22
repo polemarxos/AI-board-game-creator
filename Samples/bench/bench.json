@@ -1,0 +1,19 @@
+{"games": [
+ {"id": "drop-four", "file": "drop-four.txt", "name": "Drop Four", "families": ["lines"], "players": [2, 2],
+  "tests": [{"id": "grid", "rule": "a 7 by 6 grid", "kind": "setup", "expect": "len(spaces()) == 42"},
+            {"id": "discs", "rule": "21 discs for each player", "kind": "setup", "expect": "all(players(), p => len(filter(pieces(), x => x.owner == p)) == 21)"}]},
+ {"id": "court-letters", "file": "court-letters.txt", "name": "Court Letters", "families": ["drawplay"], "players": [2, 4],
+  "tests": [{"id": "deck", "rule": "16 cards", "kind": "setup", "expect": "cardCount == 16"}]},
+ {"id": "colour-match", "file": "colour-match.txt", "name": "Colour Match", "families": ["shed"], "players": [2, 6],
+  "tests": [{"id": "deck", "rule": "52 cards", "kind": "setup", "expect": "cardCount == 52"}]},
+ {"id": "pig", "file": "pig.txt", "name": "Pig", "families": ["dice"], "players": [2, 6],
+  "tests": [{"id": "winner", "rule": "one player wins", "kind": "end", "expect": "len(winners) == 1"}]},
+ {"id": "five-dice", "file": "five-dice.txt", "name": "Five Dice", "families": ["dicesheet"], "players": [1, 4],
+  "tests": [{"id": "winner", "rule": "someone wins", "kind": "end", "expect": "len(winners) >= 1"}]},
+ {"id": "sushi-pass", "file": "sushi-pass.txt", "name": "Sushi Pass", "families": ["draft", "sets"], "players": [2, 5],
+  "tests": [{"id": "deck", "rule": "60 cards", "kind": "setup", "expect": "cardCount == 60"}]},
+ {"id": "hidden-mission", "file": "hidden-mission.txt", "name": "Hidden Mission", "families": ["teams", "bluff"], "players": [5, 10],
+  "tests": [{"id": "roles", "rule": "one role card per player", "kind": "setup", "expect": "cardCount == playerCount"}]},
+ {"id": "ladders", "file": "ladders.txt", "name": "Ladders", "families": ["race"], "players": [2, 4],
+  "tests": [{"id": "winner", "rule": "one player wins", "kind": "end", "expect": "len(winners) == 1"}]}
+]}

@@ -1,0 +1,7 @@
+SUSHI PASS — a card game for 2 to 5 players
+
+The deck has 60 cards: 12 Tempura, 12 Sashimi, 12 Dumplings, 12 Salmon Nigiri and 12 Squid Nigiri.
+The game lasts 3 rounds. At the start of a round deal 8 cards to each player.
+Everyone picks one card from their hand at the same time and puts it face down, then all reveal. Then pass the rest of your hand to the player on your left. Repeat until the hands are empty.
+Scoring at the end of each round: every 2 Tempura score 5 points; every 3 Sashimi score 10 points; Dumplings score 1, 3, 6, 10 or 15 points for 1, 2, 3, 4 or 5 and more; Salmon Nigiri 2 points each; Squid Nigiri 3 points each.
+After the third round the player with the most points wins.

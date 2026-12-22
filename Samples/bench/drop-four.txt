@@ -1,0 +1,23 @@
+DROP FOUR — Rules
+
+A game for 2 players, ages 6 and up. Playing time: 10 minutes.
+
+Components
+- 1 upright grid with 7 columns and 6 rows
+- 42 discs: 21 red and 21 yellow
+
+Goal
+Be the first player to get four of your discs in a row — horizontally, vertically or diagonally.
+
+Setup
+Each player takes the 21 discs of one colour. The youngest player goes first.
+
+How to play
+Players take turns. On your turn, drop one of your discs into any column that is not full.
+The disc falls straight down and lands on the lowest free space of that column.
+You must drop exactly one disc on your turn; you cannot pass.
+
+End of the game
+As soon as a player has four of their discs next to each other in a line (across, up and down, or diagonally),
+that player wins immediately.
+If all 42 discs have been played and nobody has four in a row, the game is a draw.

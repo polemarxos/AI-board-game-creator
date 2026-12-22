@@ -55,6 +55,27 @@ ok(r4.neverRan.some(l => /King onPlay › if \(1 == 2\) then — never happened/
 // the state of a game at a turn
 const st = TC.inspect(ll, { players: 3, game: 2, turn: 5, exprs: ["count('deck')", 'nosuch'] });
 ok(st.players === 3 && st.turn >= 5 && st.zones && st.values.length === 2 && /error/.test(st.values[1]), 'inspect shows a game at a turn, with expression values');
+// scenario tests: one card in an exact situation
+const sc = [
+  { id: 'baron', kind: 'scenario', players: 2, turn: 0, give: { 0: { hand: ['baron', 'priest'] }, 1: { hand: ['guard'] } }, play: 'baron', target: 1, expect: 'target.out' },
+  { id: 'guard', kind: 'scenario', players: 3, turn: 0, give: { 1: { hand: ['priest'] } }, play: 'guard', target: 1, choose: 'priest', expect: 'target.out' },
+  { id: 'king', kind: 'scenario', players: 2, turn: 0, give: { 0: { hand: ['king', 'princess'] }, 1: { hand: ['guard'] } }, play: 'king', target: 1, expect: "typeOf(first(zone('hand', 1))) == 'princess'" },
+  { id: 'wrong', kind: 'scenario', players: 2, turn: 0, give: { 0: { hand: ['baron', 'priest'] }, 1: { hand: ['guard'] } }, play: 'baron', target: 1, expect: '!target.out' },
+  { id: 'nocard', kind: 'scenario', players: 2, play: 'dragon', expect: 'true' }];
+const rs = {}; TC.runScenarios(ll, sc, rs, 4);
+ok(rs.tests.baron.hits === 4 && rs.tests.guard.hits === 4 && rs.tests.king.hits === 4, 'scenarios: Baron, Guard and King do what the rules say');
+ok(rs.tests.wrong.fails === 4 && /was false/.test(rs.tests.wrong.ex), 'a wrong scenario fails, with the last log lines');
+ok(/does not work/.test(rs.tests.nocard.err), 'a scenario with a card the game does not have is broken');
+// "setup" tests are checked before the first turn (Love Letter: 1 card each, not 2 after the first draw)
+const rsu = run(ll, [{ id: 'one', kind: 'setup', expect: "all(players(), p => count('hand', p) == 1)" }], 2);
+ok(rsu.tests.one.fails === 0, 'setup tests are checked before the first turn');
+// cardCount / typeCount
+const rc = run(ll, [{ id: 'cc', kind: 'setup', expect: 'cardCount == 16 && typeCount.guard == 5' }], 2);
+ok(rc.tests.cc.fails === 0 && rc.tests.cc.games === 6, 'cardCount and typeCount are right');
+// explorer players play without errors and reach the rules
+const seen = { plays: {}, opts: {} }; let xe = 0;
+for (let g = 0; g < 6; g++) { const x = TC.playOne(ll, 3, g, 'easy', '', { seen }); if (x.err) xe++; }
+ok(xe === 0 && Object.keys(seen.plays).length >= 6, 'explorer players play without errors and play most cards');
 // every tested example must still be what its sample game does
 const pats = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'patterns.json'), 'utf8'));
 ok(pats.length >= 20, 'patterns.json has ' + pats.length + ' examples');

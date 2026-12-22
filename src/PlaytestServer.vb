@@ -14,6 +14,8 @@ Public Class PlaytestServer
     Public RuntimeDir As String
     Public GameDir As String
     Public Event Report(json As String)
+    ''' <summary>A player pressed "This rule is wrong" in the game (PC playtest).</summary>
+    Public Event RuleBug(json As String)
     ''' <summary>What the next automatic test should do (rule tests, which parts ran, logs, one game's state): served at /api/job.</summary>
     Public Job As String = "{}"
     Public Event Log(msg As String)
@@ -71,6 +73,12 @@ Public Class PlaytestServer
             If p = "/api/report" AndAlso ctx.Request.HttpMethod = "POST" Then
                 Using rd As New StreamReader(ctx.Request.InputStream, Encoding.UTF8)
                     RaiseEvent Report(rd.ReadToEnd())
+                End Using
+                Send(res, 200, "text/plain", Encoding.UTF8.GetBytes("ok")) : Return
+            End If
+            If p = "/api/rulebug" AndAlso ctx.Request.HttpMethod = "POST" Then
+                Using rd As New StreamReader(ctx.Request.InputStream, Encoding.UTF8)
+                    RaiseEvent RuleBug(rd.ReadToEnd())
                 End Using
                 Send(res, 200, "text/plain", Encoding.UTF8.GetBytes("ok")) : Return
             End If

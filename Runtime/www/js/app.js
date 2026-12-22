@@ -713,13 +713,44 @@
     $('#bMenu').onclick = () => {
       const S = $('#sheet'); S.innerHTML = ''; const box = h('div', 'opts');
       const add = (label, f) => { const b = h('button', 'btn', esc(label)); b.onclick = () => { closeSheet(); f(); }; box.appendChild(b); };
-      add(T('rules'), () => rules(true)); add(T('settings'), () => settings(true)); add(T('leave'), leaveMenu);
+      add(T('rules'), () => rules(true)); add(T('settings'), () => settings(true));
+      if (view) add('⚑ ' + T('rulebug'), ruleBug);
+      add(T('leave'), leaveMenu);
       add(T('cancel'), () => { if (view && view.choice) drawPrompt(); });
       S.appendChild(box); S.classList.remove('hide');
     };
     const ptt = $('#ptt');
     const down = e => { e.preventDefault(); Voice.talking = true; ptt.classList.add('on'); }, up = () => { Voice.talking = false; ptt.classList.remove('on'); };
     ptt.addEventListener('pointerdown', down); ptt.addEventListener('pointerup', up); ptt.addEventListener('pointercancel', up); ptt.addEventListener('pointerleave', up);
+  }
+  // "This rule is wrong": what the player says should have happened, with the last moves, goes to the Studio
+  // (from the PC playtest straight to the Studio; on a phone it is copied or shared, to paste into the Studio)
+  function ruleBug() {
+    const S = $('#sheet'); S.innerHTML = '<h3>' + esc(T('rulebug_q')) + '</h3>';
+    const ta = h('textarea', 'bugtext'); ta.rows = 4; ta.placeholder = T('rulebug_ph'); S.appendChild(ta);
+    const box = h('div', 'opts');
+    const send = h('button', 'btn main', esc(T('rulebug_send')));
+    send.onclick = async () => {
+      const what = ta.value.trim(); if (!what) { ta.focus(); return; }
+      const lines = (view && view.log ? view.log : []).slice(-25).map(l => { try { return fmt(l); } catch (e) { return ''; } }).filter(x => x);
+      const rep = { game: def.id, title: tx(def.title), what, when: new Date().toISOString(), version: (window.AB && AB.appVersion) ? AB.appVersion() : null,
+        players: view ? view.players.map(P => P.name) : [], turn: view ? view.turnNo : null, choice: view && view.choice ? (view.choice.prompt || '') : '', log: lines };
+      const text = 'RULE PROBLEM in ' + tx(def.title) + ': ' + what + '\nLast moves:\n' + lines.slice(-12).join('\n');
+      closeSheet();
+      let sent = false;
+      if (/^https?:/.test(location.protocol) && /^(localhost|127\.|\[::1\])/.test(location.hostname)) {
+        try { const r = await fetch('/api/rulebug', { method: 'POST', body: JSON.stringify(rep) }); sent = r.ok; } catch (e) { sent = false; }
+      }
+      if (sent) { toast(T('rulebug_sent'), 4000); }
+      else {
+        try { if (navigator.share) { await navigator.share({ text }); sent = true; } } catch (e) { }
+        if (!sent) { try { await navigator.clipboard.writeText(text); sent = true; } catch (e) { } }
+        toast(sent ? T('rulebug_copied') : text, sent ? 5000 : 12000);
+      }
+      if (view && view.choice) drawPrompt();
+    };
+    const no = h('button', 'btn', esc(T('cancel'))); no.onclick = () => { closeSheet(); if (view && view.choice) drawPrompt(); };
+    box.appendChild(send); box.appendChild(no); S.appendChild(box); S.classList.remove('hide'); ta.focus();
   }
   function leaveMenu() {
     const S = $('#sheet'); S.innerHTML = '<h3>' + esc(T('sure_leave')) + '</h3>'; const box = h('div', 'opts');

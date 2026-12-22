@@ -443,4 +443,167 @@ Partial Public NotInheritable Class Blueprints
                             win & " επιτυχίες: νικούν οι " & gEl & "· " & win & " αποτυχίες: νικούν οι " & eEl & ".")
         Return g
     End Function
+    ' =====================================================================================
+    ' ROUTES — claim routes between cities on a map, complete tickets (Ticket to Ride-like)
+    ' =====================================================================================
+    Private Const RoutesDescribe As String =
+"Route-building game (Ticket to Ride-like). The board is a map of cities joined by routes; every route has a colour and a length. On a turn a player either draws " &
+"2 train cards or claims a free route by paying as many cards of its colour as it is long (and placing that many trains). Every player has secret tickets: two cities that score " &
+"their points at the end if the player's routes connect them (or lose them if not). Routes score by length. The game ends when a player has almost no trains left or all routes are taken." & vbLf &
+"Parameters:" & vbLf &
+"- minPlayers, maxPlayers (2-5). trains: trains per player (6-45). handStart: train cards at the start (2-6). ticketsEach: tickets per player (1-3)." & vbLf &
+"- colors: the train card colours [{nameEn, nameEl, color (#rrggbb), count (cards of that colour, 6-14)}]." & vbLf &
+"- cities: [{nameEn, nameEl, x, y}] (x, y from 0 to 1 = place on the map)." & vbLf &
+"- routes: [{from, to (city nameEn), color (a colour's nameEn), length (1-6)}]." & vbLf &
+"- tickets: [{from, to (city nameEn), points (1-25)}]. - routePoints: points by route length, e.g. [0,1,2,4,7,10,15]. - music."
+    Private Const RoutesSchema As String = "{`type`:`object`,`properties`:{`minPlayers`:{`type`:`integer`},`maxPlayers`:{`type`:`integer`},`trains`:{`type`:`integer`},`handStart`:{`type`:`integer`},`ticketsEach`:{`type`:`integer`}," &
+        "`colors`:{`type`:`array`,`maxItems`:9,`items`:{`type`:`object`,`properties`:{`nameEn`:{`type`:`string`},`nameEl`:{`type`:`string`},`color`:{`type`:`string`},`count`:{`type`:`integer`}},`required`:[`nameEn`,`count`]}}," &
+        "`cities`:{`type`:`array`,`maxItems`:40,`items`:{`type`:`object`,`properties`:{`nameEn`:{`type`:`string`},`nameEl`:{`type`:`string`},`x`:{`type`:`number`},`y`:{`type`:`number`}},`required`:[`nameEn`,`x`,`y`]}}," &
+        "`routes`:{`type`:`array`,`maxItems`:90,`items`:{`type`:`object`,`properties`:{`from`:{`type`:`string`},`to`:{`type`:`string`},`color`:{`type`:`string`},`length`:{`type`:`integer`}},`required`:[`from`,`to`,`color`,`length`]}}," &
+        "`tickets`:{`type`:`array`,`maxItems`:40,`items`:{`type`:`object`,`properties`:{`from`:{`type`:`string`},`to`:{`type`:`string`},`points`:{`type`:`integer`}},`required`:[`from`,`to`,`points`]}}," &
+        "`routePoints`:{`type`:`array`,`items`:{`type`:`integer`}},`music`:{`type`:`string`}},`required`:[`colors`,`cities`,`routes`,`tickets`]}"
+    Private Const RoutesExample As String = "{`minPlayers`:2,`maxPlayers`:4,`trains`:14,`handStart`:4,`ticketsEach`:1,`music`:`calm`,`routePoints`:[0,1,2,4,7,10,15]," &
+        "`colors`:[{`nameEn`:`Red`,`nameEl`:`Κόκκινο`,`color`:`#c0392b`,`count`:14},{`nameEn`:`Blue`,`nameEl`:`Μπλε`,`color`:`#2e6fd1`,`count`:14},{`nameEn`:`Green`,`nameEl`:`Πράσινο`,`color`:`#3c9d5d`,`count`:14}]," &
+        "`cities`:[{`nameEn`:`Athens`,`nameEl`:`Αθήνα`,`x`:0.7,`y`:0.8},{`nameEn`:`Thebes`,`nameEl`:`Θήβα`,`x`:0.62,`y`:0.62},{`nameEn`:`Delphi`,`nameEl`:`Δελφοί`,`x`:0.45,`y`:0.55},{`nameEn`:`Corinth`,`nameEl`:`Κόρινθος`,`x`:0.55,`y`:0.85}," &
+        "{`nameEn`:`Sparta`,`nameEl`:`Σπάρτη`,`x`:0.45,`y`:0.97},{`nameEn`:`Patra`,`nameEl`:`Πάτρα`,`x`:0.3,`y`:0.7},{`nameEn`:`Lamia`,`nameEl`:`Λαμία`,`x`:0.5,`y`:0.4},{`nameEn`:`Larissa`,`nameEl`:`Λάρισα`,`x`:0.5,`y`:0.22}]," &
+        "`routes`:[{`from`:`Athens`,`to`:`Thebes`,`color`:`Red`,`length`:2},{`from`:`Athens`,`to`:`Corinth`,`color`:`Blue`,`length`:2},{`from`:`Corinth`,`to`:`Sparta`,`color`:`Green`,`length`:3}," &
+        "{`from`:`Corinth`,`to`:`Patra`,`color`:`Red`,`length`:3},{`from`:`Thebes`,`to`:`Delphi`,`color`:`Green`,`length`:2},{`from`:`Delphi`,`to`:`Patra`,`color`:`Blue`,`length`:2}," &
+        "{`from`:`Thebes`,`to`:`Lamia`,`color`:`Blue`,`length`:3},{`from`:`Delphi`,`to`:`Lamia`,`color`:`Red`,`length`:2},{`from`:`Lamia`,`to`:`Larissa`,`color`:`Green`,`length`:2},{`from`:`Sparta`,`to`:`Patra`,`color`:`Blue`,`length`:4}]," &
+        "`tickets`:[{`from`:`Athens`,`to`:`Larissa`,`points`:9},{`from`:`Sparta`,`to`:`Lamia`,`points`:8},{`from`:`Patra`,`to`:`Thebes`,`points`:5},{`from`:`Delphi`,`to`:`Corinth`,`points`:4},{`from`:`Athens`,`to`:`Patra`,`points`:6}]}"
+
+    Private Shared Sub RoutesProblems(p As Dictionary(Of String, Object), r As List(Of String))
+        Dim cities = Objs(p, "cities").Select(Function(c) Str(c, "nameEn").ToLowerInvariant()).ToList()
+        Dim cols = Objs(p, "colors").Select(Function(c) Str(c, "nameEn").ToLowerInvariant()).ToList()
+        If cities.Count < 3 Then r.Add("Give at least 3 cities.")
+        If cols.Count < 1 Then r.Add("Give at least 1 train card colour.")
+        For Each rt In Objs(p, "routes")
+            If Not cities.Contains(Str(rt, "from").ToLowerInvariant()) OrElse Not cities.Contains(Str(rt, "to").ToLowerInvariant()) Then r.Add("Route " & Str(rt, "from") & "–" & Str(rt, "to") & ": both ends must be cities from the list.")
+            If Not cols.Contains(Str(rt, "color").ToLowerInvariant()) Then r.Add("Route " & Str(rt, "from") & "–" & Str(rt, "to") & ": color must be one of the colours' nameEn.")
+        Next
+        For Each t In Objs(p, "tickets")
+            If Not cities.Contains(Str(t, "from").ToLowerInvariant()) OrElse Not cities.Contains(Str(t, "to").ToLowerInvariant()) Then r.Add("Ticket " & Str(t, "from") & "–" & Str(t, "to") & ": both must be cities from the list.")
+        Next
+        If Objs(p, "routes").Count < 2 Then r.Add("Give at least 2 routes.")
+    End Sub
+
+    Private Shared Function RoutesNormalize(p As Dictionary(Of String, Object)) As Dictionary(Of String, Object)
+        Dim ex = JO(RoutesExample)
+        Dim o As New Dictionary(Of String, Object)
+        Dim pl = Players(p, 2, 5, 2, 4)
+        o("minPlayers") = CDbl(pl.Item1) : o("maxPlayers") = CDbl(pl.Item2)
+        o("trains") = CDbl(Int(p, "trains", 14, 6, 45)) : o("handStart") = CDbl(Int(p, "handStart", 4, 2, 6)) : o("ticketsEach") = CDbl(Int(p, "ticketsEach", 1, 1, 3))
+        o("music") = OneOf(p, "music", {"calm", "medieval", "war", "pirate", "mystery", "jazz", "tango", "epic"}, "calm")
+        Dim used As New HashSet(Of String)
+        Dim cityId As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim cities As New List(Of Object)
+        For Each c In Objs(p, "cities").Take(40)
+            Dim nm = Str(c, "nameEn").Trim()
+            If nm = "" OrElse cityId.ContainsKey(nm) Then Continue For
+            Dim id = Uniq(used, Slug(nm, "city" & cities.Count))
+            cityId(nm) = id
+            cities.Add(Json.NewObj("id", id, "nameEn", nm, "nameEl", Str(c, "nameEl", nm), "x", Math.Max(0.02, Math.Min(0.98, AsNum(Json.GetV(c, "x"), 0.5))), "y", Math.Max(0.02, Math.Min(0.98, AsNum(Json.GetV(c, "y"), 0.5)))))
+        Next
+        Dim colId As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim cols As New List(Of Object)
+        Dim palette = {"#c0392b", "#2e6fd1", "#3c9d5d", "#f1c40f", "#8e44ad", "#e67e22", "#2c3e50", "#ecf0f1", "#d35400"}
+        For Each c In Objs(p, "colors").Take(9)
+            Dim nm = Str(c, "nameEn").Trim()
+            If nm = "" OrElse colId.ContainsKey(nm) Then Continue For
+            Dim id = Uniq(used, Slug(nm, "col" & cols.Count))
+            colId(nm) = id
+            cols.Add(Json.NewObj("id", id, "nameEn", nm, "nameEl", Str(c, "nameEl", nm), "color", Str(c, "color", palette(cols.Count Mod palette.Length)), "count", CDbl(Int(c, "count", 12, 6, 14))))
+        Next
+        If cities.Count < 3 OrElse cols.Count < 1 Then Return RoutesNormalize(ex)
+        Dim routes As New List(Of Object)
+        For Each rt In Objs(p, "routes").Take(90)
+            Dim a = Str(rt, "from"), b = Str(rt, "to"), c = Str(rt, "color")
+            If Not cityId.ContainsKey(a) OrElse Not cityId.ContainsKey(b) OrElse String.Equals(a, b, StringComparison.OrdinalIgnoreCase) Then Continue For
+            If Not colId.ContainsKey(c) Then c = Json.Str(Json.Obj(cols(routes.Count Mod cols.Count)), "nameEn")
+            routes.Add(Json.NewObj("from", cityId(a), "to", cityId(b), "color", colId(c), "length", CDbl(Int(rt, "length", 2, 1, 6))))
+        Next
+        If routes.Count < 2 Then Return RoutesNormalize(ex)
+        Dim tickets As New List(Of Object)
+        For Each t In Objs(p, "tickets").Take(40)
+            Dim a = Str(t, "from"), b = Str(t, "to")
+            If Not cityId.ContainsKey(a) OrElse Not cityId.ContainsKey(b) OrElse String.Equals(a, b, StringComparison.OrdinalIgnoreCase) Then Continue For
+            tickets.Add(Json.NewObj("from", cityId(a), "to", cityId(b), "points", CDbl(Int(t, "points", 6, 1, 25))))
+        Next
+        ' enough tickets for everybody
+        Dim need = pl.Item2 * CInt(Json.Num(o, "ticketsEach"))
+        Dim k = 0
+        While tickets.Count < need AndAlso k < 200
+            Dim a = Json.Str(Json.Obj(cities(k Mod cities.Count)), "id"), b = Json.Str(Json.Obj(cities((k * 7 + 3) Mod cities.Count)), "id")
+            If a <> b Then tickets.Add(Json.NewObj("from", a, "to", b, "points", 6.0))
+            k += 1
+        End While
+        Dim rp = If(Json.Arr(Json.GetV(p, "routePoints")), New List(Of Object)).Select(Function(x) CObj(AsNum(x, 0))).ToList()
+        If rp.Count < 7 Then rp = NewList(0.0, 1.0, 2.0, 4.0, 7.0, 10.0, 15.0)
+        ' enough train cards: every player must be able to draw a full hand
+        Dim total = cols.Sum(Function(x) Json.Num(Json.Obj(x), "count"))
+        If total < pl.Item2 * Json.Num(o, "handStart") + 6 Then o("handStart") = CDbl(Math.Max(2, Math.Floor((total - 6) / pl.Item2)))
+        o("cities") = cities : o("colors") = cols : o("routes") = routes : o("tickets") = tickets : o("routePoints") = rp
+        Return o
+    End Function
+
+    Private Shared Function RoutesGenerate(p As Dictionary(Of String, Object)) As Dictionary(Of String, Object)
+        Dim cities = Objs(p, "cities"), cols = Objs(p, "colors"), routes = Objs(p, "routes"), tickets = Objs(p, "tickets")
+        Dim rp = Json.Arr(p("routePoints")).Select(Function(x) NumStr(AsNum(x, 0))).ToList()
+        Dim g As New Dictionary(Of String, Object)
+        g("players") = Json.NewObj("min", p("minPlayers"), "max", p("maxPlayers"))
+        g("theme") = Json.NewObj("music", Str(p, "music", "calm"), "bg", "#203040", "accent", "#e3b04b")
+        g("vars") = New Dictionary(Of String, Object)
+        g("playerVars") = Json.NewObj("trains", Json.NewObj("start", p("trains"), "label", Tx("Trains", "Βαγόνια"), "icon", "🚂"))
+        g("zones") = NewList(Json.NewObj("id", "deck", "scope", "shared", "show", "count", "layout", "pile", "refillFrom", "discard", "label", Tx("Train cards", "Κάρτες τρένων")),
+                             Json.NewObj("id", "discard", "scope", "shared", "show", "count", "hidden", True),
+                             Json.NewObj("id", "tickets", "scope", "shared", "show", "count", "hidden", True),
+                             Json.NewObj("id", "hand", "scope", "player", "show", "owner", "layout", "hand", "label", Tx("Hand", "Χέρι")),
+                             Json.NewObj("id", "myTickets", "scope", "player", "show", "owner", "layout", "row", "label", Tx("Tickets", "Εισιτήρια")))
+        Dim cityName = cities.ToDictionary(Function(c) Str(c, "id"), Function(c) c)
+        Dim gc As New List(Of Object)
+        For Each c In cols
+            gc.Add(Json.NewObj("id", Str(c, "id"), "name", Tx(Str(c, "nameEn"), Str(c, "nameEl")), "count", c("count"), "color", Str(c, "color"), "props", Json.NewObj("col", Str(c, "id")), "zone", "deck"))
+        Next
+        Dim tn = 0
+        For Each t In tickets
+            tn += 1
+            Dim a = cityName(Str(t, "from")), b = cityName(Str(t, "to"))
+            gc.Add(Json.NewObj("id", "t" & tn, "name", Tx("Ticket " & Str(a, "nameEn") & "–" & Str(b, "nameEn") & " (" & Str(t, "points") & ")", "Εισιτήριο " & Str(a, "nameEl") & "–" & Str(b, "nameEl") & " (" & Str(t, "points") & ")"),
+                               "count", 1.0, "zone", "tickets", "color", "#efe6cf", "props", Json.NewObj("a", Str(t, "from"), "b", Str(t, "to"), "pts", t("points"))))
+        Next
+        g("cards") = gc
+        g("startZone") = "deck"
+        Dim spaces As New List(Of Object)
+        For Each c In cities
+            spaces.Add(Json.NewObj("id", Str(c, "id"), "name", Tx(Str(c, "nameEn"), Str(c, "nameEl")), "x", c("x"), "y", c("y"), "links", New List(Of Object), "tags", Json.NewObj("city", True, "label", Str(c, "nameEn"))))
+        Next
+        Dim rn = 0
+        For Each rt In routes
+            rn += 1
+            Dim a = cityName(Str(rt, "from")), b = cityName(Str(rt, "to"))
+            Dim col = cols.First(Function(c) Str(c, "id") = Str(rt, "color"))
+            spaces.Add(Json.NewObj("id", "r" & rn, "name", Tx(Str(a, "nameEn") & "–" & Str(b, "nameEn") & " (" & Str(rt, "length") & " " & Str(col, "nameEn") & ")", Str(a, "nameEl") & "–" & Str(b, "nameEl") & " (" & Str(rt, "length") & " " & Str(col, "nameEl") & ")"),
+                                   "x", (AsNum(a("x"), 0.5) + AsNum(b("x"), 0.5)) / 2, "y", (AsNum(a("y"), 0.5) + AsNum(b("y"), 0.5)) / 2,
+                                   "links", NewList(Str(rt, "from"), Str(rt, "to")), "tags", Json.NewObj("route", True, "color", Str(rt, "color"), "len", rt("length"))))
+        Next
+        g("board") = Json.NewObj("type", "graph", "aspect", 1.1, "spaces", spaces)
+        g("pieces") = NewList(Json.NewObj("id", "train", "name", Tx("Trains", "Τρένα"), "perPlayer", True, "count", CDbl(Math.Max(3, routes.Count)), "icon", "🚂"))
+        g("setup") = NewList(Json.NewObj("op", "shuffle", "zone", "deck"), Json.NewObj("op", "shuffle", "zone", "tickets"),
+                             Json.NewObj("op", "deal", "from", "deck", "to", "hand", "count", p("handStart")),
+                             Json.NewObj("op", "deal", "from", "tickets", "to", "myTickets", "count", p("ticketsEach")))
+        g("turn") = JL("[{`op`:`let`,`name`:`can`,`value`:`filter(spaces(s => s.route && pieceAt(s) == null), s => s.len <= me.trains && count(filter(zone('hand'), c => c.col == s.color)) >= s.len)`}," &
+            "{`op`:`choose`,`kind`:`action`,`as`:`act`,`prompt`:{`en`:`Your turn`,`el`:`Η σειρά σου`},`bot`:`it == 'claim' ? 2 : 1`,`options`:[" &
+            "{`id`:`draw`,`label`:{`en`:`Draw 2 train cards`,`el`:`Τράβα 2 κάρτες`},`if`:`count('deck') + count('discard') > 0`,`do`:[{`op`:`move`,`from`:`deck`,`to`:`hand`,`count`:2},{`op`:`log`,`text`:{`en`:`{p:me} draws train cards`,`el`:`Ο {p:me} τραβάει κάρτες`}}]}," &
+            "{`id`:`claim`,`label`:{`en`:`Claim a route`,`el`:`Πάρε μια διαδρομή`},`if`:`len(can) > 0`,`do`:[{`op`:`choose`,`kind`:`space`,`list`:`can`,`as`:`r`,`prompt`:{`en`:`Choose a route`,`el`:`Διάλεξε διαδρομή`},`bot`:`it.len`}," &
+            "{`op`:`move`,`cards`:`slice(filter(zone('hand'), c => c.col == r.color), 0, r.len)`,`to`:`discard`},{`op`:`place`,`piece`:`first(filter(piecesOf(me, 'train'), pc => pc.at == null))`,`at`:`r`}," &
+            "{`op`:`add`,`pvar`:`trains`,`value`:`-r.len`},{`op`:`log`,`text`:{`en`:`{p:me} claims {r.name}`,`el`:`Ο {p:me} παίρνει {r.name}`}}]}," &
+            "{`id`:`pass`,`label`:{`en`:`Pass`,`el`:`Πάσο`},`if`:`count('deck') + count('discard') == 0 && len(can) == 0`}]}]")
+        Dim own = "s => s.city || (pieceAt(s) != null && pieceAt(s).owner == p)"
+        Dim score = "sum(filter(spaces(s => s.route), s => pieceAt(s) != null && pieceAt(s).owner == p), s => [" & String.Join(", ", rp) & "][min(" & (rp.Count - 1) & ", s.len)]) + " &
+                    "sum(zone('myTickets', p), t => connected('#' + t.a, '#' + t.b, " & own & ") ? t.pts : -t.pts)"
+        g("end") = Json.NewObj("when", "any(players(), p => p.trains < 3) || len(spaces(s => s.route && pieceAt(s) == null)) == 0 || turnNo >= 200", "winners", "best(players(), p => " & score & ")")
+        g("bot") = Json.NewObj("eval", "0.5")
+        g("rulesText") = Tx("Draw 2 train cards, or pay cards of a route's colour (as many as it is long) to claim it. At the end your routes score by length, and every ticket whose two cities you connected scores its points (minus if not).",
+                            "Τράβα 2 κάρτες ή πλήρωσε κάρτες του χρώματος μιας διαδρομής για να την πάρεις. Στο τέλος μετράνε οι διαδρομές σου και κάθε εισιτήριο που ένωσες (μείον αν όχι).")
+        Return g
+    End Function
 End Class

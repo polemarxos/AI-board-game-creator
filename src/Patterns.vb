@@ -13,26 +13,56 @@ Public NotInheritable Class Patterns
         Public Id, Title, From, Note As String
         Public Words As New List(Of String)
         Public Ops As String
+        ''' <summary>Learned from one of the designer's own games (not shipped with the Studio).</summary>
+        Public Learned As Boolean
     End Class
+
+    Private Shared ReadOnly Property LearnedFile As String
+        Get
+            Return Path.Combine(AppSettings.DataDir, "learned-patterns.json")
+        End Get
+    End Property
+
+    ''' <summary>Keeps a card rule that passed the computer tests as an example for later games (newest first, at most 150).</summary>
+    Public Shared Sub Learn(title As String, words As IEnumerable(Of String), ops As Object, fromGame As String)
+        Try
+            Dim L As List(Of Object) = Nothing
+            If File.Exists(LearnedFile) Then L = Json.Arr(Json.Parse(File.ReadAllText(LearnedFile)))
+            If L Is Nothing Then L = New List(Of Object)
+            L = L.Where(Function(o) Not (Json.Str(Json.Obj(o), "title") = title AndAlso Json.Str(Json.Obj(o), "from") = fromGame)).ToList()
+            L.Insert(0, Json.NewObj("id", "learned-" & Guid.NewGuid().ToString("N").Substring(0, 8), "title", title, "from", fromGame,
+                                    "words", words.Select(Function(w) CObj(w)).ToList(), "ops", ops, "learned", True))
+            If L.Count > 150 Then L = L.Take(150).ToList()
+            File.WriteAllText(LearnedFile, Json.Stringify(L, False))
+            cache = Nothing
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>How many examples were learned so far.</summary>
+    Public Shared Function LearnedCount() As Integer
+        Return All().Where(Function(p) p.Learned).Count()
+    End Function
 
     Private Shared cache As List(Of Pattern)
 
     Public Shared Function All() As List(Of Pattern)
         If cache IsNot Nothing Then Return cache
         Dim L As New List(Of Pattern)
+        For Each f In {Path.Combine(AppSettings.AppDir, "docs", "patterns.json"), LearnedFile}
         Try
-            Dim f = Path.Combine(AppSettings.AppDir, "docs", "patterns.json")
             If File.Exists(f) Then
                 For Each o In If(Json.Arr(Json.Parse(File.ReadAllText(f))), New List(Of Object))
                     Dim d = Json.Obj(o)
                     If d Is Nothing Then Continue For
                     L.Add(New Pattern With {.Id = Json.Str(d, "id"), .Title = Json.Str(d, "title"), .From = Json.Str(d, "from"), .Note = Json.Str(d, "note"),
                           .Words = If(Json.Arr(Json.GetV(d, "words")), New List(Of Object)).Select(Function(x) Convert.ToString(x).ToLowerInvariant()).ToList(),
-                          .Ops = Json.Stringify(Json.GetV(d, "ops"), False)})
+                          .Ops = Json.Stringify(Json.GetV(d, "ops"), False), .Learned = Json.GetV(d, "learned") IsNot Nothing})
                 Next
             End If
         Catch
         End Try
+        Next
         cache = L
         Return L
     End Function

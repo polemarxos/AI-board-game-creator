@@ -371,6 +371,7 @@ Partial Public Class MainForm
         ab.RulesReady = AddressOf ApplyAiRules
         ab.AskUser = Function(qs) AskUnclear(qs)
         ab.AskFix = Function(q) AskAboutRule(q)
+        ab.AskSheet = Function(sh) AskGameSheet(sh)
         ' the rules can be written by the online AI while the rest stays on the built-in AI
         If S.RulesAi = "online" AndAlso S.AiMode <> "online" AndAlso S.OnlineKey <> "" Then
             Try
@@ -412,6 +413,16 @@ Partial Public Class MainForm
             New AutoBuilder.UnclearRule With {.Question = "When two players tie with the same highest card at the end of a round, who wins the round?", .Options = New List(Of String) From {"Both win a token", "The one with the higher total of played cards", "Nobody"}, .Guess = "The one with the higher total of played cards"},
             New AutoBuilder.UnclearRule With {.Question = "If the deck is empty when a Prince is played, what does the player draw?", .Options = New List(Of String) From {"The face-down set-aside card", "Nothing"}, .Guess = "The face-down set-aside card"}}
         BeginInvoke(New Action(Sub() ShowUnclearDialog(qs)))
+    End Sub
+
+    Friend Sub DemoSheet()
+        Dim sh As New AutoBuilder.GameSheet With {.MinPlayers = 2, .MaxPlayers = 8, .Setup = "Shuffle the deck, remove the top card face down. With 2 players also remove 3 face up. Deal 1 card to each player.",
+            .Turn = "Draw a card, then play one of your two cards and do what it says.", .RoundEnd = "When the deck is empty or only one player is left; the highest card (or the last player) wins a token.",
+            .GameEnd = "The first to 7 tokens (2 players), 5 (3), 4 (4-8) wins."}
+        For Each it In {({"Guard", "card", "2-4: 5; 5-8: 8", "1"}), ({"Priest", "card", "2", "2"}), ({"Count", "card", "2-4: 0; 5-8: 2", "5, only with 5-8 players"}), ({"Assassin", "card", "2-4: 0; 5-8: 1", "0"}), ({"Token of affection", "token", "25", ""})}
+            sh.Items.Add(New AutoBuilder.SheetItem With {.Name = it(0), .Kind = it(1), .Copies = it(2), .Note = it(3)})
+        Next
+        BeginInvoke(New Action(Sub() ShowSheetDialog(sh)))
     End Sub
 
     Friend Sub DemoRuleQuestion()
@@ -519,7 +530,7 @@ Partial Public Class MainForm
     ''' Errors and "Stop" are thrown to the caller.</summary>
     Private Async Function RunBuild(eng As AiEngine, continueRun As Boolean, Optional unattended As Boolean = False) As Threading.Tasks.Task(Of String)
         Dim ab = NewBuilder(eng)
-        If unattended Then ab.AskUser = Nothing ' nobody to ask (several games in a row): the AI decides unclear rules
+        If unattended Then ab.AskUser = Nothing : ab.AskFix = Nothing : ab.AskSheet = Nothing ' nobody to ask (several games in a row): the AI decides
         Dim from = If(continueRun, ab.FirstMissingStage(), 0)
         If continueRun AndAlso from >= 4 Then from = 4 ' continuing after the tests means: more fix rounds
         Log("✨ Build my game — " & proj.Name & " with " & eng.Name)

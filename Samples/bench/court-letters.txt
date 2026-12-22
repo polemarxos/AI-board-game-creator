@@ -1,0 +1,16 @@
+COURT LETTERS — rules for 2 to 4 players
+
+The deck has 16 cards. Each card has a number and an effect:
+- Guard (1), 5 cards: name a card other than Guard and choose another player. If that player holds the named card, they are out of the round.
+- Priest (2), 2 cards: look at another player's hand.
+- Baron (3), 2 cards: compare hands with another player in secret; the one with the lower number is out of the round.
+- Handmaid (4), 2 cards: until your next turn, other players' cards cannot choose you.
+- Prince (5), 2 cards: choose any player (also yourself); they discard their hand without its effect and draw a new card.
+- King (6), 1 card: trade hands with another player.
+- Countess (7), 1 card: no effect, but if you hold her together with the King or a Prince you must play her.
+- Princess (8), 1 card: if you discard her for any reason, you are out of the round.
+
+Setup: shuffle, put the top card aside face down. With 2 players also put 3 more cards aside face up. Deal one card to each player.
+Turn: draw one card, then play one of your two cards face up and do what it says.
+End of a round: when the deck is empty, the player holding the highest card wins the round; or a player wins when everyone else is out.
+The round winner gets a token. With 2 players 7 tokens win the game, with 3 players 5 tokens, with 4 players 4 tokens.

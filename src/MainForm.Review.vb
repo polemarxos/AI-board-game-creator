@@ -72,9 +72,71 @@ Partial Public Class MainForm
         Return t
     End Function
 
+    ''' <summary>"This rule is wrong" from a game played on this PC: it joins the list on the Home screen (Fix this / Not a problem).</summary>
+    Private Sub OnRuleBug(js As String)
+        Try
+            Dim r = Json.Obj(Json.Parse(js))
+            Dim what = Json.Str(r, "what").Replace(vbCr, " ").Replace(vbLf, " ").Trim()
+            If what = "" OrElse proj Is Nothing Then Return
+            Dim moves = If(Json.Arr(Json.GetV(r, "log")), New List(Of Object)).Select(Function(x) Convert.ToString(x).Replace(vbLf, " ")).ToList()
+            Dim line = "From play: " & what & If(moves.Count > 0, " (last moves: " & String.Join(" | ", moves.Skip(Math.Max(0, moves.Count - 4))) & ")", "")
+            If line.Length > 400 Then line = line.Substring(0, 400) & "…"
+            Dim dir = Path.Combine(proj.Folder, "autobuild", "play-reports")
+            Directory.CreateDirectory(dir)
+            File.WriteAllText(Path.Combine(dir, Date.Now.ToString("yyyyMMdd-HHmmss") & ".json"), js)
+            Dim f = Path.Combine(proj.Folder, "autobuild", "rule-check.txt")
+            Dim old = If(File.Exists(f), File.ReadAllLines(f).Where(Function(x) x.Trim() <> "" AndAlso Not x.StartsWith("All rules match")).ToList(), New List(Of String))
+            old.Insert(0, line)
+            File.WriteAllText(f, String.Join(vbLf, old) & vbLf)
+            BeginInvoke(New Action(Sub()
+                                       Log("⚑ A rule problem was reported from play: " & what & " — it is on the Home screen (Fix this).")
+                                       Taskbar.Notify(Me, "A rule problem from play", what, False)
+                                       diffKey = Nothing
+                                       ShowDifferences()
+                                   End Sub))
+        Catch ex As Exception
+            Log("(a rule problem from play could not be read: " & ex.Message & ")")
+        End Try
+    End Sub
+
+    ''' <summary>Help → Benchmark the AI: builds 8 known games with this PC's AI and scores every step (Benchmark).</summary>
+    Private Async Sub RunBenchmark()
+        If hBusy IsNot Nothing Then MessageBox.Show(Me, "Wait until the Studio is not busy.", "Benchmark") : Return
+        If Benchmark.GameIds().Count = 0 Then MessageBox.Show(Me, "The benchmark games are missing (Samples\bench).", "Benchmark") : Return
+        If MessageBox.Show(Me, "The AI builds " & Benchmark.GameIds().Count & " known games from their rulebooks and every step is checked against the right answers " &
+                           "(the kind of game, players, card numbers, test games, rule tests)." & vbLf & vbLf &
+                           "With a big model on a PC this takes hours — start it in the evening. Your own games are not touched. Start now?", "Benchmark the AI",
+                           MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+        If proj IsNot Nothing Then SaveAll(False)
+        Dim eng = Await GetEngine()
+        If eng Is Nothing Then Return
+        Dim rulesEng As AiEngine = Nothing
+        If S.RulesAi = "online" AndAlso S.AiMode <> "online" AndAlso S.OnlineKey <> "" Then
+            Try
+                rulesEng = New OnlineEngine(S)
+            Catch
+            End Try
+        End If
+        BeginBusy("Benchmark of the AI…")
+        Try
+            Dim report = Await Benchmark.RunAsync(S, eng, rulesEng, Nothing, AddressOf Log, hBusy.Token)
+            Log("📈 Benchmark done: " & report)
+            Taskbar.Notify(Me, "Benchmark done", File.ReadAllLines(report).Skip(2).FirstOrDefault(), True)
+            Try : Process.Start(New ProcessStartInfo(report) With {.UseShellExecute = True}) : Catch : End Try
+        Catch ex As OperationCanceledException
+            Log("The benchmark was stopped.")
+        Catch ex As Exception
+            Log("✖ Benchmark: " & ex.Message)
+        Finally
+            EndBusy()
+        End Try
+    End Sub
+
     Private Async Sub FixDifferences(lines As List(Of String))
+        Dim fromPlay = lines.Any(Function(x) x.StartsWith("From play:"))
         Await DoChange("Make the game follow the rulebook exactly. These rules differ from the rulebook:" & vbLf &
-                       String.Join(vbLf, lines.Select(Function(x) "- " & x)), True)
+                       String.Join(vbLf, lines.Select(Function(x) "- " & x)) &
+                       If(fromPlay, vbLf & "(Lines starting with ""From play:"" were written by the designer while playing the game: that is how the game must work.)", ""), True)
         diffKey = Nothing
         ShowDifferences()
     End Sub
@@ -343,6 +405,71 @@ Partial Public Class MainForm
             If r = DialogResult.Ignore Then Return ""
             If r <> DialogResult.OK Then Return Nothing
             Return cb.Text.Trim()
+        End Using
+    End Function
+
+    ''' <summary>The game sheet: the designer checks the components, their numbers and the main rules once.</summary>
+    Private Function AskGameSheet(sh As AutoBuilder.GameSheet) As Threading.Tasks.Task(Of AutoBuilder.GameSheet)
+        Dim tcs As New Threading.Tasks.TaskCompletionSource(Of AutoBuilder.GameSheet)()
+        BeginInvoke(New Action(Sub()
+                                   Try
+                                       tcs.SetResult(ShowSheetDialog(sh))
+                                   Catch ex As Exception
+                                       tcs.SetResult(Nothing)
+                                   End Try
+                               End Sub))
+        Return tcs.Task
+    End Function
+
+    Friend Function ShowSheetDialog(sh As AutoBuilder.GameSheet) As AutoBuilder.GameSheet
+        Taskbar.Notify(Me, "Check the game sheet", "The AI filled in the game's components and numbers. The build waits for you to check them.", True)
+        Using dlg As New Form() With {.Text = "Game sheet — check the numbers (everything is made from this)", .Size = New Size(980, 760), .StartPosition = FormStartPosition.CenterParent,
+                                      .MinimizeBox = False, .MinimumSize = New Size(760, 560)}
+            Dim top As New Label() With {.Dock = DockStyle.Top, .Height = 46, .Padding = New Padding(10, 8, 10, 0), .Font = New Font("Segoe UI", 10),
+                .Text = "The AI read this from the rulebook. Fix anything wrong — above all the copies of every card for each number of players " &
+                        "(a number like 5, or per player count like 2-4: 5; 5-8: 8). The rules, the rulebook check and the tests all follow this sheet."}
+            Dim plMin As New NumericUpDown() With {.Minimum = 1, .Maximum = 12, .Value = Math.Max(1, Math.Min(12, sh.MinPlayers)), .Width = 50}
+            Dim plMax As New NumericUpDown() With {.Minimum = 1, .Maximum = 12, .Value = Math.Max(1, Math.Min(12, sh.MaxPlayers)), .Width = 50}
+            Dim plRow As New FlowLayoutPanel() With {.Dock = DockStyle.Top, .Height = 34, .Padding = New Padding(8, 4, 0, 0)}
+            plRow.Controls.Add(New Label() With {.Text = "Players:", .AutoSize = True, .Margin = New Padding(3, 6, 3, 0)})
+            plRow.Controls.Add(plMin)
+            plRow.Controls.Add(New Label() With {.Text = "to", .AutoSize = True, .Margin = New Padding(3, 6, 3, 0)})
+            plRow.Controls.Add(plMax)
+            Dim grid As New DataGridView() With {.Dock = DockStyle.Fill, .AllowUserToAddRows = True, .AllowUserToDeleteRows = True, .RowHeadersWidth = 24,
+                                                 .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, .BackgroundColor = Color.White}
+            grid.Columns.Add("name", "Component") : grid.Columns.Add("kind", "Kind") : grid.Columns.Add("copies", "Copies") : grid.Columns.Add("note", "Note")
+            grid.Columns(0).FillWeight = 28 : grid.Columns(1).FillWeight = 10 : grid.Columns(2).FillWeight = 22 : grid.Columns(3).FillWeight = 40
+            For Each it In sh.Items : grid.Rows.Add(it.Name, it.Kind, it.Copies, it.Note) : Next
+            Dim mk = Function(title As String, txt As String) As TextBox
+                         Return New TextBox() With {.Multiline = True, .ScrollBars = ScrollBars.Vertical, .Text = txt, .Dock = DockStyle.Fill, .Font = New Font("Segoe UI", 9.5F)}
+                     End Function
+            Dim tSetup = mk("Set-up", sh.Setup), tTurn = mk("A turn", sh.Turn), tRound = mk("End of a round", sh.RoundEnd), tEnd = mk("End of the game", sh.GameEnd)
+            Dim texts As New TableLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 250, .ColumnCount = 2, .RowCount = 4, .Padding = New Padding(6)}
+            texts.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 120)) : texts.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+            Dim r = 0
+            For Each pair In {Tuple.Create("Set-up", tSetup), Tuple.Create("A turn", tTurn), Tuple.Create("End of a round", tRound), Tuple.Create("End of the game", tEnd)}
+                texts.RowStyles.Add(New RowStyle(SizeType.Percent, 25))
+                texts.Controls.Add(New Label() With {.Text = pair.Item1, .AutoSize = True, .Margin = New Padding(3, 6, 3, 0)}, 0, r)
+                texts.Controls.Add(pair.Item2, 1, r)
+                r += 1
+            Next
+            Dim ok As New Button() With {.Text = "Looks right — use it", .Size = New Size(180, 34), .DialogResult = DialogResult.OK}
+            Dim skip As New Button() With {.Text = "Let the AI decide", .Size = New Size(150, 34), .DialogResult = DialogResult.Ignore}
+            Dim bottom As New FlowLayoutPanel() With {.Dock = DockStyle.Bottom, .Height = 48, .FlowDirection = FlowDirection.RightToLeft, .Padding = New Padding(6)}
+            bottom.Controls.Add(ok) : bottom.Controls.Add(skip)
+            ' docking: the last added control takes its edge first
+            dlg.Controls.Add(grid) : dlg.Controls.Add(texts) : dlg.Controls.Add(bottom) : dlg.Controls.Add(plRow) : dlg.Controls.Add(top)
+            If dlg.ShowDialog(Me) <> DialogResult.OK Then Return Nothing
+            Dim res As New AutoBuilder.GameSheet With {.MinPlayers = CInt(Math.Min(plMin.Value, plMax.Value)), .MaxPlayers = CInt(Math.Max(plMin.Value, plMax.Value)),
+                                                       .Setup = tSetup.Text.Trim(), .Turn = tTurn.Text.Trim(), .RoundEnd = tRound.Text.Trim(), .GameEnd = tEnd.Text.Trim()}
+            For Each row As DataGridViewRow In grid.Rows
+                If row.IsNewRow Then Continue For
+                Dim nm = Convert.ToString(row.Cells(0).Value).Trim()
+                If nm = "" Then Continue For
+                res.Items.Add(New AutoBuilder.SheetItem With {.Name = nm, .Kind = If(Convert.ToString(row.Cells(1).Value).Trim() = "", "other", Convert.ToString(row.Cells(1).Value).Trim().ToLowerInvariant()),
+                              .Copies = Convert.ToString(row.Cells(2).Value).Trim(), .Note = Convert.ToString(row.Cells(3).Value).Trim()})
+            Next
+            Return res
         End Using
     End Function
 

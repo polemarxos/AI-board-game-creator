@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.17.0 — check the numbers once, test every card, learn from every game
+- **Game sheet.** In step 2 the AI fills in one page: every component with its copies for each number of players
+  (e.g. Guard "2-4: 5; 5-8: 8"), the set-up, a turn, the end of a round and of the game. You check it once in a
+  table and fix what is wrong; the rules, the rulebook check and every fix follow it, and the card numbers you checked
+  become rule tests without the AI. (A sheet nobody checked is only a hint; a sheet that is mostly junk is not used.)
+- **Card scenario tests.** A rule test can now set up an exact situation and play one card in it ("P1 holds a Baron and
+  a Priest, P2 a Guard; P1 plays the Baron at P2 → P2 is out"), checked the moment the card's effect has finished.
+  The AI writes one for each special card — random games may never reach such a case.
+- **Explorer test players.** Every third test game, the computer players go for the cards played least and the options
+  never chosen, so rules that random players hardly ever reach get tested too.
+- **Overnight benchmark** (Help → Benchmark the AI): 8 known games (Samples\bench) are built from their rulebooks with
+  your AI and every step is scored — the kind of game, players, card numbers, whether the test games end, rule tests —
+  with a report and a history to compare models and versions (`--benchmark` on the command line).
+- **"This rule is wrong…"** in the game's menu: say what should have happened; from a game played on this PC it goes
+  straight to the Studio's Home screen (Fix this / Not a problem) with the last moves; on a phone it is copied or shared
+  to paste into the Studio.
+- **Learning from your games:** after a game passes its tests, every special card rule that was really played is kept
+  as an example; your next games get the matching ones (data folder, learned-patterns.json).
+- **Speed tip:** when the built-in AI writes slowly (under 6 words a second), the log says what would make it faster
+  for this PC (the 35B-A3B model, the online AI for the rules, closing programs that use the graphics card).
+- **New game type: routes** (Ticket to Ride-like: claim routes on a map with train cards, tickets for connected cities).
+  15 game types in all.
+- Rule tests can read `cardCount` and `typeCount.<card id>`.
+- Fixed: "setup" rule tests were checked at the first choice — by then the first player may already have drawn (a
+  right test like "every player has 1 card" failed). They are checked when the set-up is done, before the first turn.
+- Fixed: the same rule test written twice is kept once.
+- Fixed: the example game of the Bluff type was made by an older version and had a mistake (`zone('brs')`); all 15
+  game-type examples are made again by the current generators and pass the rules check.
+
 ## 1.16.0 — the AI tests the game like a person would
 - **Rule tests from the rulebook.** After writing the rules, the AI writes checks that every computer test game must
   pass: the number of cards for each number of players, the set-up, hand limits, how a round and the game end, who

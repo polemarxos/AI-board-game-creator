@@ -29,10 +29,14 @@ Partial Public Class AutoBuilder
         "- always: must be true after every move (limits like hand size; values never negative). never: must never be true." & vbLf &
         "- end: checked when the game ends; there `winners` (list of seats) exists." & vbLf &
         "- sometimes: must happen at least once in a game (a special card's effect really happens)." & vbLf &
+        "- scenario: ONE card in an exact situation (best for card effects): ""players"": 2, ""turn"": 0 (the seat that plays), ""give"": {""0"": {""hand"": [""baron"", ""priest""]}, ""1"": {""hand"": [""guard""]}} (cards put into zones first), " &
+        """play"": ""baron"" (the card id to play), ""target"": 1 (the seat to choose, -1 = none), ""choose"": ""priest"" (the option/value/card type to choose, or empty); expect is checked the moment the card's effect has finished — " &
+        "there `seat` = the player who played and `target` = the chosen seat. Write one scenario for each card with a special effect." & vbLf &
         "- players (optional): the player counts the rule is for (""2-4"", ""5-8"", 3). when (optional): check only when this is true." & vbLf &
         "Expressions are written in the rules' own language: count('deck'), count('hand', p), zone('hand', p), players(), active(), playerCount, turnNo, round, " &
         "pv(p, 'name'), gv('name'), sum/any/all/filter/len with p => …, contains(list, x)." & vbLf &
-        "Two extra functions only for tests: logged('words') = how many log lines so far contain the words; plays('cardId') = how often cards with that id were played." & vbLf &
+        "Extra, only in tests: logged('words') = how many log lines so far contain the words; plays('cardId') = how often cards with that id were played; " &
+        "cardCount = all cards in the game; typeCount.<card id> = copies of that card." & vbLf &
         "Write 6–15 tests that matter most: the number of cards for each player count, the set-up, limits, how a round and the game end, who wins, " &
         "and a 'sometimes' test for each special card (with logged('…') and words from the log texts below). Only test what the rulebook clearly says. " &
         "Use ONLY the names listed below (zones, variables, card ids, piece types). An expression reads the game as it is now — there is no 'setup', 'rules' or 'settings' object." & vbLf &
@@ -42,11 +46,13 @@ Partial Public Class AutoBuilder
         "{""id"": ""pieces"", ""rule"": ""21 discs for each player"", ""kind"": ""setup"", ""expect"": ""all(players(), p => len(piecesOf(p, 'disc')) == 21)""}" & vbLf &
         "{""id"": ""board"", ""rule"": ""a 7 by 6 grid"", ""kind"": ""setup"", ""expect"": ""len(spaces()) == 42""}" & vbLf &
         "{""id"": ""princess"", ""rule"": ""discarding the Princess knocks you out"", ""kind"": ""sometimes"", ""expect"": ""logged('Princess') > 0""}" & vbLf &
+        "{""id"": ""baron"", ""rule"": ""Baron: the player with the lower card is out"", ""kind"": ""scenario"", ""players"": 2, ""turn"": 0, ""give"": {""0"": {""hand"": [""baron"", ""priest""]}, ""1"": {""hand"": [""guard""]}}, ""play"": ""baron"", ""target"": 1, ""choose"": """", ""expect"": ""target.out""}" & vbLf &
+        "{""id"": ""cards5"", ""rule"": ""32 cards with 5-8 players"", ""kind"": ""setup"", ""players"": ""5-8"", ""expect"": ""cardCount == 32""}" & vbLf &
         "{""id"": ""winner"", ""rule"": ""one player wins, or nobody when the board is full"", ""kind"": ""end"", ""expect"": ""len(winners) <= 1""}"
 
     Private Const TestsSchema As String = "{""type"":""object"",""properties"":{""tests"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{" &
-        """id"":{""type"":""string""},""rule"":{""type"":""string""},""kind"":{""type"":""string"",""enum"":[""setup"",""always"",""never"",""end"",""sometimes""]}," &
-        """players"":{""type"":""string""},""when"":{""type"":""string""},""expect"":{""type"":""string""}},""required"":[""id"",""rule"",""kind"",""expect""]}}},""required"":[""tests""]}"
+        """id"":{""type"":""string""},""rule"":{""type"":""string""},""kind"":{""type"":""string"",""enum"":[""setup"",""always"",""never"",""end"",""sometimes"",""scenario""]}," &
+        """players"":{""type"":""string""},""when"":{""type"":""string""},""expect"":{""type"":""string""},""turn"":{""type"":""integer""},""give"":{""type"":""object""},""play"":{""type"":""string""},""target"":{""type"":""integer""},""choose"":{""type"":""string""}},""required"":[""id"",""rule"",""kind"",""expect""]}}},""required"":[""tests""]}"
 
     Private Function TestsFile() As String
         Return WorkFile("rule-tests.json")
@@ -113,7 +119,10 @@ Partial Public Class AutoBuilder
 
     ''' <summary>The AI writes checks from the rulebook that every test game must pass (rule-tests.json in the work folder).</summary>
     Private Async Function WriteRuleTests(text As String, rules As String) As Task
-        If rules.Trim() = "" Then Return
+        ' the card numbers of the game sheet are tests without the AI
+        Dim fromSheet = SheetTests(text)
+        If fromSheet.Count > 0 Then Say("Rule tests from the game sheet: " & fromSheet.Count & " (the copies of every card).")
+        If rules.Trim() = "" Then SaveRuleTests(fromSheet) : Return
         StepTo(0.96, "the AI writes rule tests")
         Say("Writing rule tests from the rulebook (checks every test game must pass)…")
         Dim src = If(File.Exists(Path.Combine(P.Folder, "design.json")), "design", If(File.Exists(Path.Combine(P.Folder, "blueprint.json")), "blueprint", "rules"))
@@ -125,26 +134,41 @@ Partial Public Class AutoBuilder
         Try
             ans = Await AskJson("You write automatic checks for board game rules. Answer only with JSON.", q, TestsSchema)
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
-            Say("  (no rule tests: " & ex.Message & ")")
+            Say("  (no rule tests from the AI: " & ex.Message & ")")
+            SaveRuleTests(fromSheet)
             Return
         End Try
-        Dim L As New List(Of Object)
-        Dim ids As New HashSet(Of String)
+        Dim L As New List(Of Object)(fromSheet)
+        Dim seenSigs As New HashSet(Of String)
+        Dim ids As New HashSet(Of String)(fromSheet.Select(Function(o) Json.Str(Json.Obj(o), "id")))
         For Each o In If(Json.Arr(Json.GetV(ans, "tests")), New List(Of Object))
             Dim t = Json.Obj(o)
             If t Is Nothing OrElse Json.Str(t, "expect").Trim() = "" OrElse Json.Str(t, "rule").Trim() = "" Then Continue For
             Dim kind = Json.Str(t, "kind", "always").Trim()
-            If Not {"setup", "always", "never", "end", "sometimes"}.Contains(kind) Then kind = "always"
+            If Not {"setup", "always", "never", "end", "sometimes", "scenario"}.Contains(kind) Then kind = "always"
             Dim id = Regex.Replace(Json.Str(t, "id").ToLowerInvariant(), "[^a-z0-9_-]+", "-").Trim("-"c)
             If id = "" Then id = "t" & (L.Count + 1)
             While ids.Contains(id) : id &= "x" : End While
             ids.Add(id)
+            ' the same check twice (a small model repeats itself) is kept once
+            Dim sig = kind & "|" & Json.Str(t, "players").Trim() & "|" & Json.Str(t, "when").Trim() & "|" & Json.Str(t, "expect").Trim() & "|" & Json.Str(t, "play").Trim() & "|" & Json.Stringify(Json.GetV(t, "give"), False)
+            If Not seenSigs.Add(sig) Then Continue For
             Dim n = Json.NewObj("id", id, "rule", Json.Str(t, "rule").Trim(), "kind", kind, "expect", Json.Str(t, "expect").Trim())
             If Json.Str(t, "when").Trim() <> "" Then n("when") = Json.Str(t, "when").Trim()
+            If kind = "scenario" Then
+                ' a scenario needs a card to play (or a situation to check) and keeps only the fields that mean something
+                If Json.Str(t, "play").Trim() <> "" Then n("play") = Json.Str(t, "play").Trim()
+                Dim gv = Json.Obj(Json.GetV(t, "give"))
+                If gv IsNot Nothing AndAlso gv.Count > 0 Then n("give") = gv
+                n("turn") = Math.Max(0, Json.Num(t, "turn", 0))
+                If Json.Num(t, "target", -1) >= 0 Then n("target") = Json.Num(t, "target")
+                If Json.Str(t, "choose").Trim() <> "" Then n("choose") = Json.Str(t, "choose").Trim()
+                If Not n.ContainsKey("play") AndAlso Not n.ContainsKey("give") Then Continue For
+            End If
             Dim pl = Convert.ToString(Json.GetV(t, "players"), Globalization.CultureInfo.InvariantCulture)
             If pl IsNot Nothing AndAlso pl.Trim() <> "" AndAlso pl.Trim().ToLowerInvariant() <> "all" Then n("players") = pl.Trim()
             L.Add(n)
-            If L.Count >= 20 Then Exit For
+            If L.Count >= 20 + fromSheet.Count Then Exit For
         Next
         ' a test that names something the rules do not have would only send the fix rounds after a problem that is not there
         Dim g = Json.Obj(Json.Parse(text))
@@ -165,7 +189,7 @@ Partial Public Class AutoBuilder
     Friend Shared Function TestProblem(t As Dictionary(Of String, Object), g As Dictionary(Of String, Object)) As String
         If t Is Nothing OrElse g Is Nothing Then Return "empty"
         Dim known = RulesValidator.GlobalNamesOf(g)
-        known.Add("ended") : known.Add("winners")
+        For Each k In {"ended", "winners", "cardCount", "typeCount", "seat", "target"} : known.Add(k) : Next
         Dim ids As New HashSet(Of String)(StringComparer.Ordinal)
         For Each k In {"zones", "cards", "pieces"}
             For Each o In If(Json.Arr(Json.GetV(g, k)), New List(Of Object))
@@ -176,6 +200,21 @@ Partial Public Class AutoBuilder
         For Each k In {"vars", "playerVars"}
             For Each n In If(Json.Obj(Json.GetV(g, k)), New Dictionary(Of String, Object)).Keys : ids.Add(n) : Next
         Next
+        If Json.Str(t, "kind") = "scenario" Then
+            Dim pc = Json.Str(t, "play")
+            If pc <> "" AndAlso Not ids.Contains(pc) Then Return "no card '" & pc & "' in the rules"
+            Dim gv = Json.Obj(Json.GetV(t, "give"))
+            If gv IsNot Nothing Then
+                For Each seatKv In gv
+                    For Each zKv In If(Json.Obj(seatKv.Value), New Dictionary(Of String, Object))
+                        If Not ids.Contains(zKv.Key) Then Return "no zone '" & zKv.Key & "' in the rules"
+                        For Each c In If(Json.Arr(zKv.Value), New List(Of Object) From {zKv.Value})
+                            If Not ids.Contains(Convert.ToString(c)) Then Return "no card '" & Convert.ToString(c) & "' in the rules"
+                        Next
+                    Next
+                Next
+            End If
+        End If
         For Each field In {"expect", "when"}
             Dim x = Json.Str(t, field)
             If x.Trim() = "" Then Continue For

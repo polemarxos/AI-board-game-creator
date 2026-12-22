@@ -123,8 +123,24 @@ Partial Public Class AutoBuilder
         Finally
             Engine = realEngine : RulesEngine = realRules : rulesPhase = False
             If saved.Hits > 0 Then Say("⏩ " & saved.Hits & " AI answer(s) reused, because their input did not change (the button 'Forget the AI's answers' asks everything again).")
+            SpeedTip(realEngine)
         End Try
     End Function
+
+    ''' <summary>When the built-in AI wrote slowly, says once what would make it faster.</summary>
+    Private Sub SpeedTip(eng As AiEngine)
+        Dim le = TryCast(eng, LocalAiEngine)
+        If le Is Nothing OrElse LocalAiEngine.LastSpeed <= 0 OrElse LocalAiEngine.LastSpeed >= 6 Then Return
+        Dim sp = LocalAiEngine.LastSpeed.ToString("0.0")
+        Dim tips As New List(Of String)
+        Dim moe = ModelCatalog.ById("qwen3.5-35b-a3b")
+        If moe IsNot Nothing AndAlso le.Model.Id <> moe.Id AndAlso Hardware.RamGB() >= 31 AndAlso le.Model.Id.Contains("27b") Then
+            tips.Add("Settings → AI → " & moe.Title & ": several times faster on this PC (it keeps most of itself in the computer's memory), it reads rulebooks a little less well")
+        End If
+        If RulesEngine Is Nothing Then tips.Add("tick 'Write and fix the rules with the online AI' (Settings → AI): the slow parts go to the online AI")
+        tips.Add("close programs that use the graphics card (games, browsers with videos) before a build")
+        Say("🐢 The built-in AI wrote about " & sp & " words a second. Faster: " & String.Join("; or ", tips) & ".")
+    End Sub
 
     ''' <summary>Deletes the saved AI answers of this game.</summary>
     Public Sub ForgetAiAnswers()
@@ -156,6 +172,7 @@ Partial Public Class AutoBuilder
                         RulebookFitCheck()
                         Await Understand()
                         Await FindUnclearRules()
+                        Await MakeGameSheet()
                     Case 2 : Await Pictures()
                     Case 3 : Await WriteRules()
                     Case 4 : Await TestAndFix()
@@ -472,6 +489,8 @@ Partial Public Class AutoBuilder
         If sheet >= 4 AndAlso cards <= 2 Then Return "dicesheet"
         If draft >= 3 AndAlso cards >= 2 Then Return "draft"
         If teams >= 8 Then Return "teams"
+        Dim routes = count({"route", "routes", "ticket", "tickets", "train", "trains", "railway", "destination", "cities"})
+        If routes >= 8 AndAlso cards >= 2 Then Return "routes"
         Return ""
     End Function
 
@@ -491,6 +510,7 @@ Partial Public Class AutoBuilder
             "  lines: put pieces on a grid to make a line (tic-tac-toe, Connect Four, Gomoku)" & vbLf &
             "  dicesheet: roll dice, keep some, reroll, fill a box of a score sheet (Yahtzee, Kniffel, Generala)" & vbLf &
             "  teams: secret teams, the leader picks a team for a mission, everyone votes (The Resistance, Avalon)" & vbLf &
+            "  routes: claim routes between cities on a map with train cards, connect the cities on your tickets (Ticket to Ride)" & vbLf &
             "  deckbuild: buy cards from a market to improve your own deck (Dominion)" & vbLf &
             "  area: armies fight for areas of a map (Risk, Small World)" & vbLf &
             "  bluff: hidden roles, bluffing and claims of roles (Coup)" & vbLf &
@@ -526,7 +546,7 @@ Partial Public Class AutoBuilder
     Private Const AnalysisSchema As String = "{""type"":""object"",""properties"":{" &
         """title"":{""type"":""object"",""properties"":{""en"":{""type"":""string""},""el"":{""type"":""string""}}}," &
         """players"":{""type"":""object"",""properties"":{""min"":{""type"":""integer""},""max"":{""type"":""integer""}}}," &
-        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""bluff"",""auction"",""workers"",""coop"",""draft"",""lines"",""dicesheet"",""teams"",""other""]}," &
+        """family"":{""enum"":[""drawplay"",""shed"",""refill"",""dice"",""dungeon"",""race"",""trick"",""sets"",""deckbuild"",""area"",""bluff"",""auction"",""workers"",""coop"",""draft"",""lines"",""dicesheet"",""teams"",""routes"",""other""]}," &
         """kind"":{""enum"":[""cards"",""dice"",""board"",""mixed""]},""simple"":{""type"":""boolean""}," &
         """components"":{""type"":""array"",""items"":{""type"":""object"",""properties"":{""name"":{""type"":""string""},""kind"":{""enum"":[""card"",""piece"",""tile"",""die"",""board"",""token""]},""count"":{""type"":""integer""},""notes"":{""type"":""string""}}}}," &
         """board"":{""type"":""object"",""properties"":{""type"":{""enum"":[""none"",""grid"",""hex"",""graph""]},""width"":{""type"":""integer""},""height"":{""type"":""integer""},""notes"":{""type"":""string""}}}," &
@@ -1505,7 +1525,7 @@ Partial Public Class AutoBuilder
         Dim causeRounds As New Dictionary(Of String, Integer)     ' AI rounds spent on each cause
         Dim asked As New HashSet(Of String)
         Dim designerSays As New Dictionary(Of String, String)     ' the designer's answer for a cause
-        Dim jobJs = Function() Json.NewObj("tests", tests, "cov", True)
+        Dim jobJs = Function() Json.NewObj("tests", tests, "cov", True, "explore", True)
         Try
             If File.Exists(stateFile) Then
                 Dim st = Json.Obj(Json.Parse(File.ReadAllText(stateFile)))
@@ -1680,6 +1700,7 @@ Partial Public Class AutoBuilder
         End If
         File.WriteAllText(WorkFile("tested.txt"), Date.Now.ToString("s") & " score " & bestScore)
         MakePlayReport()
+        If Success Then LearnFromGame()
     End Function
 
     ''' <summary>A stamp of the current rules (the saved fix rounds belong to these rules).</summary>
@@ -2120,6 +2141,10 @@ Partial Public Class AutoBuilder
         Dim f = WorkFile("decisions.txt")
         If File.Exists(f) AndAlso File.ReadAllText(f).Trim() <> "" Then
             sb.AppendLine().AppendLine("=== DECISIONS ABOUT UNCLEAR RULES (follow them) ===").AppendLine(File.ReadAllText(f).Trim())
+        End If
+        Dim sheet = LoadSheet()
+        If sheet IsNot Nothing Then
+            sb.AppendLine().AppendLine("=== GAME SHEET (" & If(sheet.Confirmed, "checked by the designer — follow it exactly, above all the numbers", "filled in by the AI from the rulebook, not checked — where it differs, the rulebook is right") & ") ===").AppendLine(sheet.ToText().Trim())
         End If
         Dim pj = WorkFile("pictures.json")
         If File.Exists(pj) Then

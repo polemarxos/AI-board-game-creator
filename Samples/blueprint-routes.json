@@ -1,0 +1,816 @@
+{
+ "format": "bgs-1",
+ "id": "routes0",
+ "title": {
+  "en": "Rails of Greece (blueprint sample)",
+  "el": "Σιδηρόδρομοι της Ελλάδας (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 4
+ },
+ "theme": {
+  "music": "calm",
+  "bg": "#203040",
+  "accent": "#e3b04b"
+ },
+ "vars": {},
+ "playerVars": {
+  "trains": {
+   "start": 14,
+   "label": {
+    "en": "Trains",
+    "el": "Βαγόνια"
+   },
+   "icon": "🚂"
+  }
+ },
+ "zones": [
+  {
+   "id": "deck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "refillFrom": "discard",
+   "label": {
+    "en": "Train cards",
+    "el": "Κάρτες τρένων"
+   }
+  },
+  {
+   "id": "discard",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "tickets",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Hand",
+    "el": "Χέρι"
+   }
+  },
+  {
+   "id": "myTickets",
+   "scope": "player",
+   "show": "owner",
+   "layout": "row",
+   "label": {
+    "en": "Tickets",
+    "el": "Εισιτήρια"
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "red",
+   "name": {
+    "en": "Red",
+    "el": "Κόκκινο"
+   },
+   "count": 14,
+   "color": "#c0392b",
+   "props": {
+    "col": "red"
+   },
+   "zone": "deck"
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "el": "Μπλε"
+   },
+   "count": 14,
+   "color": "#2e6fd1",
+   "props": {
+    "col": "blue"
+   },
+   "zone": "deck"
+  },
+  {
+   "id": "green",
+   "name": {
+    "en": "Green",
+    "el": "Πράσινο"
+   },
+   "count": 14,
+   "color": "#3c9d5d",
+   "props": {
+    "col": "green"
+   },
+   "zone": "deck"
+  },
+  {
+   "id": "t1",
+   "name": {
+    "en": "Ticket Athens–Larissa (9)",
+    "el": "Εισιτήριο Αθήνα–Λάρισα (9)"
+   },
+   "count": 1,
+   "zone": "tickets",
+   "color": "#efe6cf",
+   "props": {
+    "a": "athens",
+    "b": "larissa",
+    "pts": 9
+   }
+  },
+  {
+   "id": "t2",
+   "name": {
+    "en": "Ticket Sparta–Lamia (8)",
+    "el": "Εισιτήριο Σπάρτη–Λαμία (8)"
+   },
+   "count": 1,
+   "zone": "tickets",
+   "color": "#efe6cf",
+   "props": {
+    "a": "sparta",
+    "b": "lamia",
+    "pts": 8
+   }
+  },
+  {
+   "id": "t3",
+   "name": {
+    "en": "Ticket Patra–Thebes (5)",
+    "el": "Εισιτήριο Πάτρα–Θήβα (5)"
+   },
+   "count": 1,
+   "zone": "tickets",
+   "color": "#efe6cf",
+   "props": {
+    "a": "patra",
+    "b": "thebes",
+    "pts": 5
+   }
+  },
+  {
+   "id": "t4",
+   "name": {
+    "en": "Ticket Delphi–Corinth (4)",
+    "el": "Εισιτήριο Δελφοί–Κόρινθος (4)"
+   },
+   "count": 1,
+   "zone": "tickets",
+   "color": "#efe6cf",
+   "props": {
+    "a": "delphi",
+    "b": "corinth",
+    "pts": 4
+   }
+  },
+  {
+   "id": "t5",
+   "name": {
+    "en": "Ticket Athens–Patra (6)",
+    "el": "Εισιτήριο Αθήνα–Πάτρα (6)"
+   },
+   "count": 1,
+   "zone": "tickets",
+   "color": "#efe6cf",
+   "props": {
+    "a": "athens",
+    "b": "patra",
+    "pts": 6
+   }
+  }
+ ],
+ "startZone": "deck",
+ "board": {
+  "type": "graph",
+  "aspect": 1.1,
+  "spaces": [
+   {
+    "id": "athens",
+    "name": {
+     "en": "Athens",
+     "el": "Αθήνα"
+    },
+    "x": 0.7,
+    "y": 0.8,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Athens"
+    }
+   },
+   {
+    "id": "thebes",
+    "name": {
+     "en": "Thebes",
+     "el": "Θήβα"
+    },
+    "x": 0.62,
+    "y": 0.62,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Thebes"
+    }
+   },
+   {
+    "id": "delphi",
+    "name": {
+     "en": "Delphi",
+     "el": "Δελφοί"
+    },
+    "x": 0.45,
+    "y": 0.55,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Delphi"
+    }
+   },
+   {
+    "id": "corinth",
+    "name": {
+     "en": "Corinth",
+     "el": "Κόρινθος"
+    },
+    "x": 0.55,
+    "y": 0.85,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Corinth"
+    }
+   },
+   {
+    "id": "sparta",
+    "name": {
+     "en": "Sparta",
+     "el": "Σπάρτη"
+    },
+    "x": 0.45,
+    "y": 0.97,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Sparta"
+    }
+   },
+   {
+    "id": "patra",
+    "name": {
+     "en": "Patra",
+     "el": "Πάτρα"
+    },
+    "x": 0.3,
+    "y": 0.7,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Patra"
+    }
+   },
+   {
+    "id": "lamia",
+    "name": {
+     "en": "Lamia",
+     "el": "Λαμία"
+    },
+    "x": 0.5,
+    "y": 0.4,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Lamia"
+    }
+   },
+   {
+    "id": "larissa",
+    "name": {
+     "en": "Larissa",
+     "el": "Λάρισα"
+    },
+    "x": 0.5,
+    "y": 0.22,
+    "links": [],
+    "tags": {
+     "city": true,
+     "label": "Larissa"
+    }
+   },
+   {
+    "id": "r1",
+    "name": {
+     "en": "Athens–Thebes (2 Red)",
+     "el": "Αθήνα–Θήβα (2 Κόκκινο)"
+    },
+    "x": 0.6599999999999999,
+    "y": 0.71,
+    "links": [
+     "athens",
+     "thebes"
+    ],
+    "tags": {
+     "route": true,
+     "color": "red",
+     "len": 2
+    }
+   },
+   {
+    "id": "r2",
+    "name": {
+     "en": "Athens–Corinth (2 Blue)",
+     "el": "Αθήνα–Κόρινθος (2 Μπλε)"
+    },
+    "x": 0.625,
+    "y": 0.825,
+    "links": [
+     "athens",
+     "corinth"
+    ],
+    "tags": {
+     "route": true,
+     "color": "blue",
+     "len": 2
+    }
+   },
+   {
+    "id": "r3",
+    "name": {
+     "en": "Corinth–Sparta (3 Green)",
+     "el": "Κόρινθος–Σπάρτη (3 Πράσινο)"
+    },
+    "x": 0.5,
+    "y": 0.9099999999999999,
+    "links": [
+     "corinth",
+     "sparta"
+    ],
+    "tags": {
+     "route": true,
+     "color": "green",
+     "len": 3
+    }
+   },
+   {
+    "id": "r4",
+    "name": {
+     "en": "Corinth–Patra (3 Red)",
+     "el": "Κόρινθος–Πάτρα (3 Κόκκινο)"
+    },
+    "x": 0.42500000000000004,
+    "y": 0.7749999999999999,
+    "links": [
+     "corinth",
+     "patra"
+    ],
+    "tags": {
+     "route": true,
+     "color": "red",
+     "len": 3
+    }
+   },
+   {
+    "id": "r5",
+    "name": {
+     "en": "Thebes–Delphi (2 Green)",
+     "el": "Θήβα–Δελφοί (2 Πράσινο)"
+    },
+    "x": 0.535,
+    "y": 0.585,
+    "links": [
+     "thebes",
+     "delphi"
+    ],
+    "tags": {
+     "route": true,
+     "color": "green",
+     "len": 2
+    }
+   },
+   {
+    "id": "r6",
+    "name": {
+     "en": "Delphi–Patra (2 Blue)",
+     "el": "Δελφοί–Πάτρα (2 Μπλε)"
+    },
+    "x": 0.375,
+    "y": 0.625,
+    "links": [
+     "delphi",
+     "patra"
+    ],
+    "tags": {
+     "route": true,
+     "color": "blue",
+     "len": 2
+    }
+   },
+   {
+    "id": "r7",
+    "name": {
+     "en": "Thebes–Lamia (3 Blue)",
+     "el": "Θήβα–Λαμία (3 Μπλε)"
+    },
+    "x": 0.56,
+    "y": 0.51,
+    "links": [
+     "thebes",
+     "lamia"
+    ],
+    "tags": {
+     "route": true,
+     "color": "blue",
+     "len": 3
+    }
+   },
+   {
+    "id": "r8",
+    "name": {
+     "en": "Delphi–Lamia (2 Red)",
+     "el": "Δελφοί–Λαμία (2 Κόκκινο)"
+    },
+    "x": 0.475,
+    "y": 0.47500000000000003,
+    "links": [
+     "delphi",
+     "lamia"
+    ],
+    "tags": {
+     "route": true,
+     "color": "red",
+     "len": 2
+    }
+   },
+   {
+    "id": "r9",
+    "name": {
+     "en": "Lamia–Larissa (2 Green)",
+     "el": "Λαμία–Λάρισα (2 Πράσινο)"
+    },
+    "x": 0.5,
+    "y": 0.31,
+    "links": [
+     "lamia",
+     "larissa"
+    ],
+    "tags": {
+     "route": true,
+     "color": "green",
+     "len": 2
+    }
+   },
+   {
+    "id": "r10",
+    "name": {
+     "en": "Sparta–Patra (4 Blue)",
+     "el": "Σπάρτη–Πάτρα (4 Μπλε)"
+    },
+    "x": 0.375,
+    "y": 0.835,
+    "links": [
+     "sparta",
+     "patra"
+    ],
+    "tags": {
+     "route": true,
+     "color": "blue",
+     "len": 4
+    }
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "train",
+   "name": {
+    "en": "Trains",
+    "el": "Τρένα"
+   },
+   "perPlayer": true,
+   "count": 10,
+   "icon": "🚂"
+  }
+ ],
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "deck"
+  },
+  {
+   "op": "shuffle",
+   "zone": "tickets"
+  },
+  {
+   "op": "deal",
+   "from": "deck",
+   "to": "hand",
+   "count": 4
+  },
+  {
+   "op": "deal",
+   "from": "tickets",
+   "to": "myTickets",
+   "count": 1
+  }
+ ],
+ "turn": [
+  {
+   "op": "let",
+   "name": "can",
+   "value": "filter(spaces(s => s.route && pieceAt(s) == null), s => s.len <= me.trains && count(filter(zone('hand'), c => c.col == s.color)) >= s.len)"
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "act",
+   "prompt": {
+    "en": "Your turn",
+    "el": "Η σειρά σου"
+   },
+   "bot": "it == 'claim' ? 2 : 1",
+   "options": [
+    {
+     "id": "draw",
+     "label": {
+      "en": "Draw 2 train cards",
+      "el": "Τράβα 2 κάρτες"
+     },
+     "if": "count('deck') + count('discard') > 0",
+     "do": [
+      {
+       "op": "move",
+       "from": "deck",
+       "to": "hand",
+       "count": 2
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} draws train cards",
+        "el": "Ο {p:me} τραβάει κάρτες"
+       }
+      }
+     ]
+    },
+    {
+     "id": "claim",
+     "label": {
+      "en": "Claim a route",
+      "el": "Πάρε μια διαδρομή"
+     },
+     "if": "len(can) > 0",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "space",
+       "list": "can",
+       "as": "r",
+       "prompt": {
+        "en": "Choose a route",
+        "el": "Διάλεξε διαδρομή"
+       },
+       "bot": "it.len"
+      },
+      {
+       "op": "move",
+       "cards": "slice(filter(zone('hand'), c => c.col == r.color), 0, r.len)",
+       "to": "discard"
+      },
+      {
+       "op": "place",
+       "piece": "first(filter(piecesOf(me, 'train'), pc => pc.at == null))",
+       "at": "r"
+      },
+      {
+       "op": "add",
+       "pvar": "trains",
+       "value": "-r.len"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} claims {r.name}",
+        "el": "Ο {p:me} παίρνει {r.name}"
+       }
+      }
+     ]
+    },
+    {
+     "id": "pass",
+     "label": {
+      "en": "Pass",
+      "el": "Πάσο"
+     },
+     "if": "count('deck') + count('discard') == 0 && len(can) == 0"
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "any(players(), p => p.trains < 3) || len(spaces(s => s.route && pieceAt(s) == null)) == 0 || turnNo >= 200",
+  "winners": "best(players(), p => sum(filter(spaces(s => s.route), s => pieceAt(s) != null && pieceAt(s).owner == p), s => [0, 1, 2, 4, 7, 10, 15][min(6, s.len)]) + sum(zone('myTickets', p), t => connected('#' + t.a, '#' + t.b, s => s.city || (pieceAt(s) != null && pieceAt(s).owner == p)) ? t.pts : -t.pts))"
+ },
+ "bot": {
+  "eval": "0.5"
+ },
+ "rulesText": {
+  "en": "Draw 2 train cards, or pay cards of a route's colour (as many as it is long) to claim it. At the end your routes score by length, and every ticket whose two cities you connected scores its points (minus if not).",
+  "el": "Τράβα 2 κάρτες ή πλήρωσε κάρτες του χρώματος μιας διαδρομής για να την πάρεις. Στο τέλος μετράνε οι διαδρομές σου και κάθε εισιτήριο που ένωσες (μείον αν όχι)."
+ },
+ "blueprint": {
+  "kind": "routes",
+  "params": {
+   "minPlayers": 2,
+   "maxPlayers": 4,
+   "trains": 14,
+   "handStart": 4,
+   "ticketsEach": 1,
+   "music": "calm",
+   "cities": [
+    {
+     "id": "athens",
+     "nameEn": "Athens",
+     "nameEl": "Αθήνα",
+     "x": 0.7,
+     "y": 0.8
+    },
+    {
+     "id": "thebes",
+     "nameEn": "Thebes",
+     "nameEl": "Θήβα",
+     "x": 0.62,
+     "y": 0.62
+    },
+    {
+     "id": "delphi",
+     "nameEn": "Delphi",
+     "nameEl": "Δελφοί",
+     "x": 0.45,
+     "y": 0.55
+    },
+    {
+     "id": "corinth",
+     "nameEn": "Corinth",
+     "nameEl": "Κόρινθος",
+     "x": 0.55,
+     "y": 0.85
+    },
+    {
+     "id": "sparta",
+     "nameEn": "Sparta",
+     "nameEl": "Σπάρτη",
+     "x": 0.45,
+     "y": 0.97
+    },
+    {
+     "id": "patra",
+     "nameEn": "Patra",
+     "nameEl": "Πάτρα",
+     "x": 0.3,
+     "y": 0.7
+    },
+    {
+     "id": "lamia",
+     "nameEn": "Lamia",
+     "nameEl": "Λαμία",
+     "x": 0.5,
+     "y": 0.4
+    },
+    {
+     "id": "larissa",
+     "nameEn": "Larissa",
+     "nameEl": "Λάρισα",
+     "x": 0.5,
+     "y": 0.22
+    }
+   ],
+   "colors": [
+    {
+     "id": "red",
+     "nameEn": "Red",
+     "nameEl": "Κόκκινο",
+     "color": "#c0392b",
+     "count": 14
+    },
+    {
+     "id": "blue",
+     "nameEn": "Blue",
+     "nameEl": "Μπλε",
+     "color": "#2e6fd1",
+     "count": 14
+    },
+    {
+     "id": "green",
+     "nameEn": "Green",
+     "nameEl": "Πράσινο",
+     "color": "#3c9d5d",
+     "count": 14
+    }
+   ],
+   "routes": [
+    {
+     "from": "athens",
+     "to": "thebes",
+     "color": "red",
+     "length": 2
+    },
+    {
+     "from": "athens",
+     "to": "corinth",
+     "color": "blue",
+     "length": 2
+    },
+    {
+     "from": "corinth",
+     "to": "sparta",
+     "color": "green",
+     "length": 3
+    },
+    {
+     "from": "corinth",
+     "to": "patra",
+     "color": "red",
+     "length": 3
+    },
+    {
+     "from": "thebes",
+     "to": "delphi",
+     "color": "green",
+     "length": 2
+    },
+    {
+     "from": "delphi",
+     "to": "patra",
+     "color": "blue",
+     "length": 2
+    },
+    {
+     "from": "thebes",
+     "to": "lamia",
+     "color": "blue",
+     "length": 3
+    },
+    {
+     "from": "delphi",
+     "to": "lamia",
+     "color": "red",
+     "length": 2
+    },
+    {
+     "from": "lamia",
+     "to": "larissa",
+     "color": "green",
+     "length": 2
+    },
+    {
+     "from": "sparta",
+     "to": "patra",
+     "color": "blue",
+     "length": 4
+    }
+   ],
+   "tickets": [
+    {
+     "from": "athens",
+     "to": "larissa",
+     "points": 9
+    },
+    {
+     "from": "sparta",
+     "to": "lamia",
+     "points": 8
+    },
+    {
+     "from": "patra",
+     "to": "thebes",
+     "points": 5
+    },
+    {
+     "from": "delphi",
+     "to": "corinth",
+     "points": 4
+    },
+    {
+     "from": "athens",
+     "to": "patra",
+     "points": 6
+    }
+   ],
+   "routePoints": [
+    0,
+    1,
+    2,
+    4,
+    7,
+    10,
+    15
+   ]
+  }
+ }
+}

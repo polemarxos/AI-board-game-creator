@@ -1,0 +1,6 @@
+HIDDEN MISSION — a game of secret teams for 5 to 10 players
+
+Each player gets one secret role card. Most players are Loyal; some are Spies: 2 spies with 5 or 6 players, 3 spies with 7 to 9 players, 4 spies with 10 players. There is one role card for each player.
+Each turn a different player is the leader. The leader picks a team for the mission: 2 players when there are 5 players, otherwise 3 players.
+Everybody votes at the same time to approve or reject the team. If the majority approves, each team member secretly plays a Success or Fail card; only Spies may play Fail. One Fail card makes the mission fail.
+If five teams in a row are rejected, the Spies win. The Loyal players win when three missions succeed; the Spies win when three missions fail.

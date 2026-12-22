@@ -10,7 +10,8 @@ onmessage = e => {
     return;
   }
   if (m.t === 'play') {
-    const r = self.BGS.TestCore.playOne(def, m.np, m.g, m.level, m.smart, opts);
+    const o = opts && opts.explore && m.g % 3 === 2 ? Object.assign({}, opts, { seen: (self.__seen = self.__seen || { plays: {}, opts: {} }) }) : opts;
+    const r = self.BGS.TestCore.playOne(def, m.np, m.g, m.level, m.smart, o);
     postMessage({ t: 'result', job: m.job, r });
   }
 };

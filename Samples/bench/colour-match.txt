@@ -1,0 +1,7 @@
+COLOUR MATCH — a card game for 2 to 6 players
+
+The deck has 52 cards: four colours (red, yellow, green, blue). Each colour has number cards 1 to 9 (one of each) and three action cards: Skip, Reverse and Draw Two. There are also 4 Wild cards.
+Setup: shuffle and deal 7 cards to each player. Turn the top card of the deck face up to start the discard pile.
+Turn: play one card that matches the top card of the discard pile in colour or number (or symbol), or play a Wild card. If you cannot or do not want to play, draw one card.
+Skip: the next player loses their turn. Reverse: the direction of play changes. Draw Two: the next player draws two cards and loses their turn. Wild: choose the colour that must be played next.
+The first player with no cards in hand wins the game.

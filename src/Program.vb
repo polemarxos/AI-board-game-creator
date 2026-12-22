@@ -108,6 +108,13 @@ Public Module Program
                         Console.WriteLine(If(why = "", "ok   ", "out  ") & Json.Str(Json.Obj(o), "id") & If(why = "", "", " — " & why))
                     Next
                     Return 0
+                Case "--benchmark"
+                    ' --benchmark <ai> [id,id…]: builds the benchmark games with that AI and scores them
+                    Dim eng = CliEngine(s, args(1))
+                    Dim only = If(args.Length > 2, args(2).Split(","c).Select(Function(x) x.Trim()).ToList(), Nothing)
+                    Dim rep = Benchmark.RunAsync(s, eng, Nothing, only, Sub(m) Console.WriteLine(m), Threading.CancellationToken.None).GetAwaiter().GetResult()
+                    Console.WriteLine(File.ReadAllText(rep))
+                    Return 0
                 Case "--closest"
                     ' which sample game the AI gets as an extra example for a rulebook text file
                     Dim k = AutoBuilder.ClosestSample(File.ReadAllText(args(1)))
@@ -274,6 +281,7 @@ Public Module Program
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_BUSY") = "1" Then f.DemoProgress()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_UNCLEAR") = "1" Then f.DemoUnclear()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_RULEQ") = "1" Then f.DemoRuleQuestion()
+                                            If Environment.GetEnvironmentVariable("BGS_SNAP_SHEET") = "1" Then f.DemoSheet()
                                             If Environment.GetEnvironmentVariable("BGS_SNAP_CARDS") = "1" Then
                                                 Dim cr As New CardReview(GameProject.Load(args(1)))
                                                 cr.StartPosition = FormStartPosition.Manual : cr.Location = f.Location : cr.Size = f.Size

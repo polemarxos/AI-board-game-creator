@@ -1,1047 +1,1047 @@
 {
-  "format": "bgs-1",
-  "id": "bpbluff",
-  "title": {
-    "en": "Court Intrigue (blueprint sample)",
-    "el": "Ίντριγκες της αυλής (δείγμα)"
+ "format": "bgs-1",
+ "id": "bluff0",
+ "title": {
+  "en": "Court Intrigue (blueprint sample)",
+  "el": "Ίντριγκες της αυλής (δείγμα)"
+ },
+ "players": {
+  "min": 2,
+  "max": 6
+ },
+ "theme": {
+  "music": "mystery",
+  "bg": "#251d2b",
+  "accent": "#d7a64a",
+  "cardRatio": 1.4
+ },
+ "cards": [
+  {
+   "id": "duke",
+   "name": {
+    "en": "Duke",
+    "el": "Δούκας"
+   },
+   "count": 3,
+   "zone": "court",
+   "color": "#6b4fa0",
+   "text": {
+    "en": "Take 3 coins. Blocks foreign aid.",
+    "el": "Πάρε 3 νομίσματα. Μπλοκάρει την ξένη βοήθεια."
+   },
+   "props": {
+    "act": "tax",
+    "bf": true,
+    "bs": false,
+    "ba": false,
+    "worth": 3
+   }
   },
-  "players": {
-    "min": 2,
-    "max": 6
+  {
+   "id": "assassin",
+   "name": {
+    "en": "Assassin",
+    "el": "Δολοφόνος"
+   },
+   "count": 3,
+   "zone": "court",
+   "color": "#3d3d3d",
+   "text": {
+    "en": "Pay 3: a player loses an influence.",
+    "el": "Πλήρωσε 3: ένας παίκτης χάνει μια επιρροή."
+   },
+   "props": {
+    "act": "assassinate",
+    "bf": false,
+    "bs": false,
+    "ba": false,
+    "worth": 2
+   }
   },
-  "theme": {
-    "music": "mystery",
-    "bg": "#251d2b",
-    "accent": "#d7a64a",
-    "cardRatio": 1.4
+  {
+   "id": "captain",
+   "name": {
+    "en": "Captain",
+    "el": "Καπετάνιος"
+   },
+   "count": 3,
+   "zone": "court",
+   "color": "#2f6d8c",
+   "text": {
+    "en": "Take 2 coins from a player. Blocks stealing.",
+    "el": "Πάρε 2 νομίσματα από έναν παίκτη. Μπλοκάρει την κλοπή."
+   },
+   "props": {
+    "act": "steal",
+    "bf": false,
+    "bs": true,
+    "ba": false,
+    "worth": 2
+   }
   },
-  "cards": [
-    {
-      "id": "duke",
-      "name": {
-        "en": "Duke",
-        "el": "Δούκας"
+  {
+   "id": "ambassador",
+   "name": {
+    "en": "Ambassador",
+    "el": "Πρέσβης"
+   },
+   "count": 3,
+   "zone": "court",
+   "color": "#4f8a3c",
+   "text": {
+    "en": "Draw 2 role cards, then put back 2. Blocks stealing.",
+    "el": "Τράβα 2 κάρτες ρόλων και επέστρεψε 2. Μπλοκάρει την κλοπή."
+   },
+   "props": {
+    "act": "swap",
+    "bf": false,
+    "bs": true,
+    "ba": false,
+    "worth": 2
+   }
+  },
+  {
+   "id": "contessa",
+   "name": {
+    "en": "Contessa",
+    "el": "Κόμισσα"
+   },
+   "count": 3,
+   "zone": "court",
+   "color": "#b03a48",
+   "text": {
+    "en": "Blocks assassination.",
+    "el": "Μπλοκάρει τη δολοφονία."
+   },
+   "props": {
+    "act": "none",
+    "bf": false,
+    "bs": false,
+    "ba": true,
+    "worth": 1
+   }
+  }
+ ],
+ "startZone": "court",
+ "zones": [
+  {
+   "id": "court",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Court",
+    "el": "Αυλή"
+   }
+  },
+  {
+   "id": "roles",
+   "scope": "player",
+   "show": "owner",
+   "layout": "hand",
+   "label": {
+    "en": "Influence",
+    "el": "Επιρροή"
+   }
+  },
+  {
+   "id": "lost",
+   "scope": "player",
+   "show": "all",
+   "layout": "row",
+   "label": {
+    "en": "Lost",
+    "el": "Χαμένες"
+   }
+  }
+ ],
+ "playerVars": {
+  "coins": {
+   "start": 2,
+   "label": {
+    "en": "Coins",
+    "el": "Νομίσματα"
+   },
+   "icon": "🪙"
+  }
+ },
+ "vars": {
+  "ok": {
+   "start": false,
+   "hidden": true
+  },
+  "blocked": {
+   "start": false,
+   "hidden": true
+  },
+  "rnEn": {
+   "start": {
+    "duke": "Duke",
+    "assassin": "Assassin",
+    "captain": "Captain",
+    "ambassador": "Ambassador",
+    "contessa": "Contessa"
+   },
+   "hidden": true
+  },
+  "rnEl": {
+   "start": {
+    "duke": "Δούκας",
+    "assassin": "Δολοφόνος",
+    "captain": "Καπετάνιος",
+    "ambassador": "Πρέσβης",
+    "contessa": "Κόμισσα"
+   },
+   "hidden": true
+  },
+  "rc": {
+   "start": {
+    "duke": 3,
+    "assassin": 3,
+    "captain": 3,
+    "ambassador": 3,
+    "contessa": 3
+   },
+   "hidden": true
+  }
+ },
+ "procs": {
+  "lose": [
+   {
+    "op": "if",
+    "cond": "count(zone('roles', p)) > 0",
+    "then": [
+     {
+      "op": "choose",
+      "player": "p",
+      "kind": "card",
+      "from": "roles",
+      "of": "p",
+      "as": "lc",
+      "prompt": {
+       "en": "You lose an influence: turn over one of your cards",
+       "el": "Χάνεις μια επιρροή: γύρισε μία κάρτα σου"
       },
-      "count": 3,
-      "zone": "court",
-      "color": "#6b4fa0",
+      "bot": "-it.worth"
+     },
+     {
+      "op": "move",
+      "cards": "lc",
+      "to": "lost",
+      "toOf": "p"
+     },
+     {
+      "op": "log",
       "text": {
-        "en": "Take 3 coins. Blocks foreign aid.",
-        "el": "Πάρε 3 νομίσματα. Μπλοκάρει την ξένη βοήθεια."
-      },
-      "props": {
-        "act": "tax",
-        "bf": true,
-        "bs": false,
-        "ba": false,
-        "worth": 3
+       "en": "{p:p} loses an influence: {c:lc}",
+       "el": "{p:p} χάνει μια επιρροή: {c:lc}"
       }
-    },
-    {
-      "id": "assassin",
-      "name": {
-        "en": "Assassin",
-        "el": "Δολοφόνος"
-      },
-      "count": 3,
-      "zone": "court",
-      "color": "#3d3d3d",
-      "text": {
-        "en": "Pay 3: a player loses an influence.",
-        "el": "Πλήρωσε 3: ένας παίκτης χάνει μια επιρροή."
-      },
-      "props": {
-        "act": "assassinate",
-        "bf": false,
-        "bs": false,
-        "ba": false,
-        "worth": 2
-      }
-    },
-    {
-      "id": "captain",
-      "name": {
-        "en": "Captain",
-        "el": "Καπετάνιος"
-      },
-      "count": 3,
-      "zone": "court",
-      "color": "#2f6d8c",
-      "text": {
-        "en": "Take 2 coins from a player. Blocks stealing.",
-        "el": "Πάρε 2 νομίσματα από έναν παίκτη. Μπλοκάρει την κλοπή."
-      },
-      "props": {
-        "act": "steal",
-        "bf": false,
-        "bs": true,
-        "ba": false,
-        "worth": 2
-      }
-    },
-    {
-      "id": "ambassador",
-      "name": {
-        "en": "Ambassador",
-        "el": "Πρέσβης"
-      },
-      "count": 3,
-      "zone": "court",
-      "color": "#4f8a3c",
-      "text": {
-        "en": "Draw 2 role cards, then put back 2. Blocks stealing.",
-        "el": "Τράβα 2 κάρτες ρόλων και επέστρεψε 2. Μπλοκάρει την κλοπή."
-      },
-      "props": {
-        "act": "swap",
-        "bf": false,
-        "bs": true,
-        "ba": false,
-        "worth": 2
-      }
-    },
-    {
-      "id": "contessa",
-      "name": {
-        "en": "Contessa",
-        "el": "Κόμισσα"
-      },
-      "count": 3,
-      "zone": "court",
-      "color": "#b03a48",
-      "text": {
-        "en": "Blocks assassination.",
-        "el": "Μπλοκάρει τη δολοφονία."
-      },
-      "props": {
-        "act": "none",
-        "bf": false,
-        "bs": false,
-        "ba": true,
-        "worth": 1
-      }
-    }
+     },
+     {
+      "op": "sound",
+      "name": "bad"
+     },
+     {
+      "op": "if",
+      "cond": "count(zone('roles', p)) == 0",
+      "then": [
+       {
+        "op": "eliminate",
+        "player": "p"
+       },
+       {
+        "op": "log",
+        "text": {
+         "en": "{p:p} is out!",
+         "el": "{p:p} αποκλείστηκε!"
+        }
+       },
+       {
+        "op": "sound",
+        "name": "out"
+       }
+      ]
+     }
+    ]
+   }
   ],
-  "startZone": "court",
-  "zones": [
-    {
-      "id": "court",
-      "scope": "shared",
-      "show": "count",
-      "layout": "pile",
-      "label": {
-        "en": "Court",
-        "el": "Αυλή"
+  "challenge": [
+   {
+    "op": "let",
+    "name": "chs",
+    "value": "filter(active(), q => q != cl)"
+   },
+   {
+    "op": "set",
+    "var": "ok",
+    "value": true
+   },
+   {
+    "op": "choose",
+    "players": "chs",
+    "kind": "value",
+    "list": "['allow', 'challenge']",
+    "labels": {
+     "allow": {
+      "en": "Believe it",
+      "el": "Το πιστεύω"
+     },
+     "challenge": {
+      "en": "Challenge!",
+      "el": "Αμφισβητώ!"
+     }
+    },
+    "as": "ans",
+    "prompt": {
+     "en": "{p:cl} claims to be the {get(rnEn, role)}. Challenge?",
+     "el": "{p:cl} λέει ότι είναι {get(rnEl, role)}. Αμφισβητείς;"
+    },
+    "bot": "it == 'challenge' ? ((count(zone('roles', me), x => x.type == role) + sum(players(), q => count(zone('lost', q), x => x.type == role)) >= get(rc, role)) ? 10 : -0.7) : 0"
+   },
+   {
+    "op": "let",
+    "name": "who",
+    "value": "filter(chs, q => get(ans, str(q)) == 'challenge')"
+   },
+   {
+    "op": "if",
+    "cond": "len(who) > 0",
+    "then": [
+     {
+      "op": "let",
+      "name": "cc",
+      "value": "first(who)"
+     },
+     {
+      "op": "log",
+      "text": {
+       "en": "{p:cc} challenges {p:cl}!",
+       "el": "{p:cc} αμφισβητεί τον {p:cl}!"
       }
-    },
-    {
-      "id": "roles",
-      "scope": "player",
-      "show": "owner",
-      "layout": "hand",
-      "label": {
-        "en": "Influence",
-        "el": "Επιρροή"
-      }
-    },
-    {
-      "id": "lost",
-      "scope": "player",
-      "show": "all",
-      "layout": "row",
-      "label": {
-        "en": "Lost",
-        "el": "Χαμένες"
-      }
-    }
-  ],
-  "playerVars": {
-    "coins": {
-      "start": 2,
-      "label": {
-        "en": "Coins",
-        "el": "Νομίσματα"
-      },
-      "icon": "🪙"
-    }
-  },
-  "vars": {
-    "ok": {
-      "start": false,
-      "hidden": true
-    },
-    "blocked": {
-      "start": false,
-      "hidden": true
-    },
-    "rnEn": {
-      "start": {
-        "duke": "Duke",
-        "assassin": "Assassin",
-        "captain": "Captain",
-        "ambassador": "Ambassador",
-        "contessa": "Contessa"
-      },
-      "hidden": true
-    },
-    "rnEl": {
-      "start": {
-        "duke": "Δούκας",
-        "assassin": "Δολοφόνος",
-        "captain": "Καπετάνιος",
-        "ambassador": "Πρέσβης",
-        "contessa": "Κόμισσα"
-      },
-      "hidden": true
-    },
-    "rc": {
-      "start": {
-        "duke": 3,
-        "assassin": 3,
-        "captain": 3,
-        "ambassador": 3,
-        "contessa": 3
-      },
-      "hidden": true
-    }
-  },
-  "procs": {
-    "lose": [
-      {
-        "op": "if",
-        "cond": "count(zone('roles', p)) > 0",
-        "then": [
-          {
-            "op": "choose",
-            "player": "p",
-            "kind": "card",
-            "from": "roles",
-            "of": "p",
-            "as": "lc",
-            "prompt": {
-              "en": "You lose an influence: turn over one of your cards",
-              "el": "Χάνεις μια επιρροή: γύρισε μία κάρτα σου"
-            },
-            "bot": "-it.worth"
-          },
-          {
-            "op": "move",
-            "cards": "lc",
-            "to": "lost",
-            "toOf": "p"
-          },
-          {
-            "op": "log",
-            "text": {
-              "en": "{p:p} loses an influence: {c:lc}",
-              "el": "{p:p} χάνει μια επιρροή: {c:lc}"
-            }
-          },
-          {
-            "op": "sound",
-            "name": "bad"
-          },
-          {
-            "op": "if",
-            "cond": "count(zone('roles', p)) == 0",
-            "then": [
-              {
-                "op": "eliminate",
-                "player": "p"
-              },
-              {
-                "op": "log",
-                "text": {
-                  "en": "{p:p} is out!",
-                  "el": "{p:p} αποκλείστηκε!"
-                }
-              },
-              {
-                "op": "sound",
-                "name": "out"
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "challenge": [
-      {
+     },
+     {
+      "op": "if",
+      "cond": "count(zone('roles', cl), x => x.type == role) > 0",
+      "then": [
+       {
         "op": "let",
-        "name": "chs",
-        "value": "filter(active(), q => q != cl)"
-      },
-      {
+        "name": "shown",
+        "value": "first(filter(zone('roles', cl), x => x.type == role))"
+       },
+       {
+        "op": "reveal",
+        "cards": "shown",
+        "text": {
+         "en": "{p:cl} really has it!",
+         "el": "{p:cl} το έχει πραγματικά!"
+        }
+       },
+       {
+        "op": "move",
+        "cards": "shown",
+        "to": "court"
+       },
+       {
+        "op": "shuffle",
+        "zone": "court"
+       },
+       {
+        "op": "move",
+        "from": "court",
+        "to": "roles",
+        "toOf": "cl"
+       },
+       {
+        "op": "call",
+        "proc": "lose",
+        "args": {
+         "p": "cc"
+        }
+       }
+      ],
+      "else": [
+       {
+        "op": "log",
+        "text": {
+         "en": "{p:cl} was bluffing!",
+         "el": "{p:cl} μπλόφαρε!"
+        }
+       },
+       {
         "op": "set",
         "var": "ok",
-        "value": true
+        "value": false
+       },
+       {
+        "op": "call",
+        "proc": "lose",
+        "args": {
+         "p": "cl"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "block": [
+   {
+    "op": "set",
+    "var": "blocked",
+    "value": false
+   },
+   {
+    "op": "let",
+    "name": "bls",
+    "value": "filter(bk, q => !q.out)"
+   },
+   {
+    "op": "if",
+    "cond": "len(bls) > 0 && len(can) > 0",
+    "then": [
+     {
+      "op": "choose",
+      "players": "bls",
+      "kind": "value",
+      "list": "concat(['no'], can)",
+      "labels": {
+       "no": {
+        "en": "Don't block",
+        "el": "Δεν μπλοκάρω"
+       },
+       "duke": {
+        "en": "Block: I am the Duke",
+        "el": "Μπλοκ: είμαι Δούκας"
+       },
+       "assassin": {
+        "en": "Block: I am the Assassin",
+        "el": "Μπλοκ: είμαι Δολοφόνος"
+       },
+       "captain": {
+        "en": "Block: I am the Captain",
+        "el": "Μπλοκ: είμαι Καπετάνιος"
+       },
+       "ambassador": {
+        "en": "Block: I am the Ambassador",
+        "el": "Μπλοκ: είμαι Πρέσβης"
+       },
+       "contessa": {
+        "en": "Block: I am the Contessa",
+        "el": "Μπλοκ: είμαι Κόμισσα"
+       }
       },
-      {
-        "op": "choose",
-        "players": "chs",
-        "kind": "value",
-        "list": "['allow', 'challenge']",
-        "labels": {
-          "allow": {
-            "en": "Believe it",
-            "el": "Το πιστεύω"
-          },
-          "challenge": {
-            "en": "Challenge!",
-            "el": "Αμφισβητώ!"
-          }
-        },
-        "as": "ans",
-        "prompt": {
-          "en": "{p:cl} claims to be the {get(rnEn, role)}. Challenge?",
-          "el": "{p:cl} λέει ότι είναι {get(rnEl, role)}. Αμφισβητείς;"
-        },
-        "bot": "it == 'challenge' ? ((count(zone('roles', me), x => x.type == role) + sum(players(), q => count(zone('lost', q), x => x.type == role)) >= get(rc, role)) ? 10 : -0.7) : 0"
+      "as": "bl",
+      "prompt": {
+       "en": "Block {p:actor}? You may claim a role that blocks it.",
+       "el": "Μπλοκάρεις τον {p:actor}; Μπορείς να πεις ότι έχεις ρόλο που το μπλοκάρει."
       },
-      {
+      "bot": "it == 'no' ? 0.6 : (count(zone('roles', me), x => x.type == it) > 0 ? 5 : 0.2)"
+     },
+     {
+      "op": "let",
+      "name": "bs",
+      "value": "filter(bls, q => get(bl, str(q)) != null && get(bl, str(q)) != 'no')"
+     },
+     {
+      "op": "if",
+      "cond": "len(bs) > 0",
+      "then": [
+       {
         "op": "let",
-        "name": "who",
-        "value": "filter(chs, q => get(ans, str(q)) == 'challenge')"
-      },
-      {
-        "op": "if",
-        "cond": "len(who) > 0",
-        "then": [
-          {
-            "op": "let",
-            "name": "cc",
-            "value": "first(who)"
-          },
-          {
-            "op": "log",
-            "text": {
-              "en": "{p:cc} challenges {p:cl}!",
-              "el": "{p:cc} αμφισβητεί τον {p:cl}!"
-            }
-          },
-          {
-            "op": "if",
-            "cond": "count(zone('roles', cl), x => x.type == role) > 0",
-            "then": [
-              {
-                "op": "let",
-                "name": "shown",
-                "value": "first(filter(zone('roles', cl), x => x.type == role))"
-              },
-              {
-                "op": "reveal",
-                "cards": "shown",
-                "text": {
-                  "en": "{p:cl} really has it!",
-                  "el": "{p:cl} το έχει πραγματικά!"
-                }
-              },
-              {
-                "op": "move",
-                "cards": "shown",
-                "to": "court"
-              },
-              {
-                "op": "shuffle",
-                "zone": "court"
-              },
-              {
-                "op": "move",
-                "from": "court",
-                "to": "roles",
-                "toOf": "cl"
-              },
-              {
-                "op": "call",
-                "proc": "lose",
-                "args": {
-                  "p": "cc"
-                }
-              }
-            ],
-            "else": [
-              {
-                "op": "log",
-                "text": {
-                  "en": "{p:cl} was bluffing!",
-                  "el": "{p:cl} μπλόφαρε!"
-                }
-              },
-              {
-                "op": "set",
-                "var": "ok",
-                "value": false
-              },
-              {
-                "op": "call",
-                "proc": "lose",
-                "args": {
-                  "p": "cl"
-                }
-              }
-            ]
-          }
-        ]
-      }
-    ],
-    "block": [
-      {
+        "name": "b",
+        "value": "first(bs)"
+       },
+       {
+        "op": "let",
+        "name": "br",
+        "value": "get(bl, str(b))"
+       },
+       {
+        "op": "log",
+        "text": {
+         "en": "{p:b} blocks, claiming the {get(rnEn, br)}",
+         "el": "{p:b} μπλοκάρει, λέγοντας ότι είναι {get(rnEl, br)}"
+        }
+       },
+       {
         "op": "set",
         "var": "blocked",
-        "value": false
-      },
-      {
-        "op": "let",
-        "name": "bls",
-        "value": "filter(bk, q => !q.out)"
-      },
-      {
+        "value": true
+       },
+       {
         "op": "if",
-        "cond": "len(bls) > 0 && len(can) > 0",
+        "cond": "!actor.out",
         "then": [
-          {
-            "op": "choose",
-            "players": "bls",
-            "kind": "value",
-            "list": "concat(['no'], can)",
-            "labels": {
-              "no": {
-                "en": "Don't block",
-                "el": "Δεν μπλοκάρω"
-              },
-              "duke": {
-                "en": "Block: I am the Duke",
-                "el": "Μπλοκ: είμαι Δούκας"
-              },
-              "assassin": {
-                "en": "Block: I am the Assassin",
-                "el": "Μπλοκ: είμαι Δολοφόνος"
-              },
-              "captain": {
-                "en": "Block: I am the Captain",
-                "el": "Μπλοκ: είμαι Καπετάνιος"
-              },
-              "ambassador": {
-                "en": "Block: I am the Ambassador",
-                "el": "Μπλοκ: είμαι Πρέσβης"
-              },
-              "contessa": {
-                "en": "Block: I am the Contessa",
-                "el": "Μπλοκ: είμαι Κόμισσα"
-              }
-            },
-            "as": "bl",
-            "prompt": {
-              "en": "Block {p:actor}? You may claim a role that blocks it.",
-              "el": "Μπλοκάρεις τον {p:actor}; Μπορείς να πεις ότι έχεις ρόλο που το μπλοκάρει."
-            },
-            "bot": "it == 'no' ? 0.6 : (count(zone('roles', me), x => x.type == it) > 0 ? 5 : 0.2)"
+         {
+          "op": "choose",
+          "player": "actor",
+          "kind": "value",
+          "list": "['accept', 'challenge']",
+          "labels": {
+           "accept": {
+            "en": "Accept the block",
+            "el": "Δέχομαι"
+           },
+           "challenge": {
+            "en": "Challenge!",
+            "el": "Αμφισβητώ!"
+           }
           },
-          {
-            "op": "let",
-            "name": "bs",
-            "value": "filter(bls, q => get(bl, str(q)) != null && get(bl, str(q)) != 'no')"
+          "as": "ca",
+          "prompt": {
+           "en": "{p:b} says they are the {get(rnEn, br)}. Challenge?",
+           "el": "{p:b} λέει ότι είναι {get(rnEl, br)}. Αμφισβητείς;"
           },
-          {
+          "bot": "it == 'challenge' ? ((count(zone('roles', me), x => x.type == br) + sum(players(), q => count(zone('lost', q), x => x.type == br)) >= get(rc, br)) ? 10 : -0.6) : 0"
+         },
+         {
+          "op": "if",
+          "cond": "ca == 'challenge'",
+          "then": [
+           {
             "op": "if",
-            "cond": "len(bs) > 0",
+            "cond": "count(zone('roles', b), x => x.type == br) > 0",
             "then": [
-              {
-                "op": "let",
-                "name": "b",
-                "value": "first(bs)"
-              },
-              {
-                "op": "let",
-                "name": "br",
-                "value": "get(bl, str(b))"
-              },
-              {
-                "op": "log",
-                "text": {
-                  "en": "{p:b} blocks, claiming the {get(rnEn, br)}",
-                  "el": "{p:b} μπλοκάρει, λέγοντας ότι είναι {get(rnEl, br)}"
-                }
-              },
-              {
-                "op": "set",
-                "var": "blocked",
-                "value": true
-              },
-              {
-                "op": "if",
-                "cond": "!actor.out",
-                "then": [
-                  {
-                    "op": "choose",
-                    "player": "actor",
-                    "kind": "value",
-                    "list": "['accept', 'challenge']",
-                    "labels": {
-                      "accept": {
-                        "en": "Accept the block",
-                        "el": "Δέχομαι"
-                      },
-                      "challenge": {
-                        "en": "Challenge!",
-                        "el": "Αμφισβητώ!"
-                      }
-                    },
-                    "as": "ca",
-                    "prompt": {
-                      "en": "{p:b} says they are the {get(rnEn, br)}. Challenge?",
-                      "el": "{p:b} λέει ότι είναι {get(rnEl, br)}. Αμφισβητείς;"
-                    },
-                    "bot": "it == 'challenge' ? ((count(zone('brs', me), x => x.type == br) + sum(players(), q => count(zone('lost', q), x => x.type == br)) >= get(rc, br)) ? 10 : -0.6) : 0"
-                  },
-                  {
-                    "op": "if",
-                    "cond": "ca == 'challenge'",
-                    "then": [
-                      {
-                        "op": "if",
-                        "cond": "count(zone('roles', b), x => x.type == br) > 0",
-                        "then": [
-                          {
-                            "op": "let",
-                            "name": "shown",
-                            "value": "first(filter(zone('roles', b), x => x.type == br))"
-                          },
-                          {
-                            "op": "reveal",
-                            "cards": "shown",
-                            "text": {
-                              "en": "{p:b} really has it!",
-                              "el": "{p:b} το έχει πραγματικά!"
-                            }
-                          },
-                          {
-                            "op": "move",
-                            "cards": "shown",
-                            "to": "court"
-                          },
-                          {
-                            "op": "shuffle",
-                            "zone": "court"
-                          },
-                          {
-                            "op": "move",
-                            "from": "court",
-                            "to": "roles",
-                            "toOf": "b"
-                          },
-                          {
-                            "op": "call",
-                            "proc": "lose",
-                            "args": {
-                              "p": "actor"
-                            }
-                          }
-                        ],
-                        "else": [
-                          {
-                            "op": "log",
-                            "text": {
-                              "en": "{p:b} was bluffing!",
-                              "el": "{p:b} μπλόφαρε!"
-                            }
-                          },
-                          {
-                            "op": "set",
-                            "var": "blocked",
-                            "value": false
-                          },
-                          {
-                            "op": "call",
-                            "proc": "lose",
-                            "args": {
-                              "p": "b"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  },
-  "turn": [
-    {
-      "op": "let",
-      "name": "must",
-      "value": "me.coins >= 10"
-    },
-    {
-      "op": "choose",
-      "kind": "action",
-      "as": "a",
-      "prompt": {
-        "en": "Your action",
-        "el": "Η ενέργειά σου"
-      },
-      "options": [
-        {
-          "id": "income",
-          "label": {
-            "en": "🪙 Income: take 1 coin",
-            "el": "🪙 Εισόδημα: πάρε 1 νόμισμα"
-          },
-          "if": "!must",
-          "do": [
-            {
-              "op": "add",
-              "pvar": "coins",
-              "value": 1
-            },
-            {
-              "op": "log",
+             {
+              "op": "let",
+              "name": "shown",
+              "value": "first(filter(zone('roles', b), x => x.type == br))"
+             },
+             {
+              "op": "reveal",
+              "cards": "shown",
               "text": {
-                "en": "{p:me} takes income",
-                "el": "{p:me} παίρνει εισόδημα"
+               "en": "{p:b} really has it!",
+               "el": "{p:b} το έχει πραγματικά!"
               }
-            }
-          ]
-        },
-        {
-          "id": "aid",
-          "label": {
-            "en": "🤲 Foreign aid: take 2 coins (can be blocked)",
-            "el": "🤲 Ξένη βοήθεια: πάρε 2 νομίσματα (μπλοκάρεται)"
-          },
-          "if": "!must",
-          "do": [
-            {
-              "op": "log",
-              "text": {
-                "en": "{p:me} asks for foreign aid",
-                "el": "{p:me} ζητά ξένη βοήθεια"
-              }
-            },
-            {
-              "op": "call",
-              "proc": "block",
-              "args": {
-                "actor": "me",
-                "bk": "filter(active(), q => q != me)",
-                "can": "['duke']"
-              }
-            },
-            {
-              "op": "if",
-              "cond": "!blocked",
-              "then": [
-                {
-                  "op": "add",
-                  "pvar": "coins",
-                  "value": 2
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "coup",
-          "label": {
-            "en": "⚔ Coup: pay 7 coins, a player loses an influence",
-            "el": "⚔ Πραξικόπημα: πλήρωσε 7, ένας παίκτης χάνει μια επιρροή"
-          },
-          "if": "me.coins >= 7",
-          "do": [
-            {
-              "op": "choose",
-              "kind": "player",
-              "list": "filter(active(), q => q != me)",
-              "as": "t",
-              "prompt": {
-                "en": "Coup against whom?",
-                "el": "Πραξικόπημα σε ποιον;"
-              },
-              "bot": "count(zone('roles', it)) * 3 + it.coins * 0.3"
-            },
-            {
-              "op": "add",
-              "pvar": "coins",
-              "value": -7
-            },
-            {
-              "op": "log",
-              "text": {
-                "en": "{p:me} launches a coup against {p:t}",
-                "el": "{p:me} κάνει πραξικόπημα στον {p:t}"
-              }
-            },
-            {
-              "op": "sound",
-              "name": "bad"
-            },
-            {
+             },
+             {
+              "op": "move",
+              "cards": "shown",
+              "to": "court"
+             },
+             {
+              "op": "shuffle",
+              "zone": "court"
+             },
+             {
+              "op": "move",
+              "from": "court",
+              "to": "roles",
+              "toOf": "b"
+             },
+             {
               "op": "call",
               "proc": "lose",
               "args": {
-                "p": "t"
+               "p": "actor"
               }
-            }
-          ]
-        },
-        {
-          "id": "r_duke",
-          "label": {
-            "en": "👑 Duke: take 3 coins",
-            "el": "👑 Δούκας: πάρε 3 νομίσματα"
-          },
-          "if": "!must",
-          "do": [
-            {
+             }
+            ],
+            "else": [
+             {
               "op": "log",
               "text": {
-                "en": "{p:me} claims the Duke",
-                "el": "{p:me} λέει ότι είναι Δούκας"
+               "en": "{p:b} was bluffing!",
+               "el": "{p:b} μπλόφαρε!"
               }
-            },
-            {
+             },
+             {
+              "op": "set",
+              "var": "blocked",
+              "value": false
+             },
+             {
               "op": "call",
-              "proc": "challenge",
+              "proc": "lose",
               "args": {
-                "cl": "me",
-                "role": "'duke'"
+               "p": "b"
               }
-            },
-            {
-              "op": "if",
-              "cond": "ok && !me.out",
-              "then": [
-                {
-                  "op": "add",
-                  "pvar": "coins",
-                  "value": 3
-                },
-                {
-                  "op": "sound",
-                  "name": "coin"
-                }
-              ]
-            }
+             }
+            ]
+           }
           ]
-        },
-        {
-          "id": "r_assassin",
-          "label": {
-            "en": "🗡 Assassin: pay 3, a player loses an influence",
-            "el": "🗡 Δολοφόνος: πλήρωσε 3, ένας παίκτης χάνει επιρροή"
-          },
-          "if": "!must && me.coins >= 3",
-          "do": [
-            {
-              "op": "choose",
-              "kind": "player",
-              "list": "filter(active(), q => q != me)",
-              "as": "t",
-              "prompt": {
-                "en": "Whom?",
-                "el": "Ποιον;"
-              },
-              "bot": "count(zone('roles', it)) * 3 + it.coins * 0.3"
-            },
-            {
-              "op": "add",
-              "pvar": "coins",
-              "value": -3
-            },
-            {
-              "op": "log",
-              "text": {
-                "en": "{p:me} claims the Assassin",
-                "el": "{p:me} λέει ότι είναι Δολοφόνος"
-              }
-            },
-            {
-              "op": "call",
-              "proc": "challenge",
-              "args": {
-                "cl": "me",
-                "role": "'assassin'"
-              }
-            },
-            {
-              "op": "if",
-              "cond": "ok && !me.out && !t.out",
-              "then": [
-                {
-                  "op": "call",
-                  "proc": "block",
-                  "args": {
-                    "actor": "me",
-                    "bk": "[t]",
-                    "can": "['contessa']"
-                  }
-                },
-                {
-                  "op": "if",
-                  "cond": "!blocked && !t.out",
-                  "then": [
-                    {
-                      "op": "call",
-                      "proc": "lose",
-                      "args": {
-                        "p": "t"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "r_captain",
-          "label": {
-            "en": "🗝 Captain: take 2 coins from a player",
-            "el": "🗝 Καπετάνιος: πάρε 2 νομίσματα από παίκτη"
-          },
-          "if": "!must && any(filter(active(), q => q != me), q => q.coins > 0)",
-          "do": [
-            {
-              "op": "choose",
-              "kind": "player",
-              "list": "filter(active(), q => q != me && q.coins > 0)",
-              "as": "t",
-              "prompt": {
-                "en": "Steal from whom?",
-                "el": "Από ποιον κλέβεις;"
-              },
-              "bot": "it.coins"
-            },
-            {
-              "op": "log",
-              "text": {
-                "en": "{p:me} claims the Captain",
-                "el": "{p:me} λέει ότι είναι Καπετάνιος"
-              }
-            },
-            {
-              "op": "call",
-              "proc": "challenge",
-              "args": {
-                "cl": "me",
-                "role": "'captain'"
-              }
-            },
-            {
-              "op": "if",
-              "cond": "ok && !me.out && !t.out",
-              "then": [
-                {
-                  "op": "call",
-                  "proc": "block",
-                  "args": {
-                    "actor": "me",
-                    "bk": "[t]",
-                    "can": "['captain', 'ambassador']"
-                  }
-                },
-                {
-                  "op": "if",
-                  "cond": "!blocked && !me.out",
-                  "then": [
-                    {
-                      "op": "let",
-                      "name": "n",
-                      "value": "min(2, t.coins)"
-                    },
-                    {
-                      "op": "add",
-                      "pvar": "coins",
-                      "of": "t",
-                      "value": "-n"
-                    },
-                    {
-                      "op": "add",
-                      "pvar": "coins",
-                      "value": "n"
-                    },
-                    {
-                      "op": "sound",
-                      "name": "coin"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "r_ambassador",
-          "label": {
-            "en": "🔄 Ambassador: draw 2 roles, put back 2",
-            "el": "🔄 Πρέσβης: τράβα 2 ρόλους, επέστρεψε 2"
-          },
-          "if": "!must",
-          "do": [
-            {
-              "op": "log",
-              "text": {
-                "en": "{p:me} claims the Ambassador",
-                "el": "{p:me} λέει ότι είναι Πρέσβης"
-              }
-            },
-            {
-              "op": "call",
-              "proc": "challenge",
-              "args": {
-                "cl": "me",
-                "role": "'ambassador'"
-              }
-            },
-            {
-              "op": "if",
-              "cond": "ok && !me.out",
-              "then": [
-                {
-                  "op": "move",
-                  "from": "court",
-                  "to": "roles",
-                  "count": "min(2, count('court'))",
-                  "as": "drawn"
-                },
-                {
-                  "op": "choose",
-                  "kind": "cards",
-                  "from": "roles",
-                  "min": "len(drawn)",
-                  "max": "len(drawn)",
-                  "as": "back",
-                  "prompt": {
-                    "en": "Put back {len(drawn)} card(s)",
-                    "el": "Επέστρεψε {len(drawn)} κάρτα(ες)"
-                  },
-                  "bot": "-sum(it, x => x.worth)"
-                },
-                {
-                  "op": "move",
-                  "cards": "back",
-                  "to": "court"
-                },
-                {
-                  "op": "shuffle",
-                  "zone": "court"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "bot": "it == 'coup' ? 20 : it == 'income' ? 1 : it == 'aid' ? 1.4 : it == 'r_duke' ? (count(zone('roles', me), x => x.type == 'duke') > 0 ? 4 : 0.9) : it == 'r_assassin' ? (count(zone('roles', me), x => x.type == 'assassin') > 0 ? 6 : 0.9) : it == 'r_captain' ? (count(zone('roles', me), x => x.type == 'captain') > 0 ? 3 : 0.9) : it == 'r_ambassador' ? (count(zone('roles', me), x => x.type == 'ambassador') > 0 ? 3 : 0.9) : 0"
-    }
-  ],
-  "setup": [
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "turn": [
+  {
+   "op": "let",
+   "name": "must",
+   "value": "me.coins >= 10"
+  },
+  {
+   "op": "choose",
+   "kind": "action",
+   "as": "a",
+   "prompt": {
+    "en": "Your action",
+    "el": "Η ενέργειά σου"
+   },
+   "options": [
     {
-      "op": "shuffle",
-      "zone": "court"
+     "id": "income",
+     "label": {
+      "en": "🪙 Income: take 1 coin",
+      "el": "🪙 Εισόδημα: πάρε 1 νόμισμα"
+     },
+     "if": "!must",
+     "do": [
+      {
+       "op": "add",
+       "pvar": "coins",
+       "value": 1
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} takes income",
+        "el": "{p:me} παίρνει εισόδημα"
+       }
+      }
+     ]
     },
     {
-      "op": "deal",
-      "from": "court",
-      "to": "roles",
-      "count": 2,
-      "players": "players()"
-    }
-  ],
-  "end": {
-    "when": "len(active()) <= 1 || turnNo >= 150",
-    "winners": "best(active(), q => count(zone('roles', q)) * 100 + q.coins)"
-  },
-  "bot": {
-    "eval": "(count(zone('roles', me)) * 2 + me.coins * 0.15) / 5.5 - sum(filter(active(), q => q != me), q => count(zone('roles', q))) * 0.05",
-    "maxOps": 5000
-  },
-  "rulesText": {
-    "en": "Your role cards are secret. On your turn: take 1 coin, take 2 coins (foreign aid — can be blocked), pay 7 for a coup (a player loses an influence; with 10 coins you must), or claim a role and use its power (see the cards) — even if you don't have it. Anyone may challenge a claim: a bluffer loses an influence, otherwise the challenger does (and the shown card is swapped). Some roles can block; blocks can be challenged too. Lose all your cards and you are out. The last player left wins.",
-    "el": "Οι κάρτες ρόλων σου είναι κρυφές. Στη σειρά σου: πάρε 1 νόμισμα, πάρε 2 νομίσματα (ξένη βοήθεια — μπλοκάρεται), πλήρωσε 7 για πραξικόπημα (ένας παίκτης χάνει επιρροή· με 10 νομίσματα είναι υποχρεωτικό), ή πες ότι έχεις έναν ρόλο και χρησιμοποίησε τη δύναμή του (δες τις κάρτες) — ακόμα κι αν δεν τον έχεις. Όποιος θέλει μπορεί να αμφισβητήσει: όποιος μπλοφάρει χάνει επιρροή, αλλιώς τη χάνει αυτός που αμφισβήτησε. Κάποιοι ρόλοι μπλοκάρουν· και τα μπλοκ αμφισβητούνται. Όποιος χάσει όλες τις κάρτες του βγαίνει. Νικά ο τελευταίος που μένει."
-  },
-  "blueprint": {
-    "kind": "bluff",
-    "params": {
-      "minPlayers": 2,
-      "maxPlayers": 6,
-      "music": "mystery",
-      "influence": 2,
-      "startCoins": 2,
-      "coupCost": 7,
-      "mustCoupAt": 10,
-      "taxAmount": 3,
-      "stealAmount": 2,
-      "assassinCost": 3,
-      "roles": [
+     "id": "aid",
+     "label": {
+      "en": "🤲 Foreign aid: take 2 coins (can be blocked)",
+      "el": "🤲 Ξένη βοήθεια: πάρε 2 νομίσματα (μπλοκάρεται)"
+     },
+     "if": "!must",
+     "do": [
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} asks for foreign aid",
+        "el": "{p:me} ζητά ξένη βοήθεια"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "block",
+       "args": {
+        "actor": "me",
+        "bk": "filter(active(), q => q != me)",
+        "can": "['duke']"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "!blocked",
+       "then": [
         {
-          "id": "duke",
-          "nameEn": "Duke",
-          "nameEl": "Δούκας",
-          "image": "",
-          "count": 3,
-          "action": "tax",
-          "blocks": [
-            "foreignAid"
-          ],
-          "textEn": "",
-          "textEl": ""
-        },
-        {
-          "id": "assassin",
-          "nameEn": "Assassin",
-          "nameEl": "Δολοφόνος",
-          "image": "",
-          "count": 3,
-          "action": "assassinate",
-          "blocks": [],
-          "textEn": "",
-          "textEl": ""
-        },
-        {
-          "id": "captain",
-          "nameEn": "Captain",
-          "nameEl": "Καπετάνιος",
-          "image": "",
-          "count": 3,
-          "action": "steal",
-          "blocks": [
-            "steal"
-          ],
-          "textEn": "",
-          "textEl": ""
-        },
-        {
-          "id": "ambassador",
-          "nameEn": "Ambassador",
-          "nameEl": "Πρέσβης",
-          "image": "",
-          "count": 3,
-          "action": "swap",
-          "blocks": [
-            "steal"
-          ],
-          "textEn": "",
-          "textEl": ""
-        },
-        {
-          "id": "contessa",
-          "nameEn": "Contessa",
-          "nameEl": "Κόμισσα",
-          "image": "",
-          "count": 3,
-          "action": "none",
-          "blocks": [
-            "assassinate"
-          ],
-          "textEn": "",
-          "textEl": ""
+         "op": "add",
+         "pvar": "coins",
+         "value": 2
         }
-      ],
-      "maxTurns": 150
+       ]
+      }
+     ]
+    },
+    {
+     "id": "coup",
+     "label": {
+      "en": "⚔ Coup: pay 7 coins, a player loses an influence",
+      "el": "⚔ Πραξικόπημα: πλήρωσε 7, ένας παίκτης χάνει μια επιρροή"
+     },
+     "if": "me.coins >= 7",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "player",
+       "list": "filter(active(), q => q != me)",
+       "as": "t",
+       "prompt": {
+        "en": "Coup against whom?",
+        "el": "Πραξικόπημα σε ποιον;"
+       },
+       "bot": "count(zone('roles', it)) * 3 + it.coins * 0.3"
+      },
+      {
+       "op": "add",
+       "pvar": "coins",
+       "value": -7
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} launches a coup against {p:t}",
+        "el": "{p:me} κάνει πραξικόπημα στον {p:t}"
+       }
+      },
+      {
+       "op": "sound",
+       "name": "bad"
+      },
+      {
+       "op": "call",
+       "proc": "lose",
+       "args": {
+        "p": "t"
+       }
+      }
+     ]
+    },
+    {
+     "id": "r_duke",
+     "label": {
+      "en": "👑 Duke: take 3 coins",
+      "el": "👑 Δούκας: πάρε 3 νομίσματα"
+     },
+     "if": "!must",
+     "do": [
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} claims the Duke",
+        "el": "{p:me} λέει ότι είναι Δούκας"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "challenge",
+       "args": {
+        "cl": "me",
+        "role": "'duke'"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "ok && !me.out",
+       "then": [
+        {
+         "op": "add",
+         "pvar": "coins",
+         "value": 3
+        },
+        {
+         "op": "sound",
+         "name": "coin"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "r_assassin",
+     "label": {
+      "en": "🗡 Assassin: pay 3, a player loses an influence",
+      "el": "🗡 Δολοφόνος: πλήρωσε 3, ένας παίκτης χάνει επιρροή"
+     },
+     "if": "!must && me.coins >= 3",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "player",
+       "list": "filter(active(), q => q != me)",
+       "as": "t",
+       "prompt": {
+        "en": "Whom?",
+        "el": "Ποιον;"
+       },
+       "bot": "count(zone('roles', it)) * 3 + it.coins * 0.3"
+      },
+      {
+       "op": "add",
+       "pvar": "coins",
+       "value": -3
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} claims the Assassin",
+        "el": "{p:me} λέει ότι είναι Δολοφόνος"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "challenge",
+       "args": {
+        "cl": "me",
+        "role": "'assassin'"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "ok && !me.out && !t.out",
+       "then": [
+        {
+         "op": "call",
+         "proc": "block",
+         "args": {
+          "actor": "me",
+          "bk": "[t]",
+          "can": "['contessa']"
+         }
+        },
+        {
+         "op": "if",
+         "cond": "!blocked && !t.out",
+         "then": [
+          {
+           "op": "call",
+           "proc": "lose",
+           "args": {
+            "p": "t"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "r_captain",
+     "label": {
+      "en": "🗝 Captain: take 2 coins from a player",
+      "el": "🗝 Καπετάνιος: πάρε 2 νομίσματα από παίκτη"
+     },
+     "if": "!must && any(filter(active(), q => q != me), q => q.coins > 0)",
+     "do": [
+      {
+       "op": "choose",
+       "kind": "player",
+       "list": "filter(active(), q => q != me && q.coins > 0)",
+       "as": "t",
+       "prompt": {
+        "en": "Steal from whom?",
+        "el": "Από ποιον κλέβεις;"
+       },
+       "bot": "it.coins"
+      },
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} claims the Captain",
+        "el": "{p:me} λέει ότι είναι Καπετάνιος"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "challenge",
+       "args": {
+        "cl": "me",
+        "role": "'captain'"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "ok && !me.out && !t.out",
+       "then": [
+        {
+         "op": "call",
+         "proc": "block",
+         "args": {
+          "actor": "me",
+          "bk": "[t]",
+          "can": "['captain', 'ambassador']"
+         }
+        },
+        {
+         "op": "if",
+         "cond": "!blocked && !me.out",
+         "then": [
+          {
+           "op": "let",
+           "name": "n",
+           "value": "min(2, t.coins)"
+          },
+          {
+           "op": "add",
+           "pvar": "coins",
+           "of": "t",
+           "value": "-n"
+          },
+          {
+           "op": "add",
+           "pvar": "coins",
+           "value": "n"
+          },
+          {
+           "op": "sound",
+           "name": "coin"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "r_ambassador",
+     "label": {
+      "en": "🔄 Ambassador: draw 2 roles, put back 2",
+      "el": "🔄 Πρέσβης: τράβα 2 ρόλους, επέστρεψε 2"
+     },
+     "if": "!must",
+     "do": [
+      {
+       "op": "log",
+       "text": {
+        "en": "{p:me} claims the Ambassador",
+        "el": "{p:me} λέει ότι είναι Πρέσβης"
+       }
+      },
+      {
+       "op": "call",
+       "proc": "challenge",
+       "args": {
+        "cl": "me",
+        "role": "'ambassador'"
+       }
+      },
+      {
+       "op": "if",
+       "cond": "ok && !me.out",
+       "then": [
+        {
+         "op": "move",
+         "from": "court",
+         "to": "roles",
+         "count": "min(2, count('court'))",
+         "as": "drawn"
+        },
+        {
+         "op": "choose",
+         "kind": "cards",
+         "from": "roles",
+         "min": "len(drawn)",
+         "max": "len(drawn)",
+         "as": "back",
+         "prompt": {
+          "en": "Put back {len(drawn)} card(s)",
+          "el": "Επέστρεψε {len(drawn)} κάρτα(ες)"
+         },
+         "bot": "-sum(it, x => x.worth)"
+        },
+        {
+         "op": "move",
+         "cards": "back",
+         "to": "court"
+        },
+        {
+         "op": "shuffle",
+         "zone": "court"
+        }
+       ]
+      }
+     ]
     }
+   ],
+   "bot": "it == 'coup' ? 20 : it == 'income' ? 1 : it == 'aid' ? 1.4 : it == 'r_duke' ? (count(zone('roles', me), x => x.type == 'duke') > 0 ? 4 : 0.9) : it == 'r_assassin' ? (count(zone('roles', me), x => x.type == 'assassin') > 0 ? 6 : 0.9) : it == 'r_captain' ? (count(zone('roles', me), x => x.type == 'captain') > 0 ? 3 : 0.9) : it == 'r_ambassador' ? (count(zone('roles', me), x => x.type == 'ambassador') > 0 ? 3 : 0.9) : 0"
   }
+ ],
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "court"
+  },
+  {
+   "op": "deal",
+   "from": "court",
+   "to": "roles",
+   "count": 2,
+   "players": "players()"
+  }
+ ],
+ "end": {
+  "when": "len(active()) <= 1 || turnNo >= 150",
+  "winners": "best(active(), q => count(zone('roles', q)) * 100 + q.coins)"
+ },
+ "bot": {
+  "eval": "(count(zone('roles', me)) * 2 + me.coins * 0.15) / 5.5 - sum(filter(active(), q => q != me), q => count(zone('roles', q))) * 0.05",
+  "maxOps": 5000
+ },
+ "rulesText": {
+  "en": "Your role cards are secret. On your turn: take 1 coin, take 2 coins (foreign aid — can be blocked), pay 7 for a coup (a player loses an influence; with 10 coins you must), or claim a role and use its power (see the cards) — even if you don't have it. Anyone may challenge a claim: a bluffer loses an influence, otherwise the challenger does (and the shown card is swapped). Some roles can block; blocks can be challenged too. Lose all your cards and you are out. The last player left wins.",
+  "el": "Οι κάρτες ρόλων σου είναι κρυφές. Στη σειρά σου: πάρε 1 νόμισμα, πάρε 2 νομίσματα (ξένη βοήθεια — μπλοκάρεται), πλήρωσε 7 για πραξικόπημα (ένας παίκτης χάνει επιρροή· με 10 νομίσματα είναι υποχρεωτικό), ή πες ότι έχεις έναν ρόλο και χρησιμοποίησε τη δύναμή του (δες τις κάρτες) — ακόμα κι αν δεν τον έχεις. Όποιος θέλει μπορεί να αμφισβητήσει: όποιος μπλοφάρει χάνει επιρροή, αλλιώς τη χάνει αυτός που αμφισβήτησε. Κάποιοι ρόλοι μπλοκάρουν· και τα μπλοκ αμφισβητούνται. Όποιος χάσει όλες τις κάρτες του βγαίνει. Νικά ο τελευταίος που μένει."
+ },
+ "blueprint": {
+  "kind": "bluff",
+  "params": {
+   "minPlayers": 2,
+   "maxPlayers": 6,
+   "music": "mystery",
+   "influence": 2,
+   "startCoins": 2,
+   "coupCost": 7,
+   "mustCoupAt": 10,
+   "taxAmount": 3,
+   "stealAmount": 2,
+   "assassinCost": 3,
+   "roles": [
+    {
+     "id": "duke",
+     "nameEn": "Duke",
+     "nameEl": "Δούκας",
+     "image": "",
+     "count": 3,
+     "action": "tax",
+     "blocks": [
+      "foreignAid"
+     ],
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "assassin",
+     "nameEn": "Assassin",
+     "nameEl": "Δολοφόνος",
+     "image": "",
+     "count": 3,
+     "action": "assassinate",
+     "blocks": [],
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "captain",
+     "nameEn": "Captain",
+     "nameEl": "Καπετάνιος",
+     "image": "",
+     "count": 3,
+     "action": "steal",
+     "blocks": [
+      "steal"
+     ],
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "ambassador",
+     "nameEn": "Ambassador",
+     "nameEl": "Πρέσβης",
+     "image": "",
+     "count": 3,
+     "action": "swap",
+     "blocks": [
+      "steal"
+     ],
+     "textEn": "",
+     "textEl": ""
+    },
+    {
+     "id": "contessa",
+     "nameEn": "Contessa",
+     "nameEl": "Κόμισσα",
+     "image": "",
+     "count": 3,
+     "action": "none",
+     "blocks": [
+      "assassinate"
+     ],
+     "textEn": "",
+     "textEl": ""
+    }
+   ],
+   "maxTurns": 150
+  }
+ }
 }

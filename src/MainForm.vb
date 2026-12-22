@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -71,6 +71,7 @@ Partial Public Class MainForm
         mHelp.DropDownItems.Add("Οδηγός για αρχάριους (Ελληνικά)", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "docs", "GETTING-STARTED-EL.html")))
         mHelp.DropDownItems.Add("How to use the Studio (all details)", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "docs", "README.md")))
         mHelp.DropDownItems.Add("Sample games folder", Nothing, Sub() OpenPath(Path.Combine(AppSettings.AppDir, "Samples")))
+        mHelp.DropDownItems.Add("Benchmark the AI (overnight)…", Nothing, Sub() RunBenchmark())
         mHelp.DropDownItems.Add("Report a problem…", Nothing, Sub() ReportProblem())
         mHelp.DropDownItems.Add("Open the log folder", Nothing, Sub() OpenPath(ErrorLog.Folder))
         mHelp.DropDownItems.Add("Check for updates", Nothing, Sub() CheckForUpdate(True))

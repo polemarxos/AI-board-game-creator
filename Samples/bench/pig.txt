@@ -1,0 +1,6 @@
+PIG — a dice game for 2 to 6 players
+
+You need one six-sided die and paper for the scores.
+On your turn roll the die as often as you like and add up the numbers you roll. If you roll a 1, you lose all the points of this turn and your turn ends.
+You may stop at any time: then the points of this turn are added to your total.
+The first player to reach 100 points wins.

@@ -157,3 +157,5 @@ body[class*="tbl-"] #game .zone .zt, body[class*="tbl-"] #game .gvars { text-sha
 table.sheet { border-collapse: collapse; width: 100%; font-size: .95em; }
 table.sheet th, table.sheet td { border-bottom: 1px solid #fff2; padding: 4px 6px; text-align: center; }
 table.sheet td:first-child { text-align: left; }
+
+#sheet textarea.bugtext { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid #8886; margin: 6px 0 10px; }

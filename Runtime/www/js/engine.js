@@ -445,6 +445,7 @@
 
   function push(st, p, c, extra) { const f = Object.assign({ p, i: 0, c }, extra || {}); st.stack.push(f); return f; }
   function finishFrame(def, st, A, fr) {
+    if (st.onFrameEnd && fr.card) { try { st.onFrameEnd(fr); } catch (e) { } } // tests: a card's effect has finished
     if (fr.each) {
       fr.each.k++;
       if (fr.each.k < fr.each.list.length) { st.ctxs[fr.c].v[fr.each.as] = fr.each.list[fr.each.k]; fr.i = 0; return; }
@@ -475,6 +476,7 @@
         }
         return;
       case 'turnStart': {
+        if (st.onTurnStart) { const f = st.onTurnStart; st.onTurnStart = null; try { f(); } catch (e) { } } // tests: the set-up is done, the first turn starts now
         let p = st.next != null ? st.next : st.turnPlayer;
         st.next = null;
         if (p == null || p < 0 || p >= st.players.length) p = 0;

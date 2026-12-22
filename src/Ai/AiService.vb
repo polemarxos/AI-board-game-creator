@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Net.Http
@@ -548,8 +548,23 @@ Public Class LocalAiEngine
         End If
         ' leave room for the answer (the answers themselves are never longer than ~12k tokens)
         Dim maxTok = Math.Max(512, Math.Min(12288, ai.ContextTokens \ 4 + 4096))
-        Return Task.Run(Function() ai.AskAsync(system, user, grammar, imageFile, maxTok, onToken, ct), ct)
+        ' the speed of writing (pieces per second, from the first piece on): for the speed tip after a build
+        Dim n = 0, first As Date = Nothing
+        Dim counted As Action(Of String) = Sub(piece)
+                                               If n = 0 Then first = Date.Now
+                                               n += 1
+                                               onToken?.Invoke(piece)
+                                           End Sub
+        Return Task.Run(Async Function()
+                            Dim res = Await ai.AskAsync(system, user, grammar, imageFile, maxTok, counted, ct)
+                            Dim secs = (Date.Now - first).TotalSeconds
+                            If n >= 40 AndAlso secs > 0.5 Then LastSpeed = n / secs
+                            Return res
+                        End Function, ct)
     End Function
+
+    ''' <summary>Pieces (about words) per second of the last longer answer; 0 = not measured yet.</summary>
+    Public Shared LastSpeed As Double
 
     ''' <summary>Kept loaded between questions; only Ai.Unload frees it.</summary>
     Public Overrides Sub Dispose()

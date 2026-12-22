@@ -12,7 +12,7 @@ Public NotInheritable Class Blueprints
     Private Sub New()
     End Sub
 
-    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area", "auction", "workers", "coop", "bluff", "lines", "dicesheet", "draft", "teams"}
+    Public Shared ReadOnly Kinds As String() = {"dungeon", "race", "trick", "sets", "deckbuild", "area", "auction", "workers", "coop", "bluff", "lines", "dicesheet", "draft", "teams", "routes"}
 
     Public Shared ReadOnly Titles As New Dictionary(Of String, String) From {
         {"dungeon", "Dungeon crawler (heroes, monsters, rooms, dice combat — like HeroQuest)"},
@@ -28,7 +28,8 @@ Public NotInheritable Class Blueprints
         {"lines", "Lines on a grid (tic-tac-toe, Connect Four, Gomoku: first to N in a row)"},
         {"dicesheet", "Dice with a score sheet (Yahtzee-like: keep and reroll, fill a box)"},
         {"draft", "Drafting (Sushi Go-like: everyone picks a card at once and passes the rest)"},
-        {"teams", "Hidden teams and missions (The Resistance-like: pick a team, vote, succeed or fail)"}}
+        {"teams", "Hidden teams and missions (The Resistance-like: pick a team, vote, succeed or fail)"},
+        {"routes", "Routes on a map (Ticket to Ride-like: claim routes with train cards, connect ticket cities)"}}
 
     ' ============================== small helpers ==============================
     ''' <summary>JSON template: ` stands for a double quote; %name% is replaced by the JSON of the matching value.</summary>
@@ -175,6 +176,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : Return SheetDescribe
             Case "draft" : Return DraftDescribe
             Case "teams" : Return TeamsDescribe
+            Case "routes" : Return RoutesDescribe
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -196,6 +198,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : t = SheetExample
             Case "draft" : t = DraftExample
             Case "teams" : t = TeamsExample
+            Case "routes" : t = RoutesExample
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return JO(t)
@@ -218,6 +221,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : t = SheetSchema
             Case "draft" : t = DraftSchema
             Case "teams" : t = TeamsSchema
+            Case "routes" : t = RoutesSchema
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Return t.Replace("`"c, """"c)
@@ -241,6 +245,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : SheetProblems(p, r)
             Case "draft" : DraftProblems(p, r)
             Case "teams" : TeamsProblems(p, r)
+            Case "routes" : RoutesProblems(p, r)
             Case Else : r.Add("Unknown game kind '" & kind & "'.")
         End Select
         Return r
@@ -263,6 +268,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : Return SheetNormalize(src)
             Case "draft" : Return DraftNormalize(src)
             Case "teams" : Return TeamsNormalize(src)
+            Case "routes" : Return RoutesNormalize(src)
         End Select
         Throw New ArgumentException("Unknown blueprint kind: " & kind)
     End Function
@@ -287,6 +293,7 @@ Public NotInheritable Class Blueprints
             Case "dicesheet" : g = SheetGenerate(n)
             Case "draft" : g = DraftGenerate(n)
             Case "teams" : g = TeamsGenerate(n)
+            Case "routes" : g = RoutesGenerate(n)
             Case Else : Throw New ArgumentException("Unknown blueprint kind: " & kind)
         End Select
         Dim res As New Dictionary(Of String, Object)

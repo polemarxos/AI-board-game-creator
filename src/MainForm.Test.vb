@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.Drawing
 Imports System.IO
@@ -40,6 +40,7 @@ Partial Public Class MainForm
             Try
                 server = New PlaytestServer(rt, proj.GameDir, tryPort)
                 AddHandler server.Report, AddressOf OnReport
+                AddHandler server.RuleBug, AddressOf OnRuleBug
                 AddHandler server.Log, AddressOf Log
                 server.Start()
                 Exit For

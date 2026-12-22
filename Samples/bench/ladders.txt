@@ -1,0 +1,6 @@
+LADDERS — a race game for 2 to 4 players
+
+The board is a track of 50 squares. Some squares have ladders that take you up and some have snakes that take you down.
+Ladders: from 4 to 14, from 9 to 31, from 20 to 38, from 28 to 44. Snakes: from 17 to 7, from 33 to 11, from 41 to 19, from 47 to 26.
+Everyone starts before square 1. On your turn roll one die and move that many squares forward. If you end on the bottom of a ladder climb it; if you end on the head of a snake slide down.
+The first player to reach square 50 wins.

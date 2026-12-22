@@ -68,6 +68,7 @@ of game the rulebook describes and fills in a tested, ready-made game type:
 | Dice with a score sheet | Yahtzee, Kniffel |
 | Drafting (pick and pass) | Sushi Go |
 | Hidden teams and missions | The Resistance, Avalon |
+| Routes on a map | Ticket to Ride |
 
 Games that fit none of these are written in the full rules format ([docs/RULES-FORMAT.md](docs/RULES-FORMAT.md)) — that
 works best with a big model or the online AI. The engine handles, and the AI is shown a tested sample game of, each of these:
@@ -126,6 +127,12 @@ and downloads it from Hugging Face into `models\`:
 - **The AI tests before it fixes**: when a test game fails, the AI first looks for the cause with test tools — plays
   games with a chosen number of players, searches their logs, looks at a game at any turn, reads any part of the rules,
   and tries out its own checks — and only then changes the rules. A problem inside one special card rewrites only that card.
+- **Game sheet**: before the rules are written you check one page with every component and its numbers for each
+  player count, the set-up, a turn and the end; everything after follows it.
+- **Card scenario tests**: every special card is also tested in an exact situation (cards given, card played, result
+  checked), and some test players go for what was tried least.
+- **This rule is wrong…** (game menu): reports from play land on the Home screen with **Fix this**.
+- **Help → Benchmark the AI**: 8 known games built and scored overnight — see where your AI goes wrong.
 - **A rule that keeps failing**: after two fix rounds the Studio asks you, with what the AI found and the 📖 page:
   fix it like this, the check is wrong, or leave it.
 - **A separate AI for the rules** (Settings → AI): the built-in AI reads the rulebook and pictures, and an online AI
@@ -189,6 +196,7 @@ BoardGameStudio --check     "C:\BoardGameStudio\Games\mygame"
 BoardGameStudio --build     "C:\BoardGameStudio\Games\mygame"
 BoardGameStudio --blueprint dungeon example game.json
 BoardGameStudio --tools [repair]
+BoardGameStudio --benchmark [settings | gguf:MODEL.gguf] [drop-four,court-letters,…]
 BoardGameStudio --merge-design design.json changes.json out.json   (a changes-only design edit, without the AI)
 BoardGameStudio --autofix game.json out.json                        (the quick fixes, without the AI)
 ```

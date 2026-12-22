@@ -251,8 +251,12 @@ edit that file; a check that does not work itself (unknown name, error) is taken
 - `kind`: `setup` (right after set-up), `always` (after every move), `never` (must never be true), `end` (when the game
   ends; `winners` = list of seats), `sometimes` (must happen at least once in a game).
 - `players` (optional): `"2-4"`, `"5+"`, `3` or `[5, 6]`. `when` (optional): check only while this is true.
-- Two functions exist for tests: `logged('words')` = how many log lines so far contain the words, `plays('cardId')` = how
-  often cards with that id were played.
+- Only in tests: `logged('words')` = how many log lines so far contain the words, `plays('cardId')` = how often cards
+  with that id were played, `cardCount` = all cards in the game, `typeCount.<card id>` = copies of that card.
+- `scenario`: one card in an exact situation — cards are put into zones first (`give`), then the player at `turn`
+  plays `play`, choosing `target` (a seat) and `choose` (an option id, value or card type) when asked; `expect` is
+  checked the moment the card's effect has finished (`seat`, `target` exist there):
+  `{"id": "baron", "kind": "scenario", "players": 2, "turn": 0, "give": {"0": {"hand": ["baron", "priest"]}, "1": {"hand": ["guard"]}}, "play": "baron", "target": 1, "expect": "target.out"}`
 
 ## Limits
 Good for card games, dice games, bidding, bluffing, set collection, trick taking, drafting, reaction cards, score sheets,

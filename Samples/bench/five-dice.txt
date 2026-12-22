@@ -1,0 +1,6 @@
+FIVE DICE — a dice game for 1 to 4 players
+
+Each player has a score sheet with 13 boxes. On your turn roll five dice. You may roll again up to two more times: keep any dice you like and reroll the others.
+Then write your score in one empty box: Ones, Twos, Threes, Fours, Fives, Sixes (the sum of the dice showing that number), Three of a kind and Four of a kind (the sum of all dice),
+Full house (25 points), Small straight of four (30), Large straight of five (40), Five of a kind (50) and Chance (the sum of all dice). A box scores 0 if the dice do not fit it.
+When every player has filled all 13 boxes, the highest total wins.

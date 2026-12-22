@@ -1,2001 +1,2001 @@
 {
-  "format": "bgs-1",
-  "id": "bpcoop",
-  "title": {
-    "en": "Plague over Europe (blueprint sample)",
-    "el": "Πανούκλα στην Ευρώπη (δείγμα)"
+ "format": "bgs-1",
+ "id": "coop0",
+ "title": {
+  "en": "Plague over Europe (blueprint sample)",
+  "el": "Πανούκλα στην Ευρώπη (δείγμα)"
+ },
+ "players": {
+  "min": 1,
+  "max": 4
+ },
+ "theme": {
+  "music": "mystery",
+  "bg": "#1c2630",
+  "accent": "#7fd0c0",
+  "cardRatio": 1.4
+ },
+ "cards": [
+  {
+   "id": "pc_london",
+   "name": {
+    "en": "London",
+    "el": "Λονδίνο"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#london",
+    "col": "blue",
+    "epi": false
+   }
   },
-  "players": {
-    "min": 1,
-    "max": 4
+  {
+   "id": "tc_london",
+   "name": {
+    "en": "London",
+    "el": "Λονδίνο"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#london",
+    "col": "blue",
+    "epi": false
+   }
   },
-  "theme": {
-    "music": "mystery",
-    "bg": "#1c2630",
-    "accent": "#7fd0c0",
-    "cardRatio": 1.4
+  {
+   "id": "pc_paris",
+   "name": {
+    "en": "Paris",
+    "el": "Παρίσι"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#paris",
+    "col": "blue",
+    "epi": false
+   }
   },
-  "cards": [
-    {
-      "id": "pc_london",
-      "name": {
-        "en": "London",
-        "el": "Λονδίνο"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#london",
-        "col": "blue",
-        "epi": false
-      }
+  {
+   "id": "tc_paris",
+   "name": {
+    "en": "Paris",
+    "el": "Παρίσι"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#paris",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_berlin",
+   "name": {
+    "en": "Berlin",
+    "el": "Βερολίνο"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#berlin",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_berlin",
+   "name": {
+    "en": "Berlin",
+    "el": "Βερολίνο"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#berlin",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_stockholm",
+   "name": {
+    "en": "Stockholm",
+    "el": "Στοκχόλμη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#stockholm",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_stockholm",
+   "name": {
+    "en": "Stockholm",
+    "el": "Στοκχόλμη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#stockholm",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_warsaw",
+   "name": {
+    "en": "Warsaw",
+    "el": "Βαρσοβία"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#warsaw",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_warsaw",
+   "name": {
+    "en": "Warsaw",
+    "el": "Βαρσοβία"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#warsaw",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_madrid",
+   "name": {
+    "en": "Madrid",
+    "el": "Μαδρίτη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#3f7fd0",
+   "props": {
+    "sp": "#madrid",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_madrid",
+   "name": {
+    "en": "Madrid",
+    "el": "Μαδρίτη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#madrid",
+    "col": "blue",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_rome",
+   "name": {
+    "en": "Rome",
+    "el": "Ρώμη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#rome",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_rome",
+   "name": {
+    "en": "Rome",
+    "el": "Ρώμη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#rome",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_athens",
+   "name": {
+    "en": "Athens",
+    "el": "Αθήνα"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#athens",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_athens",
+   "name": {
+    "en": "Athens",
+    "el": "Αθήνα"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#athens",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_istanbul",
+   "name": {
+    "en": "Istanbul",
+    "el": "Κωνσταντινούπολη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#istanbul",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_istanbul",
+   "name": {
+    "en": "Istanbul",
+    "el": "Κωνσταντινούπολη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#istanbul",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_cairo",
+   "name": {
+    "en": "Cairo",
+    "el": "Κάιρο"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#cairo",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_cairo",
+   "name": {
+    "en": "Cairo",
+    "el": "Κάιρο"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#cairo",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_algiers",
+   "name": {
+    "en": "Algiers",
+    "el": "Αλγέρι"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#algiers",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_algiers",
+   "name": {
+    "en": "Algiers",
+    "el": "Αλγέρι"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#algiers",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_lisbon",
+   "name": {
+    "en": "Lisbon",
+    "el": "Λισαβόνα"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#d6b333",
+   "props": {
+    "sp": "#lisbon",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_lisbon",
+   "name": {
+    "en": "Lisbon",
+    "el": "Λισαβόνα"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#lisbon",
+    "col": "yellow",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_moscow",
+   "name": {
+    "en": "Moscow",
+    "el": "Μόσχα"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#moscow",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_moscow",
+   "name": {
+    "en": "Moscow",
+    "el": "Μόσχα"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#moscow",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_kyiv",
+   "name": {
+    "en": "Kyiv",
+    "el": "Κίεβο"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#kyiv",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_kyiv",
+   "name": {
+    "en": "Kyiv",
+    "el": "Κίεβο"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#kyiv",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_tehran",
+   "name": {
+    "en": "Tehran",
+    "el": "Τεχεράνη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#tehran",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_tehran",
+   "name": {
+    "en": "Tehran",
+    "el": "Τεχεράνη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#tehran",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_baghdad",
+   "name": {
+    "en": "Baghdad",
+    "el": "Βαγδάτη"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#baghdad",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_baghdad",
+   "name": {
+    "en": "Baghdad",
+    "el": "Βαγδάτη"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#baghdad",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_riyadh",
+   "name": {
+    "en": "Riyadh",
+    "el": "Ριάντ"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#riyadh",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_riyadh",
+   "name": {
+    "en": "Riyadh",
+    "el": "Ριάντ"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#riyadh",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "pc_kazan",
+   "name": {
+    "en": "Kazan",
+    "el": "Καζάν"
+   },
+   "count": 2,
+   "zone": "pdeck",
+   "color": "#c8473d",
+   "props": {
+    "sp": "#kazan",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "tc_kazan",
+   "name": {
+    "en": "Kazan",
+    "el": "Καζάν"
+   },
+   "count": 1,
+   "zone": "tdeck",
+   "color": "#55606e",
+   "props": {
+    "sp": "#kazan",
+    "col": "red",
+    "epi": false
+   }
+  },
+  {
+   "id": "epidemic",
+   "name": {
+    "en": "Epidemic!",
+    "el": "Επιδημία!"
+   },
+   "count": 4,
+   "zone": "epi",
+   "color": "#7a1f1f",
+   "props": {
+    "sp": "",
+    "col": "",
+    "epi": true
+   },
+   "text": {
+    "en": "The threat gets faster; a new place is hit hard; the hit places come back on top of the threat deck.",
+    "el": "Η απειλή επιταχύνεται· ένα νέο μέρος χτυπιέται δυνατά· τα χτυπημένα μέρη ξαναμπαίνουν πάνω στην τράπουλα απειλής."
+   }
+  }
+ ],
+ "board": {
+  "type": "graph",
+  "spaces": [
+   {
+    "id": "london",
+    "name": {
+     "en": "London",
+     "el": "Λονδίνο"
     },
-    {
-      "id": "tc_london",
-      "name": {
-        "en": "London",
-        "el": "Λονδίνο"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#london",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.15,
+    "y": 0.2,
+    "links": [
+     "berlin",
+     "madrid",
+     "paris"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "London"
+    }
+   },
+   {
+    "id": "paris",
+    "name": {
+     "en": "Paris",
+     "el": "Παρίσι"
     },
-    {
-      "id": "pc_paris",
-      "name": {
-        "en": "Paris",
-        "el": "Παρίσι"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#paris",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.27,
+    "y": 0.38,
+    "links": [
+     "algiers",
+     "berlin",
+     "london",
+     "madrid",
+     "rome"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "Paris"
+    }
+   },
+   {
+    "id": "berlin",
+    "name": {
+     "en": "Berlin",
+     "el": "Βερολίνο"
     },
-    {
-      "id": "tc_paris",
-      "name": {
-        "en": "Paris",
-        "el": "Παρίσι"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#paris",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.45,
+    "y": 0.2,
+    "links": [
+     "london",
+     "paris",
+     "rome",
+     "stockholm",
+     "warsaw"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "Berlin"
+    }
+   },
+   {
+    "id": "stockholm",
+    "name": {
+     "en": "Stockholm",
+     "el": "Στοκχόλμη"
     },
-    {
-      "id": "pc_berlin",
-      "name": {
-        "en": "Berlin",
-        "el": "Βερολίνο"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#berlin",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.5,
+    "y": 0.06,
+    "links": [
+     "berlin",
+     "moscow",
+     "warsaw"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "Stockholm"
+    }
+   },
+   {
+    "id": "warsaw",
+    "name": {
+     "en": "Warsaw",
+     "el": "Βαρσοβία"
     },
-    {
-      "id": "tc_berlin",
-      "name": {
-        "en": "Berlin",
-        "el": "Βερολίνο"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#berlin",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.6,
+    "y": 0.25,
+    "links": [
+     "berlin",
+     "kyiv",
+     "moscow",
+     "stockholm"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "Warsaw"
+    }
+   },
+   {
+    "id": "madrid",
+    "name": {
+     "en": "Madrid",
+     "el": "Μαδρίτη"
     },
-    {
-      "id": "pc_stockholm",
-      "name": {
-        "en": "Stockholm",
-        "el": "Στοκχόλμη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#stockholm",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.12,
+    "y": 0.58,
+    "links": [
+     "algiers",
+     "lisbon",
+     "london",
+     "paris"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "blue",
+     "color": "#3f7fd0",
+     "label": "",
+     "nm": "Madrid"
+    }
+   },
+   {
+    "id": "rome",
+    "name": {
+     "en": "Rome",
+     "el": "Ρώμη"
     },
-    {
-      "id": "tc_stockholm",
-      "name": {
-        "en": "Stockholm",
-        "el": "Στοκχόλμη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#stockholm",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.42,
+    "y": 0.55,
+    "links": [
+     "algiers",
+     "athens",
+     "berlin",
+     "istanbul",
+     "paris"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Rome"
+    }
+   },
+   {
+    "id": "athens",
+    "name": {
+     "en": "Athens",
+     "el": "Αθήνα"
     },
-    {
-      "id": "pc_warsaw",
-      "name": {
-        "en": "Warsaw",
-        "el": "Βαρσοβία"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#warsaw",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.58,
+    "y": 0.72,
+    "links": [
+     "cairo",
+     "istanbul",
+     "rome"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Athens"
+    }
+   },
+   {
+    "id": "istanbul",
+    "name": {
+     "en": "Istanbul",
+     "el": "Κωνσταντινούπολη"
     },
-    {
-      "id": "tc_warsaw",
-      "name": {
-        "en": "Warsaw",
-        "el": "Βαρσοβία"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#warsaw",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.7,
+    "y": 0.55,
+    "links": [
+     "athens",
+     "baghdad",
+     "kyiv",
+     "rome",
+     "tehran"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Istanbul"
+    }
+   },
+   {
+    "id": "cairo",
+    "name": {
+     "en": "Cairo",
+     "el": "Κάιρο"
     },
-    {
-      "id": "pc_madrid",
-      "name": {
-        "en": "Madrid",
-        "el": "Μαδρίτη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#3f7fd0",
-      "props": {
-        "sp": "#madrid",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.68,
+    "y": 0.92,
+    "links": [
+     "algiers",
+     "athens",
+     "baghdad",
+     "riyadh"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Cairo"
+    }
+   },
+   {
+    "id": "algiers",
+    "name": {
+     "en": "Algiers",
+     "el": "Αλγέρι"
     },
-    {
-      "id": "tc_madrid",
-      "name": {
-        "en": "Madrid",
-        "el": "Μαδρίτη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#madrid",
-        "col": "blue",
-        "epi": false
-      }
+    "x": 0.3,
+    "y": 0.8,
+    "links": [
+     "cairo",
+     "lisbon",
+     "madrid",
+     "paris",
+     "rome"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Algiers"
+    }
+   },
+   {
+    "id": "lisbon",
+    "name": {
+     "en": "Lisbon",
+     "el": "Λισαβόνα"
     },
-    {
-      "id": "pc_rome",
-      "name": {
-        "en": "Rome",
-        "el": "Ρώμη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#rome",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.05,
+    "y": 0.8,
+    "links": [
+     "algiers",
+     "madrid"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "yellow",
+     "color": "#d6b333",
+     "label": "",
+     "nm": "Lisbon"
+    }
+   },
+   {
+    "id": "moscow",
+    "name": {
+     "en": "Moscow",
+     "el": "Μόσχα"
     },
-    {
-      "id": "tc_rome",
-      "name": {
-        "en": "Rome",
-        "el": "Ρώμη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#rome",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.78,
+    "y": 0.12,
+    "links": [
+     "kazan",
+     "kyiv",
+     "stockholm",
+     "warsaw"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Moscow"
+    }
+   },
+   {
+    "id": "kyiv",
+    "name": {
+     "en": "Kyiv",
+     "el": "Κίεβο"
     },
-    {
-      "id": "pc_athens",
-      "name": {
-        "en": "Athens",
-        "el": "Αθήνα"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#athens",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.76,
+    "y": 0.32,
+    "links": [
+     "istanbul",
+     "moscow",
+     "tehran",
+     "warsaw"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Kyiv"
+    }
+   },
+   {
+    "id": "tehran",
+    "name": {
+     "en": "Tehran",
+     "el": "Τεχεράνη"
     },
-    {
-      "id": "tc_athens",
-      "name": {
-        "en": "Athens",
-        "el": "Αθήνα"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#athens",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.93,
+    "y": 0.48,
+    "links": [
+     "baghdad",
+     "istanbul",
+     "kazan",
+     "kyiv"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Tehran"
+    }
+   },
+   {
+    "id": "baghdad",
+    "name": {
+     "en": "Baghdad",
+     "el": "Βαγδάτη"
     },
-    {
-      "id": "pc_istanbul",
-      "name": {
-        "en": "Istanbul",
-        "el": "Κωνσταντινούπολη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#istanbul",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.86,
+    "y": 0.7,
+    "links": [
+     "cairo",
+     "istanbul",
+     "riyadh",
+     "tehran"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Baghdad"
+    }
+   },
+   {
+    "id": "riyadh",
+    "name": {
+     "en": "Riyadh",
+     "el": "Ριάντ"
     },
-    {
-      "id": "tc_istanbul",
-      "name": {
-        "en": "Istanbul",
-        "el": "Κωνσταντινούπολη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#istanbul",
-        "col": "yellow",
-        "epi": false
-      }
+    "x": 0.95,
+    "y": 0.9,
+    "links": [
+     "baghdad",
+     "cairo"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Riyadh"
+    }
+   },
+   {
+    "id": "kazan",
+    "name": {
+     "en": "Kazan",
+     "el": "Καζάν"
     },
-    {
-      "id": "pc_cairo",
-      "name": {
-        "en": "Cairo",
-        "el": "Κάιρο"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#cairo",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_cairo",
-      "name": {
-        "en": "Cairo",
-        "el": "Κάιρο"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#cairo",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_algiers",
-      "name": {
-        "en": "Algiers",
-        "el": "Αλγέρι"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#algiers",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_algiers",
-      "name": {
-        "en": "Algiers",
-        "el": "Αλγέρι"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#algiers",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_lisbon",
-      "name": {
-        "en": "Lisbon",
-        "el": "Λισαβόνα"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#d6b333",
-      "props": {
-        "sp": "#lisbon",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_lisbon",
-      "name": {
-        "en": "Lisbon",
-        "el": "Λισαβόνα"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#lisbon",
-        "col": "yellow",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_moscow",
-      "name": {
-        "en": "Moscow",
-        "el": "Μόσχα"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#moscow",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_moscow",
-      "name": {
-        "en": "Moscow",
-        "el": "Μόσχα"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#moscow",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_kyiv",
-      "name": {
-        "en": "Kyiv",
-        "el": "Κίεβο"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#kyiv",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_kyiv",
-      "name": {
-        "en": "Kyiv",
-        "el": "Κίεβο"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#kyiv",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_tehran",
-      "name": {
-        "en": "Tehran",
-        "el": "Τεχεράνη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#tehran",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_tehran",
-      "name": {
-        "en": "Tehran",
-        "el": "Τεχεράνη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#tehran",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_baghdad",
-      "name": {
-        "en": "Baghdad",
-        "el": "Βαγδάτη"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#baghdad",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_baghdad",
-      "name": {
-        "en": "Baghdad",
-        "el": "Βαγδάτη"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#baghdad",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_riyadh",
-      "name": {
-        "en": "Riyadh",
-        "el": "Ριάντ"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#riyadh",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_riyadh",
-      "name": {
-        "en": "Riyadh",
-        "el": "Ριάντ"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#riyadh",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "pc_kazan",
-      "name": {
-        "en": "Kazan",
-        "el": "Καζάν"
-      },
-      "count": 2,
-      "zone": "pdeck",
-      "color": "#c8473d",
-      "props": {
-        "sp": "#kazan",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "tc_kazan",
-      "name": {
-        "en": "Kazan",
-        "el": "Καζάν"
-      },
-      "count": 1,
-      "zone": "tdeck",
-      "color": "#55606e",
-      "props": {
-        "sp": "#kazan",
-        "col": "red",
-        "epi": false
-      }
-    },
-    {
-      "id": "epidemic",
-      "name": {
-        "en": "Epidemic!",
-        "el": "Επιδημία!"
-      },
-      "count": 4,
-      "zone": "epi",
-      "color": "#7a1f1f",
-      "props": {
-        "sp": "",
-        "col": "",
-        "epi": true
-      },
+    "x": 0.95,
+    "y": 0.22,
+    "links": [
+     "moscow",
+     "tehran"
+    ],
+    "tags": {
+     "danger": 0,
+     "col": "red",
+     "color": "#c8473d",
+     "label": "",
+     "nm": "Kazan"
+    }
+   }
+  ],
+  "aspect": 0.75
+ },
+ "pieces": [
+  {
+   "id": "hero",
+   "name": {
+    "en": "Hero",
+    "el": "Ήρωας"
+   },
+   "perPlayer": true,
+   "count": 1,
+   "at": [
+    "athens",
+    "athens",
+    "athens",
+    "athens"
+   ],
+   "icon": "🧑‍⚕️"
+  }
+ ],
+ "zones": [
+  {
+   "id": "pdeck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Player cards",
+    "el": "Κάρτες παικτών"
+   }
+  },
+  {
+   "id": "pdisc",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Used",
+    "el": "Χρησιμοποιημένες"
+   }
+  },
+  {
+   "id": "tdeck",
+   "scope": "shared",
+   "show": "count",
+   "layout": "pile",
+   "label": {
+    "en": "Threat",
+    "el": "Απειλή"
+   }
+  },
+  {
+   "id": "tdisc",
+   "scope": "shared",
+   "show": "top",
+   "layout": "pile",
+   "label": {
+    "en": "Last hit",
+    "el": "Τελευταίο χτύπημα"
+   }
+  },
+  {
+   "id": "hand",
+   "scope": "player",
+   "show": "all",
+   "layout": "hand",
+   "label": {
+    "en": "Cards",
+    "el": "Κάρτες"
+   }
+  },
+  {
+   "id": "epi",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  },
+  {
+   "id": "gone",
+   "scope": "shared",
+   "show": "count",
+   "hidden": true
+  }
+ ],
+ "startZone": "pdeck",
+ "vars": {
+  "outbreaks": {
+   "start": 0,
+   "label": {
+    "en": "Outbreaks",
+    "el": "Εξάρσεις"
+   },
+   "show": true,
+   "icon": "💥"
+  },
+  "found": {
+   "start": 0,
+   "label": {
+    "en": "Cures",
+    "el": "Θεραπεία"
+   },
+   "show": true,
+   "icon": "✅"
+  },
+  "rate": {
+   "start": 2,
+   "label": {
+    "en": "Threat rate",
+    "el": "Ρυθμός απειλής"
+   },
+   "show": true,
+   "icon": "⚠"
+  },
+  "ri": {
+   "start": 0,
+   "hidden": true
+  },
+  "need": {
+   "start": 4,
+   "label": {
+    "en": "Cards per goal",
+    "el": "Κάρτες ανά στόχο"
+   },
+   "show": true,
+   "icon": "🃏"
+  },
+  "rates": {
+   "start": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "hidden": true
+  },
+  "cured": {
+   "start": [],
+   "hidden": true
+  },
+  "won": {
+   "start": false,
+   "hidden": true
+  },
+  "lost": {
+   "start": false,
+   "hidden": true
+  }
+ },
+ "procs": {
+  "paint": [
+   {
+    "op": "set",
+    "space": "s",
+    "prop": "label",
+    "value": "['', '●', '●●', '●●●', '●●●●'][min(4, s.danger)]"
+   }
+  ],
+  "infect": [
+   {
+    "op": "if",
+    "cond": "s.danger >= 3",
+    "then": [
+     {
+      "op": "add",
+      "var": "outbreaks",
+      "value": 1
+     },
+     {
+      "op": "sound",
+      "name": "bad"
+     },
+     {
+      "op": "log",
       "text": {
-        "en": "The threat gets faster; a new place is hit hard; the hit places come back on top of the threat deck.",
-        "el": "Η απειλή επιταχύνεται· ένα νέο μέρος χτυπιέται δυνατά· τα χτυπημένα μέρη ξαναμπαίνουν πάνω στην τράπουλα απειλής."
+       "en": "Outbreak in {s.nm}!",
+       "el": "Έξαρση στο {s.nm}!"
       }
-    }
-  ],
-  "board": {
-    "type": "graph",
-    "spaces": [
-      {
-        "id": "london",
-        "name": {
-          "en": "London",
-          "el": "Λονδίνο"
-        },
-        "x": 0.15,
-        "y": 0.2,
-        "links": [
-          "berlin",
-          "madrid",
-          "paris"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "London"
-        }
-      },
-      {
-        "id": "paris",
-        "name": {
-          "en": "Paris",
-          "el": "Παρίσι"
-        },
-        "x": 0.27,
-        "y": 0.38,
-        "links": [
-          "algiers",
-          "berlin",
-          "london",
-          "madrid",
-          "rome"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "Paris"
-        }
-      },
-      {
-        "id": "berlin",
-        "name": {
-          "en": "Berlin",
-          "el": "Βερολίνο"
-        },
-        "x": 0.45,
-        "y": 0.2,
-        "links": [
-          "london",
-          "paris",
-          "rome",
-          "stockholm",
-          "warsaw"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "Berlin"
-        }
-      },
-      {
-        "id": "stockholm",
-        "name": {
-          "en": "Stockholm",
-          "el": "Στοκχόλμη"
-        },
-        "x": 0.5,
-        "y": 0.06,
-        "links": [
-          "berlin",
-          "moscow",
-          "warsaw"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "Stockholm"
-        }
-      },
-      {
-        "id": "warsaw",
-        "name": {
-          "en": "Warsaw",
-          "el": "Βαρσοβία"
-        },
-        "x": 0.6,
-        "y": 0.25,
-        "links": [
-          "berlin",
-          "kyiv",
-          "moscow",
-          "stockholm"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "Warsaw"
-        }
-      },
-      {
-        "id": "madrid",
-        "name": {
-          "en": "Madrid",
-          "el": "Μαδρίτη"
-        },
-        "x": 0.12,
-        "y": 0.58,
-        "links": [
-          "algiers",
-          "lisbon",
-          "london",
-          "paris"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "blue",
-          "color": "#3f7fd0",
-          "label": "",
-          "nm": "Madrid"
-        }
-      },
-      {
-        "id": "rome",
-        "name": {
-          "en": "Rome",
-          "el": "Ρώμη"
-        },
-        "x": 0.42,
-        "y": 0.55,
-        "links": [
-          "algiers",
-          "athens",
-          "berlin",
-          "istanbul",
-          "paris"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Rome"
-        }
-      },
-      {
-        "id": "athens",
-        "name": {
-          "en": "Athens",
-          "el": "Αθήνα"
-        },
-        "x": 0.58,
-        "y": 0.72,
-        "links": [
-          "cairo",
-          "istanbul",
-          "rome"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Athens"
-        }
-      },
-      {
-        "id": "istanbul",
-        "name": {
-          "en": "Istanbul",
-          "el": "Κωνσταντινούπολη"
-        },
-        "x": 0.7,
-        "y": 0.55,
-        "links": [
-          "athens",
-          "baghdad",
-          "kyiv",
-          "rome",
-          "tehran"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Istanbul"
-        }
-      },
-      {
-        "id": "cairo",
-        "name": {
-          "en": "Cairo",
-          "el": "Κάιρο"
-        },
-        "x": 0.68,
-        "y": 0.92,
-        "links": [
-          "algiers",
-          "athens",
-          "baghdad",
-          "riyadh"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Cairo"
-        }
-      },
-      {
-        "id": "algiers",
-        "name": {
-          "en": "Algiers",
-          "el": "Αλγέρι"
-        },
-        "x": 0.3,
-        "y": 0.8,
-        "links": [
-          "cairo",
-          "lisbon",
-          "madrid",
-          "paris",
-          "rome"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Algiers"
-        }
-      },
-      {
-        "id": "lisbon",
-        "name": {
-          "en": "Lisbon",
-          "el": "Λισαβόνα"
-        },
-        "x": 0.05,
-        "y": 0.8,
-        "links": [
-          "algiers",
-          "madrid"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "yellow",
-          "color": "#d6b333",
-          "label": "",
-          "nm": "Lisbon"
-        }
-      },
-      {
-        "id": "moscow",
-        "name": {
-          "en": "Moscow",
-          "el": "Μόσχα"
-        },
-        "x": 0.78,
-        "y": 0.12,
-        "links": [
-          "kazan",
-          "kyiv",
-          "stockholm",
-          "warsaw"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Moscow"
-        }
-      },
-      {
-        "id": "kyiv",
-        "name": {
-          "en": "Kyiv",
-          "el": "Κίεβο"
-        },
-        "x": 0.76,
-        "y": 0.32,
-        "links": [
-          "istanbul",
-          "moscow",
-          "tehran",
-          "warsaw"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Kyiv"
-        }
-      },
-      {
-        "id": "tehran",
-        "name": {
-          "en": "Tehran",
-          "el": "Τεχεράνη"
-        },
-        "x": 0.93,
-        "y": 0.48,
-        "links": [
-          "baghdad",
-          "istanbul",
-          "kazan",
-          "kyiv"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Tehran"
-        }
-      },
-      {
-        "id": "baghdad",
-        "name": {
-          "en": "Baghdad",
-          "el": "Βαγδάτη"
-        },
-        "x": 0.86,
-        "y": 0.7,
-        "links": [
-          "cairo",
-          "istanbul",
-          "riyadh",
-          "tehran"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Baghdad"
-        }
-      },
-      {
-        "id": "riyadh",
-        "name": {
-          "en": "Riyadh",
-          "el": "Ριάντ"
-        },
-        "x": 0.95,
-        "y": 0.9,
-        "links": [
-          "baghdad",
-          "cairo"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Riyadh"
-        }
-      },
-      {
-        "id": "kazan",
-        "name": {
-          "en": "Kazan",
-          "el": "Καζάν"
-        },
-        "x": 0.95,
-        "y": 0.22,
-        "links": [
-          "moscow",
-          "tehran"
-        ],
-        "tags": {
-          "danger": 0,
-          "col": "red",
-          "color": "#c8473d",
-          "label": "",
-          "nm": "Kazan"
-        }
-      }
-    ],
-    "aspect": 0.75
-  },
-  "pieces": [
-    {
-      "id": "hero",
-      "name": {
-        "en": "Hero",
-        "el": "Ήρωας"
-      },
-      "perPlayer": true,
-      "count": 1,
-      "at": [
-        "athens",
-        "athens",
-        "athens",
-        "athens"
-      ],
-      "icon": "🧑‍⚕️"
-    }
-  ],
-  "zones": [
-    {
-      "id": "pdeck",
-      "scope": "shared",
-      "show": "count",
-      "layout": "pile",
-      "label": {
-        "en": "Player cards",
-        "el": "Κάρτες παικτών"
-      }
-    },
-    {
-      "id": "pdisc",
-      "scope": "shared",
-      "show": "top",
-      "layout": "pile",
-      "label": {
-        "en": "Used",
-        "el": "Χρησιμοποιημένες"
-      }
-    },
-    {
-      "id": "tdeck",
-      "scope": "shared",
-      "show": "count",
-      "layout": "pile",
-      "label": {
-        "en": "Threat",
-        "el": "Απειλή"
-      }
-    },
-    {
-      "id": "tdisc",
-      "scope": "shared",
-      "show": "top",
-      "layout": "pile",
-      "label": {
-        "en": "Last hit",
-        "el": "Τελευταίο χτύπημα"
-      }
-    },
-    {
-      "id": "hand",
-      "scope": "player",
-      "show": "all",
-      "layout": "hand",
-      "label": {
-        "en": "Cards",
-        "el": "Κάρτες"
-      }
-    },
-    {
-      "id": "epi",
-      "scope": "shared",
-      "show": "count",
-      "hidden": true
-    },
-    {
-      "id": "gone",
-      "scope": "shared",
-      "show": "count",
-      "hidden": true
-    }
-  ],
-  "startZone": "pdeck",
-  "vars": {
-    "outbreaks": {
-      "start": 0,
-      "label": {
-        "en": "Outbreaks",
-        "el": "Εξάρσεις"
-      },
-      "show": true,
-      "icon": "💥"
-    },
-    "found": {
-      "start": 0,
-      "label": {
-        "en": "Cures",
-        "el": "Θεραπεία"
-      },
-      "show": true,
-      "icon": "✅"
-    },
-    "rate": {
-      "start": 2,
-      "label": {
-        "en": "Threat rate",
-        "el": "Ρυθμός απειλής"
-      },
-      "show": true,
-      "icon": "⚠"
-    },
-    "ri": {
-      "start": 0,
-      "hidden": true
-    },
-    "need": {
-      "start": 4,
-      "label": {
-        "en": "Cards per goal",
-        "el": "Κάρτες ανά στόχο"
-      },
-      "show": true,
-      "icon": "🃏"
-    },
-    "rates": {
-      "start": [
-        2,
-        2,
-        2,
-        3,
-        3
-      ],
-      "hidden": true
-    },
-    "cured": {
-      "start": [],
-      "hidden": true
-    },
-    "won": {
-      "start": false,
-      "hidden": true
-    },
-    "lost": {
-      "start": false,
-      "hidden": true
-    }
-  },
-  "procs": {
-    "paint": [
-      {
-        "op": "set",
-        "space": "s",
-        "prop": "label",
-        "value": "['', '●', '●●', '●●●', '●●●●'][min(4, s.danger)]"
-      }
-    ],
-    "infect": [
-      {
-        "op": "if",
-        "cond": "s.danger >= 3",
-        "then": [
-          {
-            "op": "add",
-            "var": "outbreaks",
-            "value": 1
-          },
-          {
-            "op": "sound",
-            "name": "bad"
-          },
-          {
-            "op": "log",
-            "text": {
-              "en": "Outbreak in {s.nm}!",
-              "el": "Έξαρση στο {s.nm}!"
-            }
-          },
-          {
-            "op": "forEach",
-            "list": "neighbors(s)",
-            "as": "n",
-            "do": [
-              {
-                "op": "if",
-                "cond": "n.danger < 3",
-                "then": [
-                  {
-                    "op": "add",
-                    "space": "n",
-                    "prop": "danger",
-                    "value": 1
-                  },
-                  {
-                    "op": "call",
-                    "proc": "paint",
-                    "args": {
-                      "s": "n"
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "else": [
-          {
-            "op": "add",
-            "space": "s",
-            "prop": "danger",
-            "value": 1
-          },
-          {
-            "op": "call",
-            "proc": "paint",
-            "args": {
-              "s": "s"
-            }
-          }
-        ]
-      }
-    ],
-    "threat": [
-      {
-        "op": "if",
-        "cond": "count('tdeck') == 0",
-        "then": [
-          {
-            "op": "shuffle",
-            "zone": "tdisc"
-          },
-          {
-            "op": "move",
-            "from": "tdisc",
-            "to": "tdeck",
-            "pick": "all"
-          }
-        ]
-      },
-      {
-        "op": "move",
-        "from": "tdeck",
-        "to": "tdisc",
-        "as": "t"
-      },
-      {
-        "op": "call",
-        "proc": "infect",
-        "args": {
-          "s": "t.sp"
-        }
-      }
-    ],
-    "epidemic": [
-      {
-        "op": "set",
-        "var": "ri",
-        "value": "min(ri + 1, len(rates) - 1)"
-      },
-      {
-        "op": "set",
-        "var": "rate",
-        "value": "rates[ri]"
-      },
-      {
-        "op": "log",
-        "text": {
-          "en": "Epidemic! The threat rate is now {rate}.",
-          "el": "Επιδημία! Ο ρυθμός απειλής είναι τώρα {rate}."
-        }
-      },
-      {
-        "op": "sound",
-        "name": "bad"
-      },
-      {
-        "op": "if",
-        "cond": "count('tdeck') > 0",
-        "then": [
-          {
-            "op": "move",
-            "from": "tdeck",
-            "to": "tdisc",
-            "pick": "bottom",
-            "as": "eb"
-          },
-          {
-            "op": "repeat",
-            "times": 3,
-            "do": [
-              {
-                "op": "call",
-                "proc": "infect",
-                "args": {
-                  "s": "eb.sp"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "op": "shuffle",
-        "zone": "tdisc"
-      },
-      {
-        "op": "move",
-        "from": "tdisc",
-        "to": "tdeck",
-        "pick": "all"
-      }
-    ]
-  },
-  "setup": [
-    {
-      "op": "shuffle",
-      "zone": "pdeck"
-    },
-    {
-      "op": "shuffle",
-      "zone": "tdeck"
-    },
-    {
-      "op": "set",
-      "var": "need",
-      "value": "max(2, need - floor((playerCount - 1) / 2))"
-    },
-    {
-      "op": "deal",
-      "from": "pdeck",
-      "to": "hand",
-      "count": "playerCount >= 4 ? 2 : (playerCount == 3 ? 3 : 4)",
-      "players": "players()"
-    },
-    {
-      "op": "move",
-      "from": "epi",
-      "to": "pdeck",
-      "pick": "all"
-    },
-    {
-      "op": "shuffle",
-      "zone": "pdeck"
-    },
-    {
+     },
+     {
       "op": "forEach",
-      "list": "[3, 3, 2, 2, 1, 1]",
-      "as": "k",
+      "list": "neighbors(s)",
+      "as": "n",
       "do": [
-        {
-          "op": "move",
-          "from": "tdeck",
-          "to": "tdisc",
-          "as": "t"
-        },
-        {
-          "op": "repeat",
-          "times": "min(k, 3)",
-          "do": [
-            {
-              "op": "add",
-              "space": "t.sp",
-              "prop": "danger",
-              "value": 1
-            }
-          ]
-        },
-        {
+       {
+        "op": "if",
+        "cond": "n.danger < 3",
+        "then": [
+         {
+          "op": "add",
+          "space": "n",
+          "prop": "danger",
+          "value": 1
+         },
+         {
           "op": "call",
           "proc": "paint",
           "args": {
-            "s": "t.sp"
+           "s": "n"
           }
-        }
+         }
+        ]
+       }
       ]
-    }
+     }
+    ],
+    "else": [
+     {
+      "op": "add",
+      "space": "s",
+      "prop": "danger",
+      "value": 1
+     },
+     {
+      "op": "call",
+      "proc": "paint",
+      "args": {
+       "s": "s"
+      }
+     }
+    ]
+   }
   ],
-  "turn": [
-    {
-      "op": "let",
-      "name": "h",
-      "value": "first(piecesOf(me, 'hero'))"
-    },
-    {
-      "op": "repeat",
-      "times": 4,
-      "as": "k",
-      "do": [
-        {
-          "op": "if",
-          "cond": "!won && !lost",
-          "then": [
-            {
-              "op": "choose",
-              "kind": "action",
-              "as": "act",
-              "prompt": {
-                "en": "Action {k + 1} of 4",
-                "el": "Ενέργεια {k + 1} από 4"
-              },
-              "bot": "it == 'cure' ? 100 : it == 'treat' ? 4 + h.at.danger * 4 : it == 'move' ? 1 + (max(map(neighbors(h.at), n => n.danger)) ?? 0) * 3 : it == 'fly' ? (max(map(filter(zone('hand', me), x => !x.epi), x => x.sp.danger)) ?? 0) * 3 - 5 : it == 'give' ? 0.5 : 0",
-              "options": [
-                {
-                  "id": "cure",
-                  "label": {
-                    "en": "✅ Cure: hand in cards of one colour",
-                    "el": "✅ Θεραπεία: δώσε κάρτες ενός χρώματος"
-                  },
-                  "if": "filter(['blue', 'yellow', 'red'], c => !contains(cured, c) && count(zone('hand', me), x => x.col == c) >= need)",
-                  "do": [
-                    {
-                      "op": "choose",
-                      "kind": "value",
-                      "list": "filter(['blue', 'yellow', 'red'], c => !contains(cured, c) && count(zone('hand', me), x => x.col == c) >= need)",
-                      "as": "c",
-                      "prompt": {
-                        "en": "Which colour?",
-                        "el": "Ποιο χρώμα;"
-                      }
-                    },
-                    {
-                      "op": "move",
-                      "cards": "slice(filter(zone('hand', me), x => x.col == c), 0, need)",
-                      "to": "pdisc"
-                    },
-                    {
-                      "op": "set",
-                      "var": "cured",
-                      "value": "concat(cured, [c])"
-                    },
-                    {
-                      "op": "set",
-                      "var": "found",
-                      "value": "len(cured)"
-                    },
-                    {
-                      "op": "sound",
-                      "name": "good"
-                    },
-                    {
-                      "op": "log",
-                      "text": {
-                        "en": "{p:me} completes a goal: {c}!",
-                        "el": "{p:me} ολοκληρώνει έναν στόχο: {c}!"
-                      }
-                    },
-                    {
-                      "op": "if",
-                      "cond": "len(cured) >= 3",
-                      "then": [
-                        {
-                          "op": "set",
-                          "var": "won",
-                          "value": true
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "id": "treat",
-                  "label": {
-                    "en": "🩹 Remove 1 infection here",
-                    "el": "🩹 Βγάλε 1 μόλυνση εδώ"
-                  },
-                  "if": "h.at.danger > 0",
-                  "do": [
-                    {
-                      "op": "set",
-                      "space": "h.at",
-                      "prop": "danger",
-                      "value": "contains(cured, h.at.col) ? 0 : h.at.danger - 1"
-                    },
-                    {
-                      "op": "call",
-                      "proc": "paint",
-                      "args": {
-                        "s": "h.at"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "id": "move",
-                  "label": {
-                    "en": "🚶 Move to a neighbouring place",
-                    "el": "🚶 Πήγαινε σε γειτονικό μέρος"
-                  },
-                  "do": [
-                    {
-                      "op": "choose",
-                      "kind": "space",
-                      "list": "neighbors(h.at)",
-                      "as": "d",
-                      "prompt": {
-                        "en": "Move where?",
-                        "el": "Πού πηγαίνεις;"
-                      },
-                      "bot": "it.danger * 3 + (max(map(neighbors(it), n => n.danger)) ?? 0)"
-                    },
-                    {
-                      "op": "movePiece",
-                      "piece": "h",
-                      "to": "d"
-                    }
-                  ]
-                },
-                {
-                  "id": "fly",
-                  "label": {
-                    "en": "✈ Fly: discard the card of a place to go there",
-                    "el": "✈ Πέτα: πέτα την κάρτα ενός μέρους για να πας εκεί"
-                  },
-                  "if": "count(zone('hand', me), x => !x.epi) > 0",
-                  "do": [
-                    {
-                      "op": "choose",
-                      "kind": "card",
-                      "from": "hand",
-                      "as": "fc",
-                      "prompt": {
-                        "en": "Fly to which place?",
-                        "el": "Σε ποιο μέρος πετάς;"
-                      },
-                      "bot": "it.sp.danger * 3 - count(zone('hand', me), x => x.col == it.col)"
-                    },
-                    {
-                      "op": "movePiece",
-                      "piece": "h",
-                      "to": "fc.sp"
-                    },
-                    {
-                      "op": "move",
-                      "cards": "fc",
-                      "to": "pdisc"
-                    }
-                  ]
-                },
-                {
-                  "id": "give",
-                  "label": {
-                    "en": "🤝 Give a card to a player on this place",
-                    "el": "🤝 Δώσε μια κάρτα σε παίκτη στο ίδιο μέρος"
-                  },
-                  "if": "len(filter(others(me), q => first(piecesOf(q, 'hero')).at == h.at)) > 0 && count(zone('hand', me)) > 0",
-                  "do": [
-                    {
-                      "op": "choose",
-                      "kind": "player",
-                      "list": "filter(others(me), q => first(piecesOf(q, 'hero')).at == h.at)",
-                      "as": "q",
-                      "prompt": {
-                        "en": "Give to whom?",
-                        "el": "Σε ποιον δίνεις;"
-                      }
-                    },
-                    {
-                      "op": "choose",
-                      "kind": "card",
-                      "from": "hand",
-                      "as": "gc",
-                      "prompt": {
-                        "en": "Which card?",
-                        "el": "Ποια κάρτα;"
-                      },
-                      "bot": "count(zone('hand', q), x => x.col == it.col) - count(zone('hand', me), x => x.col == it.col)"
-                    },
-                    {
-                      "op": "move",
-                      "cards": "gc",
-                      "to": "hand",
-                      "toOf": "q"
-                    },
-                    {
-                      "op": "log",
-                      "text": {
-                        "en": "{p:me} gives {c:gc} to {p:q}",
-                        "el": "{p:me} δίνει {c:gc} στον {p:q}"
-                      }
-                    }
-                  ]
-                },
-                {
-                  "id": "rest",
-                  "label": {
-                    "en": "⏸ Do nothing",
-                    "el": "⏸ Τίποτα"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "op": "if",
-      "cond": "won || lost",
-      "then": [
-        {
-          "op": "endTurn"
-        }
-      ]
-    },
-    {
-      "op": "repeat",
-      "times": 2,
-      "do": [
-        {
-          "op": "if",
-          "cond": "!lost",
-          "then": [
-            {
-              "op": "if",
-              "cond": "count('pdeck') == 0",
-              "then": [
-                {
-                  "op": "set",
-                  "var": "lost",
-                  "value": true
-                },
-                {
-                  "op": "log",
-                  "text": {
-                    "en": "The player cards ran out!",
-                    "el": "Τελείωσαν οι κάρτες παικτών!"
-                  }
-                }
-              ],
-              "else": [
-                {
-                  "op": "move",
-                  "from": "pdeck",
-                  "to": "hand",
-                  "as": "dc"
-                },
-                {
-                  "op": "if",
-                  "cond": "dc.epi",
-                  "then": [
-                    {
-                      "op": "move",
-                      "cards": "dc",
-                      "to": "gone"
-                    },
-                    {
-                      "op": "call",
-                      "proc": "epidemic"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "op": "repeat",
-      "while": "count(zone('hand', me)) > 7",
-      "do": [
-        {
-          "op": "choose",
-          "kind": "card",
-          "from": "hand",
-          "as": "xc",
-          "prompt": {
-            "en": "Too many cards: throw one away",
-            "el": "Πολλές κάρτες: πέτα μία"
-          },
-          "bot": "-count(zone('hand', me), x => x.col == it.col)"
-        },
-        {
-          "op": "move",
-          "cards": "xc",
-          "to": "pdisc"
-        }
-      ]
-    },
-    {
-      "op": "if",
-      "cond": "!lost",
-      "then": [
-        {
-          "op": "repeat",
-          "times": "rate",
-          "do": [
-            {
-              "op": "call",
-              "proc": "threat"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "op": "if",
-      "cond": "outbreaks >= 8",
-      "then": [
-        {
-          "op": "set",
-          "var": "lost",
-          "value": true
-        },
-        {
-          "op": "log",
-          "text": {
-            "en": "Too many outbreaks!",
-            "el": "Πάρα πολλές εξάρσεις!"
-          }
-        }
-      ]
+  "threat": [
+   {
+    "op": "if",
+    "cond": "count('tdeck') == 0",
+    "then": [
+     {
+      "op": "shuffle",
+      "zone": "tdisc"
+     },
+     {
+      "op": "move",
+      "from": "tdisc",
+      "to": "tdeck",
+      "pick": "all"
+     }
+    ]
+   },
+   {
+    "op": "move",
+    "from": "tdeck",
+    "to": "tdisc",
+    "as": "t"
+   },
+   {
+    "op": "call",
+    "proc": "infect",
+    "args": {
+     "s": "t.sp"
     }
+   }
   ],
-  "end": {
-    "when": "won || lost || turnNo >= 400",
-    "winners": "won ? players() : []"
-  },
-  "bot": {
-    "eval": "won ? 1 : (lost ? 0 : 0.5 + len(cured) * 0.15 - outbreaks * 0.05 - sum(spaces(), s => s.danger) * 0.01)",
-    "maxOps": 6000
-  },
-  "rulesText": {
-    "en": "Everybody plays together against the game. Infection appears on the map. On your turn you have 4 actions: move to a neighbouring place, remove 1 infection where you stand (all of it once that colour's cure is done), fly anywhere by throwing away that place's card, give a card to a player on the same place, or hand in {need} cards of one colour for a cure. Then draw 2 cards (Epidemic! makes things worse) and the threat deck hits {rate} places. A place with 3 infection that is hit again has an outbreak and its neighbours get infection. Complete every cure (Blue fever, Yellow cough, Red plague) to win. You all lose at 8 outbreaks or when the player cards run out.",
-    "el": "Όλοι παίζετε μαζί ενάντια στο παιχνίδι. Μόλυνση εμφανίζεται στον χάρτη. Στη σειρά σου έχεις 4 ενέργειες: πήγαινε σε γειτονικό μέρος, βγάλε 1 μόλυνση από εκεί που στέκεσαι (όλο, όταν το χρώμα του έχει ολοκληρωθεί), πέτα οπουδήποτε πετώντας την κάρτα του μέρους, δώσε μια κάρτα σε παίκτη στο ίδιο μέρος, ή δώσε {need} κάρτες ενός χρώματος για θεραπεία. Μετά τραβάς 2 κάρτες (η Επιδημία χειροτερεύει τα πράγματα) και η τράπουλα απειλής χτυπά {rate} μέρη. Ένα μέρος με 3 που χτυπιέται ξανά παθαίνει έξαρση και οι γείτονές του παίρνουν. Ολοκληρώστε όλους τους στόχους για να νικήσετε. Χάνετε όλοι με 8 εξάρσεις ή αν τελειώσουν οι κάρτες παικτών."
-  },
-  "blueprint": {
-    "kind": "coop",
-    "params": {
-      "minPlayers": 1,
-      "maxPlayers": 4,
-      "music": "mystery",
-      "dangerEn": "Infection",
-      "dangerEl": "Μόλυνση",
-      "goalEn": "Cure",
-      "goalEl": "Θεραπεία",
-      "image": "",
-      "colors": [
-        {
-          "id": "blue",
-          "nameEn": "Blue fever",
-          "nameEl": "Μπλε πυρετός",
-          "color": "#3f7fd0"
-        },
-        {
-          "id": "yellow",
-          "nameEn": "Yellow cough",
-          "nameEl": "Κίτρινος βήχας",
-          "color": "#d6b333"
-        },
-        {
-          "id": "red",
-          "nameEn": "Red plague",
-          "nameEl": "Κόκκινη πανούκλα",
-          "color": "#c8473d"
-        }
-      ],
-      "spaces": [
-        {
-          "id": "london",
-          "nameEn": "London",
-          "nameEl": "Λονδίνο",
-          "x": 0.15,
-          "y": 0.2,
-          "color": "blue",
-          "links": [
-            "berlin",
-            "madrid",
-            "paris"
-          ]
-        },
-        {
-          "id": "paris",
-          "nameEn": "Paris",
-          "nameEl": "Παρίσι",
-          "x": 0.27,
-          "y": 0.38,
-          "color": "blue",
-          "links": [
-            "algiers",
-            "berlin",
-            "london",
-            "madrid",
-            "rome"
-          ]
-        },
-        {
-          "id": "berlin",
-          "nameEn": "Berlin",
-          "nameEl": "Βερολίνο",
-          "x": 0.45,
-          "y": 0.2,
-          "color": "blue",
-          "links": [
-            "london",
-            "paris",
-            "rome",
-            "stockholm",
-            "warsaw"
-          ]
-        },
-        {
-          "id": "stockholm",
-          "nameEn": "Stockholm",
-          "nameEl": "Στοκχόλμη",
-          "x": 0.5,
-          "y": 0.06,
-          "color": "blue",
-          "links": [
-            "berlin",
-            "moscow",
-            "warsaw"
-          ]
-        },
-        {
-          "id": "warsaw",
-          "nameEn": "Warsaw",
-          "nameEl": "Βαρσοβία",
-          "x": 0.6,
-          "y": 0.25,
-          "color": "blue",
-          "links": [
-            "berlin",
-            "kyiv",
-            "moscow",
-            "stockholm"
-          ]
-        },
-        {
-          "id": "madrid",
-          "nameEn": "Madrid",
-          "nameEl": "Μαδρίτη",
-          "x": 0.12,
-          "y": 0.58,
-          "color": "blue",
-          "links": [
-            "algiers",
-            "lisbon",
-            "london",
-            "paris"
-          ]
-        },
-        {
-          "id": "rome",
-          "nameEn": "Rome",
-          "nameEl": "Ρώμη",
-          "x": 0.42,
-          "y": 0.55,
-          "color": "yellow",
-          "links": [
-            "algiers",
-            "athens",
-            "berlin",
-            "istanbul",
-            "paris"
-          ]
-        },
-        {
-          "id": "athens",
-          "nameEn": "Athens",
-          "nameEl": "Αθήνα",
-          "x": 0.58,
-          "y": 0.72,
-          "color": "yellow",
-          "links": [
-            "cairo",
-            "istanbul",
-            "rome"
-          ]
-        },
-        {
-          "id": "istanbul",
-          "nameEn": "Istanbul",
-          "nameEl": "Κωνσταντινούπολη",
-          "x": 0.7,
-          "y": 0.55,
-          "color": "yellow",
-          "links": [
-            "athens",
-            "baghdad",
-            "kyiv",
-            "rome",
-            "tehran"
-          ]
-        },
-        {
-          "id": "cairo",
-          "nameEn": "Cairo",
-          "nameEl": "Κάιρο",
-          "x": 0.68,
-          "y": 0.92,
-          "color": "yellow",
-          "links": [
-            "algiers",
-            "athens",
-            "baghdad",
-            "riyadh"
-          ]
-        },
-        {
-          "id": "algiers",
-          "nameEn": "Algiers",
-          "nameEl": "Αλγέρι",
-          "x": 0.3,
-          "y": 0.8,
-          "color": "yellow",
-          "links": [
-            "cairo",
-            "lisbon",
-            "madrid",
-            "paris",
-            "rome"
-          ]
-        },
-        {
-          "id": "lisbon",
-          "nameEn": "Lisbon",
-          "nameEl": "Λισαβόνα",
-          "x": 0.05,
-          "y": 0.8,
-          "color": "yellow",
-          "links": [
-            "algiers",
-            "madrid"
-          ]
-        },
-        {
-          "id": "moscow",
-          "nameEn": "Moscow",
-          "nameEl": "Μόσχα",
-          "x": 0.78,
-          "y": 0.12,
-          "color": "red",
-          "links": [
-            "kazan",
-            "kyiv",
-            "stockholm",
-            "warsaw"
-          ]
-        },
-        {
-          "id": "kyiv",
-          "nameEn": "Kyiv",
-          "nameEl": "Κίεβο",
-          "x": 0.76,
-          "y": 0.32,
-          "color": "red",
-          "links": [
-            "istanbul",
-            "moscow",
-            "tehran",
-            "warsaw"
-          ]
-        },
-        {
-          "id": "tehran",
-          "nameEn": "Tehran",
-          "nameEl": "Τεχεράνη",
-          "x": 0.93,
-          "y": 0.48,
-          "color": "red",
-          "links": [
-            "baghdad",
-            "istanbul",
-            "kazan",
-            "kyiv"
-          ]
-        },
-        {
-          "id": "baghdad",
-          "nameEn": "Baghdad",
-          "nameEl": "Βαγδάτη",
-          "x": 0.86,
-          "y": 0.7,
-          "color": "red",
-          "links": [
-            "cairo",
-            "istanbul",
-            "riyadh",
-            "tehran"
-          ]
-        },
-        {
-          "id": "riyadh",
-          "nameEn": "Riyadh",
-          "nameEl": "Ριάντ",
-          "x": 0.95,
-          "y": 0.9,
-          "color": "red",
-          "links": [
-            "baghdad",
-            "cairo"
-          ]
-        },
-        {
-          "id": "kazan",
-          "nameEn": "Kazan",
-          "nameEl": "Καζάν",
-          "x": 0.95,
-          "y": 0.22,
-          "color": "red",
-          "links": [
-            "moscow",
-            "tehran"
-          ]
-        }
-      ],
-      "start": "athens",
-      "actions": 4,
-      "cardsToGoal": 4,
-      "cardsPerSpace": 2,
-      "drawPerTurn": 2,
-      "handLimit": 7,
-      "epidemics": 4,
-      "rates": [
-        2,
-        2,
-        2,
-        3,
-        3
-      ],
-      "maxDanger": 3,
-      "outbreakLimit": 8
+  "epidemic": [
+   {
+    "op": "set",
+    "var": "ri",
+    "value": "min(ri + 1, len(rates) - 1)"
+   },
+   {
+    "op": "set",
+    "var": "rate",
+    "value": "rates[ri]"
+   },
+   {
+    "op": "log",
+    "text": {
+     "en": "Epidemic! The threat rate is now {rate}.",
+     "el": "Επιδημία! Ο ρυθμός απειλής είναι τώρα {rate}."
     }
+   },
+   {
+    "op": "sound",
+    "name": "bad"
+   },
+   {
+    "op": "if",
+    "cond": "count('tdeck') > 0",
+    "then": [
+     {
+      "op": "move",
+      "from": "tdeck",
+      "to": "tdisc",
+      "pick": "bottom",
+      "as": "eb"
+     },
+     {
+      "op": "repeat",
+      "times": 3,
+      "do": [
+       {
+        "op": "call",
+        "proc": "infect",
+        "args": {
+         "s": "eb.sp"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "op": "shuffle",
+    "zone": "tdisc"
+   },
+   {
+    "op": "move",
+    "from": "tdisc",
+    "to": "tdeck",
+    "pick": "all"
+   }
+  ]
+ },
+ "setup": [
+  {
+   "op": "shuffle",
+   "zone": "pdeck"
+  },
+  {
+   "op": "shuffle",
+   "zone": "tdeck"
+  },
+  {
+   "op": "set",
+   "var": "need",
+   "value": "max(2, need - floor((playerCount - 1) / 2))"
+  },
+  {
+   "op": "deal",
+   "from": "pdeck",
+   "to": "hand",
+   "count": "playerCount >= 4 ? 2 : (playerCount == 3 ? 3 : 4)",
+   "players": "players()"
+  },
+  {
+   "op": "move",
+   "from": "epi",
+   "to": "pdeck",
+   "pick": "all"
+  },
+  {
+   "op": "shuffle",
+   "zone": "pdeck"
+  },
+  {
+   "op": "forEach",
+   "list": "[3, 3, 2, 2, 1, 1]",
+   "as": "k",
+   "do": [
+    {
+     "op": "move",
+     "from": "tdeck",
+     "to": "tdisc",
+     "as": "t"
+    },
+    {
+     "op": "repeat",
+     "times": "min(k, 3)",
+     "do": [
+      {
+       "op": "add",
+       "space": "t.sp",
+       "prop": "danger",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "op": "call",
+     "proc": "paint",
+     "args": {
+      "s": "t.sp"
+     }
+    }
+   ]
   }
+ ],
+ "turn": [
+  {
+   "op": "let",
+   "name": "h",
+   "value": "first(piecesOf(me, 'hero'))"
+  },
+  {
+   "op": "repeat",
+   "times": 4,
+   "as": "k",
+   "do": [
+    {
+     "op": "if",
+     "cond": "!won && !lost",
+     "then": [
+      {
+       "op": "choose",
+       "kind": "action",
+       "as": "act",
+       "prompt": {
+        "en": "Action {k + 1} of 4",
+        "el": "Ενέργεια {k + 1} από 4"
+       },
+       "bot": "it == 'cure' ? 100 : it == 'treat' ? 4 + h.at.danger * 4 : it == 'move' ? 1 + (max(map(neighbors(h.at), n => n.danger)) ?? 0) * 3 : it == 'fly' ? (max(map(filter(zone('hand', me), x => !x.epi), x => x.sp.danger)) ?? 0) * 3 - 5 : it == 'give' ? 0.5 : 0",
+       "options": [
+        {
+         "id": "cure",
+         "label": {
+          "en": "✅ Cure: hand in cards of one colour",
+          "el": "✅ Θεραπεία: δώσε κάρτες ενός χρώματος"
+         },
+         "if": "filter(['blue', 'yellow', 'red'], c => !contains(cured, c) && count(zone('hand', me), x => x.col == c) >= need)",
+         "do": [
+          {
+           "op": "choose",
+           "kind": "value",
+           "list": "filter(['blue', 'yellow', 'red'], c => !contains(cured, c) && count(zone('hand', me), x => x.col == c) >= need)",
+           "as": "c",
+           "prompt": {
+            "en": "Which colour?",
+            "el": "Ποιο χρώμα;"
+           }
+          },
+          {
+           "op": "move",
+           "cards": "slice(filter(zone('hand', me), x => x.col == c), 0, need)",
+           "to": "pdisc"
+          },
+          {
+           "op": "set",
+           "var": "cured",
+           "value": "concat(cured, [c])"
+          },
+          {
+           "op": "set",
+           "var": "found",
+           "value": "len(cured)"
+          },
+          {
+           "op": "sound",
+           "name": "good"
+          },
+          {
+           "op": "log",
+           "text": {
+            "en": "{p:me} completes a goal: {c}!",
+            "el": "{p:me} ολοκληρώνει έναν στόχο: {c}!"
+           }
+          },
+          {
+           "op": "if",
+           "cond": "len(cured) >= 3",
+           "then": [
+            {
+             "op": "set",
+             "var": "won",
+             "value": true
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "id": "treat",
+         "label": {
+          "en": "🩹 Remove 1 infection here",
+          "el": "🩹 Βγάλε 1 μόλυνση εδώ"
+         },
+         "if": "h.at.danger > 0",
+         "do": [
+          {
+           "op": "set",
+           "space": "h.at",
+           "prop": "danger",
+           "value": "contains(cured, h.at.col) ? 0 : h.at.danger - 1"
+          },
+          {
+           "op": "call",
+           "proc": "paint",
+           "args": {
+            "s": "h.at"
+           }
+          }
+         ]
+        },
+        {
+         "id": "move",
+         "label": {
+          "en": "🚶 Move to a neighbouring place",
+          "el": "🚶 Πήγαινε σε γειτονικό μέρος"
+         },
+         "do": [
+          {
+           "op": "choose",
+           "kind": "space",
+           "list": "neighbors(h.at)",
+           "as": "d",
+           "prompt": {
+            "en": "Move where?",
+            "el": "Πού πηγαίνεις;"
+           },
+           "bot": "it.danger * 3 + (max(map(neighbors(it), n => n.danger)) ?? 0)"
+          },
+          {
+           "op": "movePiece",
+           "piece": "h",
+           "to": "d"
+          }
+         ]
+        },
+        {
+         "id": "fly",
+         "label": {
+          "en": "✈ Fly: discard the card of a place to go there",
+          "el": "✈ Πέτα: πέτα την κάρτα ενός μέρους για να πας εκεί"
+         },
+         "if": "count(zone('hand', me), x => !x.epi) > 0",
+         "do": [
+          {
+           "op": "choose",
+           "kind": "card",
+           "from": "hand",
+           "as": "fc",
+           "prompt": {
+            "en": "Fly to which place?",
+            "el": "Σε ποιο μέρος πετάς;"
+           },
+           "bot": "it.sp.danger * 3 - count(zone('hand', me), x => x.col == it.col)"
+          },
+          {
+           "op": "movePiece",
+           "piece": "h",
+           "to": "fc.sp"
+          },
+          {
+           "op": "move",
+           "cards": "fc",
+           "to": "pdisc"
+          }
+         ]
+        },
+        {
+         "id": "give",
+         "label": {
+          "en": "🤝 Give a card to a player on this place",
+          "el": "🤝 Δώσε μια κάρτα σε παίκτη στο ίδιο μέρος"
+         },
+         "if": "len(filter(others(me), q => first(piecesOf(q, 'hero')).at == h.at)) > 0 && count(zone('hand', me)) > 0",
+         "do": [
+          {
+           "op": "choose",
+           "kind": "player",
+           "list": "filter(others(me), q => first(piecesOf(q, 'hero')).at == h.at)",
+           "as": "q",
+           "prompt": {
+            "en": "Give to whom?",
+            "el": "Σε ποιον δίνεις;"
+           }
+          },
+          {
+           "op": "choose",
+           "kind": "card",
+           "from": "hand",
+           "as": "gc",
+           "prompt": {
+            "en": "Which card?",
+            "el": "Ποια κάρτα;"
+           },
+           "bot": "count(zone('hand', q), x => x.col == it.col) - count(zone('hand', me), x => x.col == it.col)"
+          },
+          {
+           "op": "move",
+           "cards": "gc",
+           "to": "hand",
+           "toOf": "q"
+          },
+          {
+           "op": "log",
+           "text": {
+            "en": "{p:me} gives {c:gc} to {p:q}",
+            "el": "{p:me} δίνει {c:gc} στον {p:q}"
+           }
+          }
+         ]
+        },
+        {
+         "id": "rest",
+         "label": {
+          "en": "⏸ Do nothing",
+          "el": "⏸ Τίποτα"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "won || lost",
+   "then": [
+    {
+     "op": "endTurn"
+    }
+   ]
+  },
+  {
+   "op": "repeat",
+   "times": 2,
+   "do": [
+    {
+     "op": "if",
+     "cond": "!lost",
+     "then": [
+      {
+       "op": "if",
+       "cond": "count('pdeck') == 0",
+       "then": [
+        {
+         "op": "set",
+         "var": "lost",
+         "value": true
+        },
+        {
+         "op": "log",
+         "text": {
+          "en": "The player cards ran out!",
+          "el": "Τελείωσαν οι κάρτες παικτών!"
+         }
+        }
+       ],
+       "else": [
+        {
+         "op": "move",
+         "from": "pdeck",
+         "to": "hand",
+         "as": "dc"
+        },
+        {
+         "op": "if",
+         "cond": "dc.epi",
+         "then": [
+          {
+           "op": "move",
+           "cards": "dc",
+           "to": "gone"
+          },
+          {
+           "op": "call",
+           "proc": "epidemic"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "repeat",
+   "while": "count(zone('hand', me)) > 7",
+   "do": [
+    {
+     "op": "choose",
+     "kind": "card",
+     "from": "hand",
+     "as": "xc",
+     "prompt": {
+      "en": "Too many cards: throw one away",
+      "el": "Πολλές κάρτες: πέτα μία"
+     },
+     "bot": "-count(zone('hand', me), x => x.col == it.col)"
+    },
+    {
+     "op": "move",
+     "cards": "xc",
+     "to": "pdisc"
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "!lost",
+   "then": [
+    {
+     "op": "repeat",
+     "times": "rate",
+     "do": [
+      {
+       "op": "call",
+       "proc": "threat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "if",
+   "cond": "outbreaks >= 8",
+   "then": [
+    {
+     "op": "set",
+     "var": "lost",
+     "value": true
+    },
+    {
+     "op": "log",
+     "text": {
+      "en": "Too many outbreaks!",
+      "el": "Πάρα πολλές εξάρσεις!"
+     }
+    }
+   ]
+  }
+ ],
+ "end": {
+  "when": "won || lost || turnNo >= 400",
+  "winners": "won ? players() : []"
+ },
+ "bot": {
+  "eval": "won ? 1 : (lost ? 0 : 0.5 + len(cured) * 0.15 - outbreaks * 0.05 - sum(spaces(), s => s.danger) * 0.01)",
+  "maxOps": 6000
+ },
+ "rulesText": {
+  "en": "Everybody plays together against the game. Infection appears on the map. On your turn you have 4 actions: move to a neighbouring place, remove 1 infection where you stand (all of it once that colour's cure is done), fly anywhere by throwing away that place's card, give a card to a player on the same place, or hand in {need} cards of one colour for a cure. Then draw 2 cards (Epidemic! makes things worse) and the threat deck hits {rate} places. A place with 3 infection that is hit again has an outbreak and its neighbours get infection. Complete every cure (Blue fever, Yellow cough, Red plague) to win. You all lose at 8 outbreaks or when the player cards run out.",
+  "el": "Όλοι παίζετε μαζί ενάντια στο παιχνίδι. Μόλυνση εμφανίζεται στον χάρτη. Στη σειρά σου έχεις 4 ενέργειες: πήγαινε σε γειτονικό μέρος, βγάλε 1 μόλυνση από εκεί που στέκεσαι (όλο, όταν το χρώμα του έχει ολοκληρωθεί), πέτα οπουδήποτε πετώντας την κάρτα του μέρους, δώσε μια κάρτα σε παίκτη στο ίδιο μέρος, ή δώσε {need} κάρτες ενός χρώματος για θεραπεία. Μετά τραβάς 2 κάρτες (η Επιδημία χειροτερεύει τα πράγματα) και η τράπουλα απειλής χτυπά {rate} μέρη. Ένα μέρος με 3 που χτυπιέται ξανά παθαίνει έξαρση και οι γείτονές του παίρνουν. Ολοκληρώστε όλους τους στόχους για να νικήσετε. Χάνετε όλοι με 8 εξάρσεις ή αν τελειώσουν οι κάρτες παικτών."
+ },
+ "blueprint": {
+  "kind": "coop",
+  "params": {
+   "minPlayers": 1,
+   "maxPlayers": 4,
+   "music": "mystery",
+   "dangerEn": "Infection",
+   "dangerEl": "Μόλυνση",
+   "goalEn": "Cure",
+   "goalEl": "Θεραπεία",
+   "image": "",
+   "colors": [
+    {
+     "id": "blue",
+     "nameEn": "Blue fever",
+     "nameEl": "Μπλε πυρετός",
+     "color": "#3f7fd0"
+    },
+    {
+     "id": "yellow",
+     "nameEn": "Yellow cough",
+     "nameEl": "Κίτρινος βήχας",
+     "color": "#d6b333"
+    },
+    {
+     "id": "red",
+     "nameEn": "Red plague",
+     "nameEl": "Κόκκινη πανούκλα",
+     "color": "#c8473d"
+    }
+   ],
+   "spaces": [
+    {
+     "id": "london",
+     "nameEn": "London",
+     "nameEl": "Λονδίνο",
+     "x": 0.15,
+     "y": 0.2,
+     "color": "blue",
+     "links": [
+      "berlin",
+      "madrid",
+      "paris"
+     ]
+    },
+    {
+     "id": "paris",
+     "nameEn": "Paris",
+     "nameEl": "Παρίσι",
+     "x": 0.27,
+     "y": 0.38,
+     "color": "blue",
+     "links": [
+      "algiers",
+      "berlin",
+      "london",
+      "madrid",
+      "rome"
+     ]
+    },
+    {
+     "id": "berlin",
+     "nameEn": "Berlin",
+     "nameEl": "Βερολίνο",
+     "x": 0.45,
+     "y": 0.2,
+     "color": "blue",
+     "links": [
+      "london",
+      "paris",
+      "rome",
+      "stockholm",
+      "warsaw"
+     ]
+    },
+    {
+     "id": "stockholm",
+     "nameEn": "Stockholm",
+     "nameEl": "Στοκχόλμη",
+     "x": 0.5,
+     "y": 0.06,
+     "color": "blue",
+     "links": [
+      "berlin",
+      "moscow",
+      "warsaw"
+     ]
+    },
+    {
+     "id": "warsaw",
+     "nameEn": "Warsaw",
+     "nameEl": "Βαρσοβία",
+     "x": 0.6,
+     "y": 0.25,
+     "color": "blue",
+     "links": [
+      "berlin",
+      "kyiv",
+      "moscow",
+      "stockholm"
+     ]
+    },
+    {
+     "id": "madrid",
+     "nameEn": "Madrid",
+     "nameEl": "Μαδρίτη",
+     "x": 0.12,
+     "y": 0.58,
+     "color": "blue",
+     "links": [
+      "algiers",
+      "lisbon",
+      "london",
+      "paris"
+     ]
+    },
+    {
+     "id": "rome",
+     "nameEn": "Rome",
+     "nameEl": "Ρώμη",
+     "x": 0.42,
+     "y": 0.55,
+     "color": "yellow",
+     "links": [
+      "algiers",
+      "athens",
+      "berlin",
+      "istanbul",
+      "paris"
+     ]
+    },
+    {
+     "id": "athens",
+     "nameEn": "Athens",
+     "nameEl": "Αθήνα",
+     "x": 0.58,
+     "y": 0.72,
+     "color": "yellow",
+     "links": [
+      "cairo",
+      "istanbul",
+      "rome"
+     ]
+    },
+    {
+     "id": "istanbul",
+     "nameEn": "Istanbul",
+     "nameEl": "Κωνσταντινούπολη",
+     "x": 0.7,
+     "y": 0.55,
+     "color": "yellow",
+     "links": [
+      "athens",
+      "baghdad",
+      "kyiv",
+      "rome",
+      "tehran"
+     ]
+    },
+    {
+     "id": "cairo",
+     "nameEn": "Cairo",
+     "nameEl": "Κάιρο",
+     "x": 0.68,
+     "y": 0.92,
+     "color": "yellow",
+     "links": [
+      "algiers",
+      "athens",
+      "baghdad",
+      "riyadh"
+     ]
+    },
+    {
+     "id": "algiers",
+     "nameEn": "Algiers",
+     "nameEl": "Αλγέρι",
+     "x": 0.3,
+     "y": 0.8,
+     "color": "yellow",
+     "links": [
+      "cairo",
+      "lisbon",
+      "madrid",
+      "paris",
+      "rome"
+     ]
+    },
+    {
+     "id": "lisbon",
+     "nameEn": "Lisbon",
+     "nameEl": "Λισαβόνα",
+     "x": 0.05,
+     "y": 0.8,
+     "color": "yellow",
+     "links": [
+      "algiers",
+      "madrid"
+     ]
+    },
+    {
+     "id": "moscow",
+     "nameEn": "Moscow",
+     "nameEl": "Μόσχα",
+     "x": 0.78,
+     "y": 0.12,
+     "color": "red",
+     "links": [
+      "kazan",
+      "kyiv",
+      "stockholm",
+      "warsaw"
+     ]
+    },
+    {
+     "id": "kyiv",
+     "nameEn": "Kyiv",
+     "nameEl": "Κίεβο",
+     "x": 0.76,
+     "y": 0.32,
+     "color": "red",
+     "links": [
+      "istanbul",
+      "moscow",
+      "tehran",
+      "warsaw"
+     ]
+    },
+    {
+     "id": "tehran",
+     "nameEn": "Tehran",
+     "nameEl": "Τεχεράνη",
+     "x": 0.93,
+     "y": 0.48,
+     "color": "red",
+     "links": [
+      "baghdad",
+      "istanbul",
+      "kazan",
+      "kyiv"
+     ]
+    },
+    {
+     "id": "baghdad",
+     "nameEn": "Baghdad",
+     "nameEl": "Βαγδάτη",
+     "x": 0.86,
+     "y": 0.7,
+     "color": "red",
+     "links": [
+      "cairo",
+      "istanbul",
+      "riyadh",
+      "tehran"
+     ]
+    },
+    {
+     "id": "riyadh",
+     "nameEn": "Riyadh",
+     "nameEl": "Ριάντ",
+     "x": 0.95,
+     "y": 0.9,
+     "color": "red",
+     "links": [
+      "baghdad",
+      "cairo"
+     ]
+    },
+    {
+     "id": "kazan",
+     "nameEn": "Kazan",
+     "nameEl": "Καζάν",
+     "x": 0.95,
+     "y": 0.22,
+     "color": "red",
+     "links": [
+      "moscow",
+      "tehran"
+     ]
+    }
+   ],
+   "start": "athens",
+   "actions": 4,
+   "cardsToGoal": 4,
+   "cardsPerSpace": 2,
+   "drawPerTurn": 2,
+   "handLimit": 7,
+   "epidemics": 4,
+   "rates": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "maxDanger": 3,
+   "outbreakLimit": 8
+  }
+ }
 }
