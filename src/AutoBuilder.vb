@@ -1113,7 +1113,7 @@ Partial Public Class AutoBuilder
     End Function
 
     ' ============================== check against the rulebook ==============================
-    Private Const CheckSchema As String = "{""type"":""object"",""properties"":{""mismatches"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{""what"":{""type"":""string""},""book"":{""type"":""string""},""built"":{""type"":""string""}},""required"":[""what"",""book"",""built""]}}},""required"":[""mismatches""]}"
+    Private Const CheckSchema As String = "{""type"":""object"",""properties"":{""mismatches"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{""what"":{""type"":""string"",""maxLength"":60},""book"":{""type"":""string"",""maxLength"":220},""built"":{""type"":""string"",""maxLength"":220}},""required"":[""what"",""book"",""built""]}}},""required"":[""mismatches""]}"
 
     ''' <summary>The game as built, in plain words.</summary>
     Private Function DescribeBuilt(text As String, source As String) As String
@@ -1129,7 +1129,28 @@ Partial Public Class AutoBuilder
         Return "The game rules (JSON rules format):" & vbLf & t
     End Function
 
-    Private Async Function FindDifferences(built As String, rules As String) As Task(Of List(Of String))
+    Private Async Function FindDifferences(built As String, rules As String, Optional onlyRules As HashSet(Of String) = Nothing) As Task(Of List(Of String))
+        ' with the numbered rule list, the rules are checked one by one (that covers the whole rulebook), so the whole-game
+        ' check is not asked as well (on a slow PC it took 15 minutes); the deck sizes are checked by counting
+        If LoadLedger().Count > 0 Then
+            Dim LL As New List(Of String)
+            Dim sh = LoadSheet()
+            If sh IsNot Nothing AndAlso onlyRules Is Nothing Then
+                ' copies come from the game sheet (the AI's fix could not change them), so this is for the designer
+                Dim tw = sh.TotalsWarning(rules)
+                If tw <> "" Then Say("⚠ Deck size: " & tw & " Fix the copies in the game sheet (delete autobuild\game-sheet.json and press Build my game: the sheet is made again and shown to you).")
+            End If
+            Dim wasCheck0 = checkPhase
+            checkPhase = True
+            Try
+                For Each ln In Await CheckLedger(built, onlyRules)
+                    If Not LL.Contains(ln) Then LL.Add(ln)
+                Next
+            Finally
+                checkPhase = wasCheck0
+            End Try
+            Return LL
+        End If
         Dim q As New StringBuilder()
         q.AppendLine("A phone version of a board game was made from the rulebook below. Compare THE GAME AS BUILT with the RULEBOOK and list every rule that differs.")
         q.AppendLine("Check: number of players; what changes with the number of players (cards, setup, rounds to win); setup; what a turn is; EVERY card (count, number, effect, ""must play"" rules);")
@@ -1156,18 +1177,6 @@ Partial Public Class AutoBuilder
             Dim line = Json.Str(m, "what").Trim() & ": the rulebook says " & Json.Str(m, "book").Trim().TrimEnd("."c) & "; the game: " & Json.Str(m, "built").Trim().TrimEnd("."c) & "."
             If Not L.Contains(line) Then L.Add(line)
         Next
-        ' then every numbered rule on its own (the checker, not the AI that wrote the rules)
-        If LoadLedger().Count > 0 Then
-            Dim wasCheck = checkPhase
-            checkPhase = True
-            Try
-                For Each ln In Await CheckLedger(built)
-                    If Not L.Contains(ln) Then L.Add(ln)
-                Next
-            Finally
-                checkPhase = wasCheck
-            End Try
-        End If
         Return L
     End Function
 
@@ -1199,7 +1208,7 @@ Partial Public Class AutoBuilder
             fixedText = Finish(Await ChangeText("Make the game follow the rulebook exactly. These rules differ from the rulebook:" & vbLf &
                                                 String.Join(vbLf, diffs.Select(Function(x) "- " & x)), a, rules), a)
             StepTo(0.9, "checking again")
-            after = Await FindDifferences(DescribeBuilt(fixedText, source), rules)
+            after = Await FindDifferences(DescribeBuilt(fixedText, source), rules, RuleIdsIn(String.Join(vbLf, diffs)))
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
             Say("  the fix did not work: " & ex.Message)
         End Try
@@ -1515,7 +1524,7 @@ Partial Public Class AutoBuilder
             StepTo(0.7, "checking against the rulebook")
             Try
                 Dim src = If(File.Exists(Path.Combine(P.Folder, "blueprint.json")), "blueprint", If(File.Exists(Path.Combine(P.Folder, "design.json")), "design", ""))
-                Dim left = Await FindDifferences(DescribeBuilt(text, src), rules)
+                Dim left = Await FindDifferences(DescribeBuilt(text, src), rules, RuleIdsIn(request))
                 RuleDifferences.Clear() : RuleDifferences.AddRange(left)
                 File.WriteAllText(WorkFile("rule-check.txt"), If(left.Count = 0, "All rules match the rulebook." & vbLf, String.Join(vbLf, left) & vbLf))
                 Say(If(left.Count = 0, "✔ The rules now match the rulebook.", "⚠ " & left.Count & " rule(s) may still differ from the rulebook:" & vbLf & String.Join(vbLf, left.Select(Function(x) "  • " & x))))

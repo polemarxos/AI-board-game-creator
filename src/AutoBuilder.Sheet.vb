@@ -95,27 +95,45 @@ Partial Public Class AutoBuilder
             Return String.Join(" · ", parts)
         End Function
 
-        ''' <summary>A warning when the cards on the sheet add up to less than a deck size the rulebook mentions
-        ''' ("all 32 of the cards"), e.g. copies the rulebook lists only on its reference cards. "" = nothing odd.</summary>
-        Public Function TotalsWarning(rules As String) As String
-            If String.IsNullOrEmpty(rules) Then Return ""
-            Dim cards = Items.Where(Function(i) i.Kind = "card").ToList()
-            If cards.Count = 0 Then Return ""
+        ''' <summary>Deck sizes the rulebook mentions ("16 cards", "all 32 of the cards").</summary>
+        Public Shared Function MentionedSizes(rules As String) As HashSet(Of Integer)
             Dim mentioned As New HashSet(Of Integer)
-            For Each m As Match In Regex.Matches(rules, "(?:\ball\s+(?:of\s+the\s+)?)?\b(\d{1,3})\s+(?:of\s+the\s+|game\s+|playing\s+|action\s+)?cards\b", RegexOptions.IgnoreCase)
+            For Each m As Match In Regex.Matches(If(rules, ""), "(?:\ball\s+(?:of\s+the\s+)?)?\b(\d{1,3})\s+(?:of\s+the\s+|game\s+|playing\s+|action\s+)?cards\b", RegexOptions.IgnoreCase)
                 mentioned.Add(Integer.Parse(m.Groups(1).Value))
             Next
-            If mentioned.Count = 0 Then Return ""
-            Dim tot = 0, known = True
-            For Each i In cards
-                Dim c = CopiesFor(i.Copies, MaxPlayers)
-                If c Is Nothing Then known = False Else tot += c.Value
+            Return mentioned
+        End Function
+
+        ''' <summary>Cards on the sheet with this many players (Nothing when a copy count is unknown).</summary>
+        Public Function TotalFor(np As Integer, Optional replaceName As String = Nothing, Optional replaceCopies As String = Nothing) As Integer?
+            Dim tot = 0
+            For Each i In Items.Where(Function(x) x.Kind = "card")
+                Dim cp = If(replaceName IsNot Nothing AndAlso String.Equals(i.Name, replaceName, StringComparison.OrdinalIgnoreCase), replaceCopies, i.Copies)
+                Dim c = CopiesFor(cp, np)
+                If c Is Nothing Then Return Nothing
+                tot += c.Value
             Next
-            If Not known OrElse tot = 0 OrElse mentioned.Contains(tot) Then Return ""
-            Dim big = mentioned.Where(Function(n) n > tot AndAlso n <= tot * 2).DefaultIfEmpty(0).Max()
-            If big = 0 Then Return ""
-            Return "With " & MaxPlayers & " players the cards on the sheet add up to " & tot & ", but the rulebook speaks of " & big & " cards — " &
-                   (big - tot) & " copies may be missing (the rulebook may list them only on its reference cards or the card pictures)."
+            Return tot
+        End Function
+
+        ''' <summary>A warning for every group of player counts whose cards on the sheet add up to less than a deck size the
+        ''' rulebook mentions (e.g. 15 instead of 16, 26 instead of 32). "" = nothing odd.</summary>
+        Public Function TotalsWarning(rules As String) As String
+            If String.IsNullOrEmpty(rules) OrElse Not Items.Any(Function(i) i.Kind = "card") Then Return ""
+            Dim mentioned = MentionedSizes(rules)
+            If mentioned.Count = 0 Then Return ""
+            Dim parts As New List(Of String)
+            Dim seen As New HashSet(Of Integer)
+            For np = MinPlayers To MaxPlayers
+                Dim t = TotalFor(np)
+                If t Is Nothing OrElse t.Value = 0 OrElse mentioned.Contains(t.Value) OrElse Not seen.Add(t.Value) Then Continue For
+                Dim tv = t.Value
+                Dim near = mentioned.Where(Function(n) n > tv AndAlso n <= tv * 2).DefaultIfEmpty(0).Min()
+                If near = 0 Then Continue For
+                parts.Add("with " & np & " players the cards on the sheet add up to " & tv & ", but the rulebook speaks of " & near & " cards (" & (near - tv) & " missing)")
+            Next
+            If parts.Count = 0 Then Return ""
+            Return String.Join("; ", parts) & " — the rulebook may give those copies only on its reference cards or the card pictures."
         End Function
 
         Public Shared Function CopiesFor(copies As String, np As Integer) As Integer?
@@ -294,6 +312,16 @@ Partial Public Class AutoBuilder
                     End If
                 End If
                 u.Guess = u.Options(0)
+                ' the pictures win when with them the deck size matches the rulebook and without them it does not
+                Dim sizes = GameSheet.MentionedSizes(rules)
+                For Each opt In u.Options.Skip(1)
+                    Dim val = If(opt.StartsWith("The pictures:"), opt.Substring(13).Trim(), opt)
+                    Dim better = Enumerable.Range(sheet.MinPlayers, Math.Max(1, sheet.MaxPlayers - sheet.MinPlayers + 1)).Any(Function(np)
+                                     Dim before = sheet.TotalFor(np), after = sheet.TotalFor(np, it.Name, val)
+                                     Return after.HasValue AndAlso sizes.Contains(after.Value) AndAlso Not (before.HasValue AndAlso sizes.Contains(before.Value))
+                                 End Function)
+                    If better Then u.Guess = opt : Exit For
+                Next
                 qs.Add(u) : kinds.Add("copies|" & it.Name)
                 If qs.Count >= 12 Then Exit For
             Next

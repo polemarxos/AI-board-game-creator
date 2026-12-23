@@ -68,7 +68,7 @@ Partial Public Class AutoBuilder
         """text"":{""type"":""string"",""maxLength"":240},""kind"":{""type"":""string"",""enum"":[""players"",""setup"",""turn"",""card"",""round"",""end"",""special"",""other""]}," &
         """card"":{""type"":""string"",""maxLength"":40},""special"":{""type"":""boolean""}},""required"":[""text"",""kind""]}}},""required"":[""rules""]}"
 
-    Private Const LedgerCheckSchema As String = "{""type"":""object"",""properties"":{""problems"":{""type"":""array"",""maxItems"":20,""items"":{""type"":""object"",""properties"":{" &
+    Private Const LedgerCheckSchema As String = "{""type"":""object"",""properties"":{""problems"":{""type"":""array"",""maxItems"":10,""items"":{""type"":""object"",""properties"":{" &
         """id"":{""type"":""string"",""maxLength"":8},""status"":{""type"":""string"",""enum"":[""missing"",""different""]},""built"":{""type"":""string"",""maxLength"":200}},""required"":[""id"",""status"",""built""]}}},""required"":[""problems""]}"
 
     Private Function LedgerFile() As String
@@ -207,11 +207,22 @@ Partial Public Class AutoBuilder
 
     ''' <summary>The rule list checked one by one against the game as built. Rules the game does not do (or does
     ''' differently) come back as lines for the differences list; every rule gets done / missing / different.</summary>
-    Private Async Function CheckLedger(built As String) As Task(Of List(Of String))
+    ''' <summary>The rule numbers named in a text ("R12 Bishop: …"); Nothing when there are none (then all rules are checked).</summary>
+    Friend Shared Function RuleIdsIn(text As String) As HashSet(Of String)
+        Dim ids As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each m As Match In Regex.Matches(If(text, ""), "(?m)^\s*(?:-\s*)?(R\d+)\b")
+            ids.Add(m.Groups(1).Value.ToUpperInvariant())
+        Next
+        Return If(ids.Count = 0, Nothing, ids)
+    End Function
+
+    Private Async Function CheckLedger(built As String, Optional onlyRules As HashSet(Of String) = Nothing) As Task(Of List(Of String))
         Dim lines As New List(Of String)
         Dim L = LoadLedger()
         If L.Count = 0 Then Return lines
-        Dim checkable = L.Where(Function(r) r.Kind <> "other").ToList()
+        ' after a fix only the rules that were different are checked again; rules the designer marked right are not checked
+        Dim checkable = L.Where(Function(r) r.Kind <> "other" AndAlso Not r.Approved AndAlso (onlyRules Is Nothing OrElse onlyRules.Contains(r.Id))).ToList()
+        If checkable.Count = 0 Then Return lines
         Say("Checking the " & checkable.Count & " numbered rules one by one…")
         Dim batch = 15
         For i = 0 To checkable.Count - 1 Step batch
@@ -219,8 +230,10 @@ Partial Public Class AutoBuilder
             Dim part = checkable.Skip(i).Take(batch).ToList()
             StepTo(0.67 + 0.05 * i / Math.Max(1, checkable.Count), "checking the numbered rules (" & Math.Min(checkable.Count, i + batch) & "/" & checkable.Count & ")")
             Dim q = "Below are numbered rules from the rulebook and a description of THE GAME AS BUILT. For each numbered rule, decide if the game does it." & vbLf &
-                    "List ONLY the rules the game does not do (missing) or does differently (different), with what the game does instead (built)." & vbLf &
-                    "The same rule in other words is fine. Things the phone does itself (shuffling, dealing, showing cards, hidden hands) are fine." & vbLf &
+                    "List ONLY the rules where a player would really PLAY differently in the app: the game does not do it (missing) or does it differently (different), with what the game does instead (built, one short sentence)." & vbLf &
+                    "NOT a difference: the same rule in other or shorter words; a detail the description does not mention; and what the app always does by itself — shuffling, dealing, " &
+                    "discarding a knocked-out player's hand face up, revealing hands at the end, not letting players who are out or protected be chosen, a card with no one to choose " &
+                    "being discarded without effect, drawing the removed card when the deck is empty, winning at once when a player has enough tokens, hidden hands, who starts." & vbLf &
                     "Reply JSON {""problems"": [{""id"": ""R7"", ""status"": ""missing"", ""built"": ""…""}]} — an empty list when the game does all of them." & vbLf & vbLf &
                     "=== NUMBERED RULES ===" & vbLf & String.Join(vbLf, part.Select(Function(r) r.Line())) & vbLf & vbLf &
                     "=== THE GAME AS BUILT ===" & vbLf & built
@@ -256,6 +269,13 @@ Partial Public Class AutoBuilder
             If c IsNot Nothing Then r.Impl = c.Impl : r.Built = c.Built
         Next
         SaveLedger(all)
+        ' the most important first, at most 15 for one fix (each one makes the fix longer); the rest are found by the next check
+        Dim prio = Function(ln As String) As Integer
+                       Dim r = all.FirstOrDefault(Function(x) ln.StartsWith(x.Id & " "))
+                       If r Is Nothing Then Return 9
+                       Return If(r.Kind = "players" OrElse r.Kind = "setup", 0, If(r.Kind = "card", 1, If(r.Special, 3, 2)))
+                   End Function
+        lines = lines.OrderBy(prio).Take(15).ToList()
         Dim miss = all.Where(Function(r) r.Impl = "missing").Count(), diff = all.Where(Function(r) r.Impl = "different").Count()
         Say(If(miss + diff = 0, "  ✔ every numbered rule is in the game.", "  " & miss & " rule(s) missing, " & diff & " done differently."))
         Return lines

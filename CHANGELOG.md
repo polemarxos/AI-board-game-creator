@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.20.2 — 2026-12-23
+
+### Faster
+- **The rulebook check is much shorter.** On the 27B it used to take 16 + 10 minutes, then the same again after the fix.
+  - With the numbered rule list, only the rule-by-rule check runs. The whole-game check is no longer asked as well; it repeated the same work and wrote pages of reasoning.
+  - After a fix, only the rules that were different are checked again, not all of them.
+  - Rules you marked as right in Rules review are not checked again.
+  - At most 15 differences go into one fix, the most important first (players, set-up, cards).
+  - Answers are kept short (at most 10 problems per batch, short sentences).
+- **The checker no longer reports what the app always does by itself.** For example: discarding a knocked-out player's hand, revealing hands at the end, protected or out players who cannot be chosen, drawing the removed card when the deck is empty, winning at once with enough tokens, details the description does not mention. These made long, useless fixes.
+
+### Fixed
+- **Deck sizes:** the game sheet now warns for every number of players ("with 2–4 players 15 cards, the rulebook speaks of 16"). A deck-size difference is no longer sent to the AI to fix: the copies come from the game sheet, so the log tells you to correct the sheet instead.
+- **Card pictures:** when a reference card shows other copies ("Baron ×2") and with them the deck size matches the rulebook, the pictures win when the AI decides.
+
 ## 1.20.1 — 2026-12-23
 
 ### Fixed
