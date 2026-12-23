@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.20.1 — 2026-12-23
+
+### Fixed
+- **The Studio closed by itself again at step 4** (27B on a 16 GB card next to other programs). The model filled the graphics card, so the AI's working memory (550 MB) did not fit, and a second try on the full card ended the program inside the graphics driver.
+  - **Room is checked before the working memory is made.** The start test measures how much of the card the working memory takes. Before it is made for real, the free room on the card is checked; if there is too little, it waits 3 seconds once (the picture reader may still be freeing its memory) and checks again.
+  - **No more risky second try.** When the working memory does not fit, the AI is loaded again with safer memory: fewer layers on the graphics card and a shorter memory. The question is then asked again and the build goes on. Safer AI memory stays on (Settings → AI).
+  - **When the model only fits by itself,** some of its layers now go to the processor, so the memory and the working buffers fit on the card. The log says how many layers are on the card.
+  - **The same applies when the model runs partly on the processor:** the room for the AI's memory on the card is counted before the layers are placed.
+  - **The crash notice now knows when the AI was answering,** so Safer AI memory is turned on at the next start.
+  - **Log lines from the AI reach the log file at once,** so they are not lost when the program is taken down.
+- **A rule test mixed up the Princess and the Prince** ("Princess: 1 copy" checked the Prince). Names are matched exactly first; a plural "s" is removed only from a single "s".
+- **Situation tests of cards used only with 5–8 players** were taken out as "no card left to give". They are now played with enough players for every card they need.
+- **Closing the Studio after its game folder was deleted outside the Studio** gave an error. Nothing is saved then.
+
 ## 1.20.0 — 2026-12-23
 
 Following the rulebook to the letter: every rule is counted, checked, tested and shown.

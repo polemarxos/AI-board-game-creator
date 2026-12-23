@@ -456,9 +456,12 @@ Partial Public Class AutoBuilder
         Dim pl = Json.Obj(Json.GetV(g, "players"))
         Dim lo = CInt(Json.Num(pl, "min", sh.MinPlayers)), hi = CInt(Json.Num(pl, "max", sh.MaxPlayers))
         Dim cards = If(Json.Arr(Json.GetV(g, "cards")), New List(Of Object)).Select(Function(o) Json.Obj(o)).Where(Function(c) c IsNot Nothing).ToList()
-        Dim norm = Function(s As String) Regex.Replace(If(s, "").ToLowerInvariant(), "[^\p{L}\d]+", " ").Trim().TrimEnd("s"c)
+        ' the same name first; then without a plural "s" ("Guards" = "Guard"; "Princess" never becomes "Prince")
+        Dim norm = Function(s As String) Regex.Replace(If(s, "").ToLowerInvariant(), "[^\p{L}\d]+", " ").Trim()
+        Dim sing = Function(s As String) Regex.Replace(norm(s), "(?<!s)s$", "")
         For Each it In sh.Items.Where(Function(i) i.Kind = "card")
             Dim c = cards.FirstOrDefault(Function(x) norm(RulesText0(Json.GetV(x, "name"))) = norm(it.Name) OrElse norm(Json.Str(x, "id")) = norm(it.Name))
+            If c Is Nothing Then c = cards.FirstOrDefault(Function(x) sing(RulesText0(Json.GetV(x, "name"))) = sing(it.Name))
             If c Is Nothing Then Continue For
             Dim id = Json.Str(c, "id")
             If Not Regex.IsMatch(id, "^[A-Za-z_]\w*$") Then Continue For

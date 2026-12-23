@@ -248,7 +248,13 @@
   }
   function runScenario(def, t, g) {
     const E = G.BGS.Engine, B = G.BGS.Bots, X = G.BGSExpr;
-    const np = Math.max(def.players.min, Math.min(def.players.max, +(Array.isArray(t.players) ? t.players[0] : t.players) || def.players.min));
+    let np = Math.max(def.players.min, Math.min(def.players.max, +(Array.isArray(t.players) ? t.players[0] : t.players) || def.players.min));
+    // cards used only with more players (e.g. 5-8): play the scenario with enough players for every card it needs
+    const need = new Set([].concat(t.play || []));
+    for (const z of Object.values(t.give || {})) for (const l of Object.values(z || {})) for (const c of [].concat(l)) need.add(c);
+    const copiesAt = (c, n) => { const k = c.count; if (k == null) return 1; if (typeof k === 'number') return k; const v = k[String(n)]; return v != null ? v : (k.default != null ? k.default : 1); };
+    const fits = n => [...need].every(id => { const c = (def.cards || []).find(x => x.id === id); return !c || copiesAt(c, n) > 0; });
+    if (!fits(np)) for (let n = np + 1; n <= def.players.max; n++) if (fits(n)) { np = n; break; }
     const seat = Math.max(0, Math.min(np - 1, +t.turn || 0));
     const st = E.create(def, Array.from({ length: np }, (_, i) => ({ name: 'P' + (i + 1) })), 4001 + g * 131 + np);
     E.step(def, st);

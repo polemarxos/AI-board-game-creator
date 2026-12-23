@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Infer On
 Imports System.IO
 Imports System.Text.RegularExpressions
@@ -120,6 +120,7 @@ Public Class GameProject
     End Function
 
     Public Sub Save()
+        If Not Directory.Exists(Folder) Then Return ' the folder was deleted outside the Studio
         Dim d = Json.NewObj("name", Name, "package", PackageId, "versionName", VersionName, "versionCode", CDbl(VersionCode),
                             "orientation", Orientation, "keystore", KeystoreFile, "keyAlias", KeyAlias, "keyPass", KeyPass,
                             "icon", Icon, "notes", Notes, "studio", "Board Game Studio 1.0")

@@ -13,6 +13,14 @@ Imports LLama.Sampling
 ''' <summary>The AI that runs inside the Studio (llama.cpp through LLamaSharp). No Ollama, no internet after the
 ''' model is downloaded. Qwen3.5 models also read pictures through their "mmproj" file.</summary>
 ''' <summary>The question (or the question with its answer) does not fit in the AI's memory.</summary>
+''' <summary>The graphics card has no room for the AI's working memory: the AI is loaded again with less on the card.</summary>
+Public Class AiMemoryException
+    Inherits InvalidOperationException
+    Public Sub New(inner As Exception)
+        MyBase.New("The graphics card has no room for the AI's working memory", inner)
+    End Sub
+End Class
+
 Public Class AiTooLongException
     Inherits InvalidOperationException
     Public ReadOnly QuestionTokens, MemoryTokens As Integer
@@ -43,6 +51,8 @@ Public Class LocalAi
     ''' <summary>Told what the AI is about to do with the graphics card: if the program dies inside the AI library (a
     ''' crash .NET cannot catch), the next start can say what it was doing (see Crash.vb).</summary>
     Public Shared Crumb As Action(Of String)
+    ''' <summary>Graphics card memory the working memory took in the start test (0 = not known).</summary>
+    Private workGB As Double
     ''' <summary>Working memory was cut after the graphics card was too full.</summary>
     Private tight As Boolean = SafeMode
     ''' <summary>Safer memory: smaller working buffers and no guessing ahead (set after an AI crash, or in Settings).</summary>
@@ -82,7 +92,11 @@ Public Class LocalAi
         ' otherwise go back to the plain, smaller one
         Try
             Crumb?.Invoke("testing the AI's memory (" & contextTokens & " tokens)")
+            ' how much of the graphics card the working memory takes (checked again before it is made for real)
+            Dim before = If(mp.GpuLayerCount <> 0, Hardware.GpuMemoryUsedGB(), -1)
             Using test = weights.CreateContext(CacheParams())
+                Dim after = If(before >= 0, Hardware.GpuMemoryUsedGB(), -1)
+                If before >= 0 AndAlso after > before Then workGB = after - before
             End Using
         Catch ex As Exception When compressMemory OrElse fallbackTokens > 0
             Log?.Invoke("AI: the large memory could not be made (" & ex.Message & "); using " & If(fallbackTokens > 0, fallbackTokens, contextTokens) & " tokens.")
@@ -156,11 +170,19 @@ Public Class LocalAi
                 For attempt = 1 To 2
                     Dim failure As Exception = Nothing
                     Try
-                        Return Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
+                        ' while the AI answers, a crash notice can say so (and turn on the safer memory at the next start)
+                        Crumb?.Invoke("answering a question")
+                        Dim res = Await Task.Run(Function() AskCached(system, user, grammar, maxTokens, onToken, ct), ct)
+                        Crumb?.Invoke("")
+                        Return res
                     Catch e As OperationCanceledException
+                        Crumb?.Invoke("")
                         DropCache() : Throw
                     Catch e As AiTooLongException
+                        Crumb?.Invoke("")
                         Throw ' the question itself is too long: reading it the other way would not help
+                    Catch e As AiMemoryException
+                        Throw ' the engine loads the AI again with less on the graphics card
                     Catch e As Exception
                         failure = e
                     End Try
@@ -300,17 +322,30 @@ Public Class LocalAi
                                onToken As Action(Of String), ct As CancellationToken) As String
         If cacheCtx Is Nothing Then
             Crumb?.Invoke("making the AI's reading memory (" & ContextTokens & " tokens)")
+            ' is there still room on the card? (other programs may have grown; the picture reader may not be freed yet)
+            If workGB > 0 AndAlso mp.GpuLayerCount <> 0 Then
+                Dim freeNow As Func(Of Double) = Function()
+                                                     Dim used = Hardware.GpuMemoryUsedGB(), total = Hardware.VramGB()
+                                                     Return If(used < 0 OrElse total <= 0, 99, total - used)
+                                                 End Function
+                Dim f = freeNow()
+                If f < workGB + 0.4 Then
+                    Threading.Thread.Sleep(3000) : GC.Collect() : GC.WaitForPendingFinalizers()
+                    f = freeNow()
+                End If
+                If f < workGB + 0.4 Then
+                    Crumb?.Invoke("")
+                    Throw New AiMemoryException(New Exception("the graphics card has " & f.ToString("0.0") & " GB free, the working memory needs about " & (workGB + 0.4).ToString("0.0") & " GB"))
+                End If
+            End If
             Try
                 cacheCtx = weights.CreateContext(CacheParams())
-            Catch ex As Exception When Not tight
-                ' the graphics card is too full for the reading memory: try once more with less working memory and no guessing ahead
-                Log?.Invoke("AI: the graphics card is too full for the AI's working memory; trying with less (slower, but it keeps going).")
-                GC.Collect() : GC.WaitForPendingFinalizers()
-                tight = True : specOff = True
-                Crumb?.Invoke("making a smaller AI reading memory")
-                cacheCtx = weights.CreateContext(CacheParams())
+            Catch ex As Exception
+                ' the graphics card is too full for the reading memory. A second try on the same full card can end the
+                ' program inside the graphics driver, so the AI is loaded again with less on the card instead (AiMemoryException).
+                Crumb?.Invoke("")
+                Throw New AiMemoryException(ex)
             End Try
-            Crumb?.Invoke("")
             cachedStart = Nothing
             If Not specOff AndAlso Not CanTakeBack(cacheCtx) Then
                 specOff = True

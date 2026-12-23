@@ -382,8 +382,17 @@ Public Class LocalAiEngine
     ''' <summary>What the AI runs on (set once per start of the Studio).</summary>
     Public Shared Backend As String
 
+    Private ReadOnly settings As AppSettings
+
     Public Sub New(m As ModelInfo, s As AppSettings)
         Model = m
+        settings = s
+        Build()
+    End Sub
+
+    ''' <summary>Plans how much of the AI goes on the graphics card and how long its memory is, then loads it.</summary>
+    Private Sub Build()
+        Dim m = Model, s = settings
         Dim vram = Hardware.VramGB()
         Dim useGpu = s.LocalBackend = "gpu" OrElse (s.LocalBackend = "auto" AndAlso vram >= 3.5 AndAlso Hardware.HasVulkan())
         If Not backendChosen Then
@@ -435,6 +444,22 @@ Public Class LocalAiEngine
                 fit -= fit Mod 4096
                 ' always compressed (half the memory, very small quality cost); longer than the default when there is room
                 ctxTok = Math.Max(m.ContextTokens, fit) : compress = True
+                ' all on the card but no room left for even the normal memory (the 27B on a 16 GB card next to other
+                ' programs): some layers go to the processor so that the memory and the working buffers fit
+                If useGpu AndAlso layers = -1 AndAlso Not expertsInRam AndAlso fit < m.ContextTokens Then
+                    layers = Math.Max(1, Gguf.BlockCount(m.ModelPath))
+                    ctxTok = m.ContextTokens
+                End If
+                ' partly on the card: the memory of the layers on the card and the working buffers are on the card too,
+                ' so fewer layers go there (before, they filled the card and the first long question ended the program)
+                If useGpu AndAlso layers > 0 AndAlso Not expertsInRam Then
+                    Dim total = Gguf.BlockCount(m.ModelPath)
+                    If total <= 0 Then total = 48
+                    Dim kvGB = perTok * CDbl(ctxTok) / 1073741824.0
+                    Dim room = vram - 1.2 - m.MmprojGB - 1.0 - If(LocalAi.SafeMode, 1.5, 0)
+                    Dim fitLayers = CInt(Math.Floor(total * Math.Max(0, room) / (m.SizeGB + kvGB)))
+                    If fitLayers < layers Then layers = Math.Max(0, fitLayers)
+                End If
             End If
         Catch
         End Try
@@ -448,6 +473,7 @@ Public Class LocalAiEngine
                 LocalAi.Log?.Invoke("AI memory: " & ai.ContextTokens.ToString("N0") & " tokens (about " & (ai.ContextTokens * 3 \ 1000) & "k characters of rulebook and questions)" & If(ai.Compressed, ", compressed", "") & If(LocalAi.SafeMode, ", safer memory (Settings → AI)", "") & ".")
                 If expertsInRam AndAlso l = layers Then LocalAi.Log?.Invoke("The AI's main part runs on the graphics card, its experts in RAM.")
                 If l <> layers Then LocalAi.Log?.Invoke("The AI runs partly on the processor (" & If(l = 0, "all", "some") & " layers), because the graphics card memory is full.")
+                If l = layers AndAlso l > 0 Then LocalAi.Log?.Invoke("AI: " & l & " of " & Math.Max(l, Gguf.BlockCount(m.ModelPath)) & " layers on the graphics card, the rest on the processor — so its memory and working buffers fit on the card.")
                 Exit For
             Catch ex As Exception
                 lastError = ex
@@ -559,7 +585,30 @@ Public Class LocalAiEngine
                                                onToken?.Invoke(piece)
                                            End Sub
         Return Task.Run(Async Function()
-                            Dim res = Await ai.AskAsync(system, user, grammar, imageFile, maxTok, counted, ct)
+                            Dim res As String
+                            Dim full As AiMemoryException = Nothing
+                            Try
+                                res = Await ai.AskAsync(system, user, grammar, imageFile, maxTok, counted, ct)
+                            Catch ex As AiMemoryException
+                                full = ex
+                                res = Nothing
+                            End Try
+                            If full IsNot Nothing Then
+                                ' the graphics card had no room for the working memory: load the AI again with safer memory
+                                ' (less on the card, shorter memory), keep that setting, and ask once more
+                                LocalAi.Log?.Invoke("⚠ The graphics card is too full for the AI's working memory: loading the AI again with safer memory (Settings → AI). Closing programs that use the graphics card makes it faster again.")
+                                LocalAi.SafeMode = True
+                                Try
+                                    settings.AiSafeMemory = True : settings.Save()
+                                Catch
+                                End Try
+                                ai.Dispose()
+                                ai = Nothing
+                                GC.Collect() : GC.WaitForPendingFinalizers()
+                                Build()
+                                maxTok = Math.Max(512, Math.Min(12288, ai.ContextTokens \ 4 + 4096))
+                                res = Await ai.AskAsync(system, user, grammar, imageFile, maxTok, counted, ct)
+                            End If
                             Dim secs = (Date.Now - first).TotalSeconds
                             If n >= 40 AndAlso secs > 0.5 Then LastSpeed = n / secs
                             Return res

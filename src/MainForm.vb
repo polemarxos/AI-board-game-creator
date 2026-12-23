@@ -157,8 +157,16 @@ Partial Public Class MainForm
     ' ---------- helpers ----------
     Friend Sub Log(m As String)
         If m Is Nothing Then Return
-        If InvokeRequired Then BeginInvoke(New Action(Of String)(AddressOf Log), m) : Return
+        If InvokeRequired Then
+            ' the file first: if the AI then takes the program down, the line is still in the log
+            ErrorLog.Write(m)
+            BeginInvoke(New Action(Of String)(AddressOf LogShow), m) : Return
+        End If
         ErrorLog.Write(m)
+        LogShow(m)
+    End Sub
+
+    Private Sub LogShow(m As String)
         If logBox.TextLength > 400000 Then logBox.Text = logBox.Text.Substring(200000)
         logBox.AppendText(m.Replace(vbLf, vbCrLf) & vbCrLf)
     End Sub
